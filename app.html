@@ -368,13 +368,16 @@ function applyTheme(){
 }
 
 /* ============ UI primitives ============ */
+const hasOTA = () => !!(window.AndroidBridge && AndroidBridge.checkUpdate);
+function applyUpdateNow(){ if(window.AndroidBridge && AndroidBridge.applyUpdate) AndroidBridge.applyUpdate(); else location.reload(); }
+window.__updateCheck = (id, ok, remote, active, downloaded, err) => { if(window.__updCb) window.__updCb({ok, remote, active, downloaded, err}); };
 window.__updateReady = () => {
   if(document.getElementById('updBar')) return;
   const d = document.createElement('div'); d.id = 'updBar';
   d.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99;background:#F59E0B;color:#1A1200;border-radius:14px;padding:10px 14px;display:flex;align-items:center;gap:10px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.25)';
   d.innerHTML = '<span style="flex:1">يوجد تحديث جديد للتطبيق</span><button style="background:#0F172A;color:#fff;border-radius:10px;padding:6px 14px;font-weight:800" id="updGo">تحديث الآن</button><button style="padding:6px 8px;font-weight:800" id="updX" aria-label="إغلاق">✕</button>';
   document.body.appendChild(d);
-  document.getElementById('updGo').onclick = () => location.reload();
+  document.getElementById('updGo').onclick = () => applyUpdateNow();
   document.getElementById('updX').onclick = () => d.remove();
 };
 function toast(msg, type = 'ok'){
@@ -1577,6 +1580,11 @@ function renderAccount(v){
       <div class="muted text-xs ltr" style="word-break:break-all;text-align:left">${esc(state.server)}</div>
       <button class="btn btn-ghost" id="syncNow">تحديث الآن</button>
     </section>` : `<section class="card p-4 mb-4 flex flex-col gap-2"><h3 class="font-extrabold">الوضع المحلي</h3><p class="muted text-sm leading-6">البيانات محفوظة على هذا الجهاز فقط ولا تُشارك مع الموظفين. للعمل المشترك عبر Google Sheet سجّل الخروج وادخل بحساب موظف.</p></section>`}
+    <section class="card p-4 mb-4 flex flex-col gap-2" id="updCard">
+      <h3 class="font-extrabold">تحديث التطبيق</h3>
+      <div class="muted text-sm leading-6" id="updInfo">${hasOTA() ? 'جارٍ قراءة رقم النسخة…' : 'التحديث التلقائي متاح داخل تطبيق الأندرويد فقط. في المتصفح حدّث الصفحة.'}</div>
+      ${hasOTA() ? '<button class="btn btn-amber" id="updBtn">فحص وتحديث التطبيق</button>' : ''}
+    </section>
     <section class="card p-4 mb-4 flex flex-col gap-3">
       <div class="field"><label>المظهر</label><div class="seg" id="thSeg">${[['auto','حسب الجهاز'],['light','فاتح'],['dark','داكن']].map(([k,l]) => `<button type="button" data-v="${k}" aria-pressed="${state.settings.theme === k}">${l}</button>`).join('')}</div></div>
     </section>
@@ -1587,6 +1595,24 @@ function renderAccount(v){
     catch(e){ toast(e.message, 'err'); } finally { busy(btn, false); }
   };
   if($('#syncNow', v)) $('#syncNow', v).onclick = () => refresh(false);
+  if($('#updBtn', v)){
+    let vi = {}; try { vi = JSON.parse(AndroidBridge.versionInfo()); } catch(e){}
+    const info = $('#updInfo', v), btn = $('#updBtn', v); let ready = false;
+    const show = (extra) => { info.innerHTML = 'نسخة التطبيق: <b class="num">' + esc(vi.apk || '—') + '</b> · نسخة الواجهة الحالية: <b class="num">' + esc(vi.active || '—') + '</b>' + (extra ? '<br>' + extra : ''); };
+    show('');
+    btn.onclick = () => {
+      if(ready){ btn.disabled = true; applyUpdateNow(); return; }
+      busy(btn, true, 'جارٍ الفحص…');
+      let done = false;
+      const fin = r => { if(done) return; done = true; window.__updCb = null; busy(btn, false);
+        if(!r.ok){ show('<span style="color:var(--bad)">تعذّر الفحص: ' + esc(r.err || 'لا يوجد اتصال') + '</span>'); return; }
+        vi.active = r.active;
+        if(r.downloaded){ ready = true; show('<span style="color:var(--ok)">نزّلنا النسخة <b class="num">' + r.remote + '</b>. اضغط الزر لتطبيقها.</span>'); btn.textContent = 'تطبيق التحديث الآن'; }
+        else show('<span style="color:var(--ok)">أنت على آخر نسخة (<b class="num">' + r.remote + '</b>).</span>'); };
+      window.__updCb = fin; setTimeout(() => fin({ok:false, err:'انتهت المهلة'}), 40000);
+      AndroidBridge.checkUpdate('u' + Date.now());
+    };
+  }
   $$('#thSeg button', v).forEach(b => b.onclick = () => { state.settings.theme = b.dataset.v; applyTheme(); persist(); render(true); });
   $('#logout', v).onclick = async () => {
     if(state.pending.length){ const ok = await confirmBox({title:'عمليات لم تُرسل', text:'يوجد ' + state.pending.length + ' عملية لم تصل إلى Google Sheet بعد. ستضيع إذا خرجت الآن.', okText:'خروج رغم ذلك', danger:true}); if(!ok) return; }

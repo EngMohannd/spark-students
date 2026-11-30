@@ -18,8 +18,6 @@ import android.util.Base64;
 import android.view.View;
 import android.view.Window;
 import android.webkit.JavascriptInterface;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebResourceResponse;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -76,18 +74,6 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 return handleUrl(url);
             }
-            @Override
-            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
-                try {
-                    if (APP_URL.equals(req.getUrl().toString())) {
-                        File f = updatedFile();
-                        if (f.exists() && updatedVersion() > bundledVersion()) {
-                            return new WebResourceResponse("text/html", "UTF-8", new FileInputStream(f));
-                        }
-                    }
-                } catch (Exception ignored) { }
-                return null;
-            }
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -111,9 +97,29 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
-        if (savedInstanceState != null) web.restoreState(savedInstanceState);
-        else web.loadUrl(APP_URL);
-        checkForUpdate();
+        if (savedInstanceState != null && !hasUpdate()) web.restoreState(savedInstanceState);
+        else loadApp();
+        autoCheckForUpdate();
+    }
+
+    private boolean hasUpdate() { return updatedFile().exists() && updatedVersion() > bundledVersion(); }
+
+    /** Loads the downloaded web layer when it is newer than the bundled one; the base URL stays the asset URL so saved data (localStorage) is kept. */
+    private boolean loadApp() {
+        if (hasUpdate()) {
+            try {
+                String html;
+                try (InputStream is = new FileInputStream(updatedFile())) { html = readAll(is); }
+                if (html.length() > 100000 && html.contains("spark-students-app")) {
+                    web.loadDataWithBaseURL(APP_URL, html, "text/html", "UTF-8", APP_URL);
+                    return true;
+                }
+            } catch (Exception ignored) { }
+            updatedFile().delete();
+            updatedVersionFile().delete();
+        }
+        web.loadUrl(APP_URL);
+        return false;
     }
 
     private File updatedFile() { return new File(getFilesDir(), "web_index.html"); }
@@ -142,23 +148,33 @@ public class MainActivity extends Activity {
         try (InputStream is = c.getInputStream()) { return readAll(is); } finally { c.disconnect(); }
     }
 
-    private void checkForUpdate() {
+    /** Returns {remote, active, downloaded}. Downloads the new web layer when remote > active. Runs on a background thread. */
+    private int[] fetchUpdate() throws Exception {
+        int cur = Math.max(bundledVersion(), updatedVersion());
+        int remote = Integer.parseInt(httpGet(UPDATE_BASE + "version.txt?t=" + System.currentTimeMillis()).trim());
+        if (remote <= cur) return new int[]{remote, cur, 0};
+        String html = httpGet(UPDATE_BASE + "index.html?t=" + System.currentTimeMillis());
+        if (html.length() < 100000 || !html.contains("spark-students-app")) throw new Exception("ملف التحديث غير صالح");
+        File tmp = new File(getFilesDir(), "web_index.tmp");
+        try (FileOutputStream fo = new FileOutputStream(tmp)) { fo.write(html.getBytes("UTF-8")); }
+        File dst = updatedFile();
+        if (dst.exists()) dst.delete();
+        if (!tmp.renameTo(dst)) throw new Exception("تعذّر حفظ التحديث");
+        try (FileOutputStream fo = new FileOutputStream(updatedVersionFile())) { fo.write(String.valueOf(remote).getBytes("UTF-8")); }
+        return new int[]{remote, cur, 1};
+    }
+
+    private void autoCheckForUpdate() {
         new Thread(new Runnable() { @Override public void run() {
             try {
-                int cur = Math.max(bundledVersion(), updatedVersion());
-                int remote = Integer.parseInt(httpGet(UPDATE_BASE + "version.txt?t=" + System.currentTimeMillis()).trim());
-                if (remote <= cur) return;
-                String html = httpGet(UPDATE_BASE + "index.html?t=" + System.currentTimeMillis());
-                if (html.length() < 100000 || !html.contains("spark-students-app")) return;
-                File tmp = new File(getFilesDir(), "web_index.tmp");
-                try (FileOutputStream fo = new FileOutputStream(tmp)) { fo.write(html.getBytes("UTF-8")); }
-                File dst = updatedFile();
-                if (dst.exists()) dst.delete();
-                if (!tmp.renameTo(dst)) return;
-                try (FileOutputStream fo = new FileOutputStream(updatedVersionFile())) { fo.write(String.valueOf(remote).getBytes("UTF-8")); }
-                runOnUiThread(new Runnable() { @Override public void run() { web.evaluateJavascript("window.__updateReady && window.__updateReady()", null); } });
+                int[] r = fetchUpdate();
+                if (r[2] == 1) runOnUiThread(new Runnable() { @Override public void run() { web.evaluateJavascript("window.__updateReady && window.__updateReady()", null); } });
             } catch (Exception ignored) { }
         } }).start();
+    }
+
+    private String apkVersionName() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
     }
 
     private boolean handleUrl(String url) {
@@ -274,6 +290,38 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        @JavascriptInterface
+        public String versionInfo() {
+            try {
+                JSONObject o = new JSONObject();
+                o.put("bundled", bundledVersion());
+                o.put("active", Math.max(bundledVersion(), updatedVersion()));
+                o.put("pending", hasUpdate());
+                o.put("apk", apkVersionName());
+                return o.toString();
+            } catch (Exception e) { return "{}"; }
+        }
+
+        @JavascriptInterface
+        public void checkUpdate(final String id) {
+            new Thread(new Runnable() { @Override public void run() {
+                String js;
+                try {
+                    int[] r = fetchUpdate();
+                    js = "window.__updateCheck(" + JSONObject.quote(id) + ",true," + r[0] + "," + r[1] + "," + (r[2] == 1) + ",\"\")";
+                } catch (Exception e) {
+                    js = "window.__updateCheck(" + JSONObject.quote(id) + ",false,0,0,false," + JSONObject.quote(String.valueOf(e.getMessage())) + ")";
+                }
+                final String fjs = js;
+                runOnUiThread(new Runnable() { @Override public void run() { web.evaluateJavascript(fjs, null); } });
+            } }).start();
+        }
+
+        @JavascriptInterface
+        public void applyUpdate() {
+            runOnUiThread(new Runnable() { @Override public void run() { loadApp(); } });
+        }
+
         @JavascriptInterface
         public void getLocation(final String id) {
             runOnUiThread(new Runnable() { @Override public void run() {
