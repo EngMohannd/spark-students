@@ -1,0 +1,969 @@
+/**
+ * نظام تسجيل طلاب مؤسسة سبارك للابتكار والإبداع
+ * الخادم: Google Apps Script مربوط بملف Google Sheet
+ *
+ * طريقة التشغيل (مرة واحدة):
+ * 1) من ملف الشيت: الإضافات Extensions > Apps Script ، احذف أي كود موجود والصق هذا الملف كاملاً واحفظ.
+ * 2) من القائمة العلوية اختر الدالة setup ثم اضغط «تشغيل Run» ووافق على الأذونات.
+ * 3) نشر Deploy > نشر جديد New deployment > النوع: تطبيق ويب Web app
+ *    - التنفيذ باسم Execute as: أنا Me
+ *    - من يمكنه الوصول Who has access: أي شخص Anyone
+ *    ثم انسخ رابط تطبيق الويب (ينتهي بـ /exec) وضعه في التطبيق.
+ * 4) أول دخول بالمستخدم admin يحدد رمز الدخول (PIN) للمدير. ادخل فوراً بعد النشر.
+ */
+
+var ORG_NAME = 'مؤسسة سبارك للابتكار والإبداع';
+var TOKEN_DAYS = 30;
+var COLORS = { navy: '#0F172A', amber: '#F59E0B', amberLight: '#FEF3C7', zebra: '#F8FAFC', line: '#CBD5E1', white: '#FFFFFF' };
+
+var ROLES = { 'مشاهد': 1, 'إضافة': 2, 'تعديل': 3, 'مدير': 4 };
+var ROLE_NAMES = ['مشاهد', 'إضافة', 'تعديل', 'مدير'];
+var ATT_STATUS = ['حاضر', 'غائب', 'متأخر', 'بعذر'];
+var ATT_KEEP_DAYS = 180; // days of attendance sent to the app
+
+var SH = {
+  students: 'الطلاب',
+  programs: 'البرامج',
+  enroll: 'التسجيل في البرامج',
+  cats: 'الفئات العمرية',
+  users: 'الموظفون',
+  log: 'سجل العمليات',
+  att: 'الحضور',
+  absence: 'تقرير الغياب',
+  shifts: 'دوام الموظفين',
+  stats: 'لوحة الإحصائيات'
+};
+
+var SCHEMA = {
+  students: {
+    keys: ['id', 'name', 'nid', 'dob', 'age', 'gender', 'category', 'programs', 'phone', 'address', 'grade', 'courses', 'source', 'notes', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt'],
+    heads: ['المعرف', 'الاسم الرباعي', 'رقم الهوية', 'تاريخ الميلاد', 'العمر', 'الجنس', 'الفئة العمرية', 'البرامج والمجموعات', 'رقم جوال ولي الأمر', 'العنوان', 'الصف الدراسي', 'المساقات', 'مصدر الكشف', 'ملاحظات', 'أضيف بواسطة', 'تاريخ الإضافة', 'آخر تعديل بواسطة', 'تاريخ آخر تعديل'],
+    widths: [110, 220, 110, 105, 60, 70, 130, 220, 135, 150, 120, 180, 170, 260, 120, 135, 120, 135],
+    text: ['id', 'nid', 'dob', 'phone']
+  },
+  programs: {
+    keys: ['id', 'name', 'description', 'target', 'minAge', 'maxAge', 'trainer', 'startDate', 'groups', 'status', 'count', 'createdBy', 'createdAt'],
+    heads: ['المعرف', 'اسم البرنامج', 'شرح البرنامج', 'الفئة المستهدفة', 'العمر من', 'العمر إلى', 'المدرب / المسؤول', 'تاريخ البدء', 'المجموعات', 'الحالة', 'عدد الطلاب', 'أنشئ بواسطة', 'تاريخ الإنشاء'],
+    widths: [110, 180, 320, 140, 70, 70, 150, 105, 200, 80, 85, 120, 135],
+    text: ['id', 'startDate']
+  },
+  enroll: {
+    keys: ['id', 'programId', 'programName', 'studentId', 'studentName', 'group', 'createdAt', 'createdBy'],
+    heads: ['المعرف', 'معرف البرنامج', 'اسم البرنامج', 'معرف الطالب', 'اسم الطالب', 'المجموعة', 'تاريخ الإضافة', 'بواسطة'],
+    widths: [110, 110, 180, 110, 220, 130, 135, 120],
+    text: ['id', 'programId', 'studentId']
+  },
+  cats: {
+    keys: ['name', 'min', 'max'],
+    heads: ['اسم الفئة العمرية', 'العمر من', 'العمر إلى'],
+    widths: [200, 90, 90],
+    text: []
+  },
+  users: {
+    keys: ['username', 'name', 'role', 'pinHash', 'active', 'createdAt', 'lastLogin', 'title'],
+    heads: ['اسم المستخدم', 'اسم الموظف', 'الصلاحية', 'رمز الدخول (مشفّر)', 'فعّال', 'تاريخ الإضافة', 'آخر دخول', 'المسمى الوظيفي'],
+    widths: [130, 180, 100, 200, 70, 135, 135, 160],
+    text: ['username', 'pinHash']
+  },
+  att: {
+    keys: ['id', 'date', 'programId', 'programName', 'group', 'studentId', 'studentName', 'status', 'note', 'by', 'at'],
+    heads: ['المعرف', 'التاريخ', 'معرف البرنامج', 'اسم البرنامج', 'المجموعة', 'معرف الطالب', 'اسم الطالب', 'الحالة', 'ملاحظة', 'بواسطة', 'وقت التسجيل'],
+    widths: [110, 100, 110, 180, 120, 110, 220, 80, 220, 110, 135],
+    text: ['id', 'date', 'programId', 'studentId']
+  },
+  shifts: {
+    keys: ['id', 'date', 'username', 'name', 'inTime', 'outTime', 'hours', 'inLoc', 'inDist', 'outLoc', 'outDist', 'locFlag', 'late', 'offline', 'inAt', 'outAt'],
+    heads: ['المعرف', 'التاريخ', 'اسم المستخدم', 'اسم الموظف', 'وقت الحضور', 'وقت الانصراف', 'ساعات العمل', 'موقع الحضور', 'البعد عن المركز (م)', 'موقع الانصراف', 'بعد الانصراف (م)', 'حالة الموقع', 'تأخير (دقيقة)', 'ملاحظة النظام', 'inAt', 'outAt'],
+    widths: [110, 100, 120, 170, 90, 95, 90, 170, 110, 170, 105, 110, 95, 160, 10, 10],
+    text: ['id', 'date', 'username', 'inTime', 'outTime', 'inLoc', 'outLoc', 'inAt', 'outAt']
+  },
+  log: {
+    keys: ['at', 'user', 'action', 'details'],
+    heads: ['التاريخ', 'المستخدم', 'العملية', 'التفاصيل'],
+    widths: [140, 130, 150, 420],
+    text: []
+  }
+};
+
+var DEFAULT_CATS = [['المبتكر الصغير', 6, 9], ['المهندس الصغير', 10, 13], ['الريادي الصغير', 14, 17], ['فئة الكبار', 18, 99]];
+
+/* ===================== Menu & setup ===================== */
+function onOpen() {
+  try {
+    SpreadsheetApp.getUi().createMenu('سبارك')
+      .addItem('تحديث الكشوفات المنسقة الآن', 'rebuildViews')
+      .addItem('إعداد / إصلاح النظام', 'setup')
+      .addToUi();
+  } catch (e) {}
+}
+
+function setup() {
+  var ss = SpreadsheetApp.getActive();
+  ensureSheet_(ss, 'students');
+  ensureSheet_(ss, 'programs');
+  ensureSheet_(ss, 'enroll');
+  var cats = ensureSheet_(ss, 'cats');
+  if (cats.getLastRow() < 2) cats.getRange(2, 1, DEFAULT_CATS.length, 3).setValues(DEFAULT_CATS);
+  var users = ensureSheet_(ss, 'users');
+  if (users.getLastRow() < 2) {
+    users.getRange(2, 1, 1, 7).setValues([['admin', 'المدير', 'مدير', '', 'نعم', new Date(), '']]);
+  }
+  try {
+    var rule = SpreadsheetApp.newDataValidation().requireValueInList(ROLE_NAMES, true).build();
+    users.getRange(2, 3, 500, 1).setDataValidation(rule);
+    var rule2 = SpreadsheetApp.newDataValidation().requireValueInList(['نعم', 'لا'], true).build();
+    users.getRange(2, 5, 500, 1).setDataValidation(rule2);
+    var rule3 = SpreadsheetApp.newDataValidation().requireValueInList(['ذكر', 'أنثى'], true).setAllowInvalid(true).build();
+    ss.getSheetByName(SH.students).getRange(2, 6, 3000, 1).setDataValidation(rule3);
+  } catch (e) {}
+  var shf = ensureSheet_(ss, 'shifts');
+  try { shf.hideColumns(15, 2); } catch (e) {}
+  var att = ensureSheet_(ss, 'att');
+  try {
+    var rule4 = SpreadsheetApp.newDataValidation().requireValueInList(ATT_STATUS, true).build();
+    att.getRange(2, 8, 5000, 1).setDataValidation(rule4);
+  } catch (e) {}
+  ensureSheet_(ss, 'log');
+  var props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('salt')) props.setProperty('salt', Utilities.getUuid());
+  try {
+    var has = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'rebuildIfDirty'; });
+    if (!has) ScriptApp.newTrigger('rebuildIfDirty').timeBased().everyMinutes(1).create();
+  } catch (e) {}
+  rebuildViews();
+  return 'تم إعداد النظام';
+}
+
+function ensureSheet_(ss, key) {
+  var def = SCHEMA[key];
+  var sh = ss.getSheetByName(SH[key]);
+  if (!sh) sh = ss.insertSheet(SH[key]);
+  var n = def.heads.length;
+  var cur = sh.getLastColumn() ? sh.getRange(1, 1, 1, Math.max(n, sh.getLastColumn())).getValues()[0] : [];
+  if (String(cur[0] || '') !== def.heads[0]) {
+    if (sh.getLastRow() === 0) sh.appendRow(def.heads); else { sh.insertRowBefore(1); sh.getRange(1, 1, 1, n).setValues([def.heads]); }
+  } else {
+    sh.getRange(1, 1, 1, n).setValues([def.heads]);
+  }
+  styleTable_(sh, def);
+  return sh;
+}
+
+function styleTable_(sh, def) {
+  var n = def.heads.length;
+  try {
+    sh.setRightToLeft(true);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, n).setBackground(COLORS.navy).setFontColor(COLORS.white).setFontWeight('bold')
+      .setHorizontalAlignment('center').setVerticalAlignment('middle').setWrap(true);
+    sh.setRowHeight(1, 36);
+    for (var i = 0; i < n; i++) sh.setColumnWidth(i + 1, def.widths[i] || 120);
+    def.text.forEach(function (k) {
+      var c = def.keys.indexOf(k) + 1; if (c > 0) sh.getRange(2, c, Math.max(sh.getMaxRows() - 1, 1), 1).setNumberFormat('@');
+    });
+    var bands = sh.getBandings(); bands.forEach(function (b) { b.remove(); });
+    sh.getRange(1, 1, Math.max(sh.getMaxRows(), 2), n).applyRowBanding(SpreadsheetApp.BandingTheme.LIGHT_GREY, true, false)
+      .setHeaderRowColor(COLORS.navy).setFirstRowColor(COLORS.white).setSecondRowColor(COLORS.zebra);
+    sh.getRange(1, 1, 1, n).setFontColor(COLORS.white);
+  } catch (e) {}
+}
+
+/* ===================== Generic table helpers ===================== */
+function sheet_(key) {
+  var ss = SpreadsheetApp.getActive();
+  var sh = ss.getSheetByName(SH[key]);
+  if (!sh) sh = ensureSheet_(ss, key);
+  else if (sh.getLastColumn() < SCHEMA[key].heads.length) sh = ensureSheet_(ss, key); // add new columns to existing sheets
+  return sh;
+}
+function readAll_(key) {
+  var def = SCHEMA[key], sh = sheet_(key), last = sh.getLastRow();
+  if (last < 2) return [];
+  var vals = sh.getRange(2, 1, last - 1, def.keys.length).getValues();
+  var out = [];
+  for (var r = 0; r < vals.length; r++) {
+    var row = vals[r];
+    if (row.join('') === '') continue;
+    var o = { _row: r + 2 };
+    for (var c = 0; c < def.keys.length; c++) o[def.keys[c]] = cellOut_(row[c]);
+    out.push(o);
+  }
+  return out;
+}
+function cellOut_(v) {
+  if (v instanceof Date) return isNaN(v.getTime()) ? '' : Utilities.formatDate(v, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss");
+  if (v === null || v === undefined) return '';
+  return v;
+}
+function toRow_(key, o) {
+  return SCHEMA[key].keys.map(function (k) {
+    var v = o[k];
+    if (v === undefined || v === null) return '';
+    if ((k === 'createdAt' || k === 'updatedAt' || k === 'lastLogin' || k === 'at') && v) { var d = new Date(v); return isNaN(d.getTime()) ? v : d; }
+    return v;
+  });
+}
+function findRow_(key, field, value) {
+  var def = SCHEMA[key], sh = sheet_(key), last = sh.getLastRow();
+  if (last < 2) return -1;
+  var col = def.keys.indexOf(field) + 1;
+  var vals = sh.getRange(2, col, last - 1, 1).getValues();
+  for (var i = 0; i < vals.length; i++) if (String(vals[i][0]) === String(value)) return i + 2;
+  return -1;
+}
+function appendObj_(key, o) {
+  var sh = sheet_(key), def = SCHEMA[key];
+  var row = sh.getLastRow() + 1;
+  sh.getRange(row, 1, 1, def.keys.length).setValues([toRow_(key, o)]);
+  return row;
+}
+function appendMany_(key, list) {
+  if (!list.length) return;
+  var sh = sheet_(key), def = SCHEMA[key];
+  sh.getRange(sh.getLastRow() + 1, 1, list.length, def.keys.length).setValues(list.map(function (o) { return toRow_(key, o); }));
+}
+function updateObj_(key, row, o) {
+  var sh = sheet_(key), def = SCHEMA[key];
+  sh.getRange(row, 1, 1, def.keys.length).setValues([toRow_(key, o)]);
+}
+function deleteRows_(key, rows) {
+  var sh = sheet_(key);
+  rows.sort(function (a, b) { return b - a; }).forEach(function (r) { sh.deleteRow(r); });
+}
+function strip_(o) { var c = {}; for (var k in o) if (k !== '_row' && k !== 'pinHash') c[k] = o[k]; return c; }
+function uid_() { return Utilities.getUuid().replace(/-/g, '').slice(0, 12); }
+function nowIso_() { return new Date().toISOString(); }
+function clean_(s) { return String(s === null || s === undefined ? '' : s).replace(/\s+/g, ' ').trim(); }
+function digits_(s) { return String(s === null || s === undefined ? '' : s).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/\D/g, ''); }
+function normName_(s) {
+  return clean_(s).toLowerCase().replace(/[ً-ٰٟـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s/g, '').replace(/^ال/, '');
+}
+
+/* ===================== Auth ===================== */
+function hash_(username, pin) {
+  var salt = PropertiesService.getScriptProperties().getProperty('salt') || 'spark';
+  var raw = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + '|' + String(username).toLowerCase() + '|' + pin, Utilities.Charset.UTF_8);
+  return raw.map(function (b) { var v = (b < 0 ? b + 256 : b).toString(16); return v.length === 1 ? '0' + v : v; }).join('');
+}
+function newToken_(username) {
+  var t = Utilities.getUuid() + Utilities.getUuid().slice(0, 8);
+  var props = PropertiesService.getScriptProperties();
+  props.setProperty('tok:' + t, JSON.stringify({ u: username, exp: Date.now() + TOKEN_DAYS * 864e5 }));
+  // remove expired tokens
+  var all = props.getProperties(), now = Date.now();
+  for (var k in all) if (k.indexOf('tok:') === 0) { try { if (JSON.parse(all[k]).exp < now) props.deleteProperty(k); } catch (e) { props.deleteProperty(k); } }
+  return t;
+}
+function userFromToken_(token) {
+  if (!token) throw err_('AUTH', 'يجب تسجيل الدخول');
+  var raw = PropertiesService.getScriptProperties().getProperty('tok:' + token);
+  if (!raw) throw err_('AUTH', 'انتهت الجلسة، سجّل الدخول مرة أخرى');
+  var t = JSON.parse(raw);
+  if (t.exp < Date.now()) throw err_('AUTH', 'انتهت الجلسة، سجّل الدخول مرة أخرى');
+  var u = readAll_('users').filter(function (x) { return String(x.username).toLowerCase() === String(t.u).toLowerCase(); })[0];
+  if (!u || u.active === 'لا') throw err_('AUTH', 'هذا الحساب موقوف');
+  u.level = ROLES[u.role] || 1;
+  return u;
+}
+function need_(user, level) {
+  if ((user.level || 0) < level) throw err_('FORBIDDEN', 'ليست لديك صلاحية لهذه العملية. صلاحيتك: ' + user.role);
+}
+function err_(code, msg) { var e = new Error(msg); e.code = code; return e; }
+
+function login_(p) {
+  var username = clean_(p.username).toLowerCase(), pin = digits_(p.pin);
+  if (!username || pin.length < 4) throw err_('BAD', 'أدخل اسم المستخدم ورمز دخول من 4 أرقام على الأقل');
+  var cache = CacheService.getScriptCache(), ck = 'fail:' + username;
+  var fails = Number(cache.get(ck) || 0);
+  if (fails >= 5) throw err_('LOCKED', 'محاولات كثيرة خاطئة. حاول بعد 10 دقائق');
+  var users = readAll_('users');
+  var u = users.filter(function (x) { return String(x.username).toLowerCase() === username; })[0];
+  if (!u) { cache.put(ck, String(fails + 1), 600); throw err_('LOGIN', 'اسم المستخدم أو رمز الدخول غير صحيح'); }
+  if (u.active === 'لا') throw err_('LOGIN', 'هذا الحساب موقوف، راجع المدير');
+  var h = hash_(username, pin);
+  if (!u.pinHash) {
+    u.pinHash = h; // first login sets the PIN
+  } else if (u.pinHash !== h) {
+    cache.put(ck, String(fails + 1), 600); throw err_('LOGIN', 'اسم المستخدم أو رمز الدخول غير صحيح');
+  }
+  cache.remove(ck);
+  u.lastLogin = nowIso_();
+  updateObj_('users', u._row, u);
+  log_(username, 'تسجيل دخول', '');
+  return { token: newToken_(username), me: meOf_(u) };
+}
+function meOf_(u) { return { username: u.username, name: u.name, role: u.role, title: u.title || '', level: ROLES[u.role] || 1 }; }
+
+/* ===================== Web entry points ===================== */
+function doGet(e) {
+  if (e && e.parameter && e.parameter.payload) return handle_(e.parameter.payload);
+  return json_({ ok: true, app: 'spark-students', version: 2, org: ORG_NAME });
+}
+function doPost(e) {
+  return handle_(e && e.postData ? e.postData.contents : '{}');
+}
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+function handle_(body) {
+  var p;
+  try { p = JSON.parse(body || '{}'); } catch (e) { return json_({ ok: false, code: 'BAD', error: 'طلب غير صالح' }); }
+  try {
+    return json_({ ok: true, data: dispatch_(p) });
+  } catch (e) {
+    return json_({ ok: false, code: e.code || 'ERROR', error: e.message || String(e) });
+  }
+}
+
+function dispatch_(p) {
+  var a = p.action;
+  if (a === 'ping') return { pong: true, org: ORG_NAME };
+  if (a === 'login') return withLock_(function () { return login_(p); }, true);
+  var user = userFromToken_(p.token);
+  switch (a) {
+    case 'bootstrap': return bootstrap_(user);
+    case 'changePin': return withLock_(function () { return changePin_(user, p); });
+    case 'addStudent': need_(user, 2); return withLock_(function () { return addStudent_(user, p.student, p.force); });
+    case 'importStudents': need_(user, 3); return withLock_(function () { return importStudents_(user, p.students || [], p.mode); });
+    case 'addNote': need_(user, 2); return withLock_(function () { return addNote_(user, p.id, p.note); });
+    case 'updateStudent': need_(user, 3); return withLock_(function () { return updateStudent_(user, p.student); });
+    case 'deleteStudent': need_(user, 3); return withLock_(function () { return deleteStudent_(user, p.id); });
+    case 'saveProgram': need_(user, 3); return withLock_(function () { return saveProgram_(user, p.program); });
+    case 'deleteProgram': need_(user, 4); return withLock_(function () { return deleteProgram_(user, p.id); });
+    case 'enroll': need_(user, 2); return withLock_(function () { return enroll_(user, p.programId, p.studentIds || [], p.group || ''); });
+    case 'setGroups': need_(user, 3); return withLock_(function () { return setGroups_(user, p.programId, p.assignments || [], p.replace); });
+    case 'unenroll': need_(user, 3); return withLock_(function () { return unenroll_(user, p.programId, p.studentIds || []); });
+    case 'saveCategories': need_(user, 4); return withLock_(function () { return saveCategories_(user, p.categories || [], p.renames || {}); });
+    case 'saveUser': need_(user, 4); return withLock_(function () { return saveUser_(user, p.user || {}); });
+    case 'deleteUser': need_(user, 4); return withLock_(function () { return deleteUser_(user, p.username); });
+    case 'clock': need_(user, 1); return withLock_(function () { return clock_(user, p); });
+    case 'saveStaffSettings': need_(user, 4); return withLock_(function () { return saveStaffSettings_(user, p.settings || {}); });
+    case 'saveAttendance': need_(user, 2); return withLock_(function () { return saveAttendance_(user, p); });
+    case 'rebuild': need_(user, 3); rebuildViews(); return { rebuilt: true };
+    default: throw err_('BAD', 'عملية غير معروفة: ' + a);
+  }
+}
+function withLock_(fn, noDirty) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try { var r = fn(); if (!noDirty) markDirty_(); return r; } finally { lock.releaseLock(); }
+}
+function markDirty_() { PropertiesService.getScriptProperties().setProperty('dirty', String(Date.now())); }
+function log_(user, action, details) {
+  try { appendObj_('log', { at: nowIso_(), user: user, action: action, details: String(details || '').slice(0, 500) }); } catch (e) {}
+}
+
+/* ===================== Read ===================== */
+function bootstrap_(user) {
+  var data = {
+    me: meOf_(user),
+    students: readAll_('students').map(strip_),
+    programs: readAll_('programs').map(strip_),
+    enrollments: readAll_('enroll').map(strip_),
+    attendance: attRecent_(),
+    categories: readAll_('cats').map(strip_).filter(function (c) { return c.name; }),
+    sheetUrl: SpreadsheetApp.getActive().getUrl(),
+    serverTime: nowIso_()
+  };
+  if (user.level >= 4) data.users = readAll_('users').map(strip_);
+  data.staffSettings = staffSettings_();
+  var shifts = shiftsRecent_(user.level >= 4 ? 62 : 45);
+  data.shifts = user.level >= 4 ? shifts : shifts.filter(function (x) { return x.username === user.username; });
+  return data;
+}
+
+/* ===================== Students ===================== */
+var STUDENT_FIELDS = ['name', 'nid', 'dob', 'age', 'gender', 'category', 'phone', 'address', 'grade', 'courses', 'source', 'notes'];
+function sanitizeStudent_(s) {
+  var o = {};
+  STUDENT_FIELDS.forEach(function (k) { o[k] = s[k] === undefined || s[k] === null ? '' : s[k]; });
+  o.name = clean_(o.name);
+  o.nid = digits_(o.nid); if (o.nid.length !== 9) o.nid = o.nid ? o.nid : '';
+  o.phone = digits_(o.phone);
+  o.age = o.age === '' ? '' : Number(o.age);
+  if (o.age !== '' && (isNaN(o.age) || o.age < 0 || o.age > 120)) o.age = '';
+  ['address', 'grade', 'courses', 'source', 'category', 'gender'].forEach(function (k) { o[k] = clean_(o[k]); });
+  o.notes = String(o.notes || '').trim();
+  if (o.gender && o.gender !== 'ذكر' && o.gender !== 'أنثى') o.gender = '';
+  return o;
+}
+function findDup_(all, s, ignoreId) {
+  if (s.nid && s.nid.length === 9) {
+    var a = all.filter(function (x) { return x.id !== ignoreId && digits_(x.nid) === s.nid; })[0];
+    if (a) return { by: 'nid', student: a };
+  }
+  var nn = normName_(s.name);
+  if (nn.length > 3) {
+    var b = all.filter(function (x) { return x.id !== ignoreId && normName_(x.name) === nn; })[0];
+    if (b) return { by: 'name', student: b };
+  }
+  return null;
+}
+function addStudent_(user, s, force) {
+  if (!s) throw err_('BAD', 'بيانات الطالب ناقصة');
+  var o = sanitizeStudent_(s);
+  if (o.name.length < 3) throw err_('BAD', 'اسم الطالب إجباري');
+  var all = readAll_('students');
+  if (s.id) { var same = all.filter(function (x) { return x.id === s.id; })[0]; if (same) return { student: strip_(same), existed: true }; }
+  var dup = findDup_(all, o, null);
+  if (dup && dup.by === 'nid') throw err_('DUP', 'رقم الهوية مسجّل مسبقاً باسم: ' + dup.student.name);
+  if (dup && !force) throw err_('DUP_NAME', 'يوجد طالب مسجّل بنفس الاسم: ' + dup.student.name);
+  o.id = s.id || uid_();
+  o.createdBy = user.username; o.createdAt = nowIso_(); o.updatedBy = ''; o.updatedAt = '';
+  o.programs = '';
+  appendObj_('students', o);
+  log_(user.username, 'إضافة طالب', o.name);
+  return { student: o };
+}
+function importStudents_(user, list, mode) {
+  var all = readAll_('students'), added = [], updated = 0, skipped = 0, now = nowIso_();
+  var byNid = {}, byName = {};
+  all.forEach(function (x) { if (digits_(x.nid).length === 9) byNid[digits_(x.nid)] = x; byName[normName_(x.name)] = x; });
+  list.forEach(function (raw) {
+    var o = sanitizeStudent_(raw); if (o.name.length < 3) { skipped++; return; }
+    var ex = (o.nid.length === 9 && byNid[o.nid]) || byName[normName_(o.name)];
+    if (ex) {
+      if (mode === 'update') {
+        var ch = false;
+        STUDENT_FIELDS.forEach(function (k) { if ((ex[k] === '' || ex[k] === null) && o[k] !== '') { ex[k] = o[k]; ch = true; } });
+        if (ch) { ex.updatedBy = user.username; ex.updatedAt = now; updateObj_('students', ex._row, ex); updated++; } else skipped++;
+      } else skipped++;
+      return;
+    }
+    o.id = raw.id || uid_(); o.createdBy = user.username; o.createdAt = now; o.updatedBy = ''; o.updatedAt = ''; o.programs = '';
+    added.push(o);
+    if (o.nid.length === 9) byNid[o.nid] = o; byName[normName_(o.name)] = o;
+  });
+  appendMany_('students', added);
+  log_(user.username, 'استيراد Excel', 'أضيف ' + added.length + '، حُدّث ' + updated + '، تُخطّي ' + skipped);
+  return { added: added.length, updated: updated, skipped: skipped };
+}
+function updateStudent_(user, s) {
+  if (!s || !s.id) throw err_('BAD', 'معرف الطالب مفقود');
+  var row = findRow_('students', 'id', s.id);
+  if (row < 0) throw err_('NOT_FOUND', 'الطالب غير موجود، ربما حذفه موظف آخر');
+  var all = readAll_('students');
+  var cur = all.filter(function (x) { return x.id === s.id; })[0];
+  var o = sanitizeStudent_(s);
+  var oldName = cur.name;
+  if (o.name.length < 3) throw err_('BAD', 'اسم الطالب إجباري');
+  var dup = findDup_(all, o, s.id);
+  if (dup && dup.by === 'nid') throw err_('DUP', 'رقم الهوية مسجّل مسبقاً باسم: ' + dup.student.name);
+  STUDENT_FIELDS.forEach(function (k) { cur[k] = o[k]; });
+  cur.updatedBy = user.username; cur.updatedAt = nowIso_();
+  updateObj_('students', row, cur);
+  if (cur.name !== oldName) syncEnrollNames_();
+  log_(user.username, 'تعديل طالب', cur.name);
+  return { student: strip_(cur) };
+}
+function addNote_(user, id, note) {
+  note = String(note || '').trim();
+  if (!note) throw err_('BAD', 'اكتب الملاحظة');
+  var row = findRow_('students', 'id', id);
+  if (row < 0) throw err_('NOT_FOUND', 'الطالب غير موجود');
+  var cur = readAll_('students').filter(function (x) { return x.id === id; })[0];
+  var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy/MM/dd') + ' - ' + (user.name || user.username);
+  cur.notes = (cur.notes ? cur.notes + '\n' : '') + '[' + stamp + '] ' + note;
+  cur.updatedBy = user.username; cur.updatedAt = nowIso_();
+  updateObj_('students', row, cur);
+  log_(user.username, 'إضافة ملاحظة', cur.name);
+  return { student: strip_(cur) };
+}
+function deleteStudent_(user, id) {
+  var row = findRow_('students', 'id', id);
+  if (row < 0) return { deleted: false };
+  var name = sheet_('students').getRange(row, 2).getValue();
+  sheet_('students').deleteRow(row);
+  var rows = readAll_('enroll').filter(function (e) { return e.studentId === id; }).map(function (e) { return e._row; });
+  deleteRows_('enroll', rows);
+  deleteRows_('att', readAll_('att').filter(function (a) { return a.studentId === id; }).map(function (a) { return a._row; }));
+  log_(user.username, 'حذف طالب', name);
+  return { deleted: true, id: id };
+}
+function syncEnrollNames_() {
+  var st = {}; readAll_('students').forEach(function (s) { st[s.id] = s.name; });
+  var en = readAll_('enroll'); var sh = sheet_('enroll');
+  en.forEach(function (e) { if (st[e.studentId] && st[e.studentId] !== e.studentName) sh.getRange(e._row, 5).setValue(st[e.studentId]); });
+}
+
+/* ===================== Programs ===================== */
+function saveProgram_(user, p) {
+  if (!p) throw err_('BAD', 'بيانات البرنامج ناقصة');
+  var name = clean_(p.name);
+  if (name.length < 2) throw err_('BAD', 'اسم البرنامج إجباري');
+  var all = readAll_('programs');
+  var clash = all.filter(function (x) { return x.id !== p.id && normName_(x.name) === normName_(name); })[0];
+  if (clash) throw err_('DUP', 'يوجد برنامج بنفس الاسم');
+  var groups = (Array.isArray(p.groups) ? p.groups : String(p.groups || '').split(/[،,\n]/)).map(clean_).filter(String);
+  var o = {
+    name: name, description: String(p.description || '').trim(), target: clean_(p.target),
+    minAge: p.minAge === '' || p.minAge === null || p.minAge === undefined ? '' : Number(p.minAge),
+    maxAge: p.maxAge === '' || p.maxAge === null || p.maxAge === undefined ? '' : Number(p.maxAge),
+    trainer: clean_(p.trainer), startDate: clean_(p.startDate), groups: groups.join('، '), status: clean_(p.status) || 'نشط'
+  };
+  var cur = p.id ? all.filter(function (x) { return x.id === p.id; })[0] : null;
+  if (cur) {
+    var oldName = cur.name;
+    for (var k in o) cur[k] = o[k];
+    updateObj_('programs', cur._row, cur);
+    if (oldName !== cur.name) {
+      var sh = sheet_('enroll');
+      readAll_('enroll').forEach(function (e) { if (e.programId === cur.id) sh.getRange(e._row, 3).setValue(cur.name); });
+    }
+    log_(user.username, 'تعديل برنامج', cur.name);
+    return { program: strip_(cur) };
+  }
+  o.id = p.id || uid_(); o.count = 0; o.createdBy = user.username; o.createdAt = nowIso_();
+  appendObj_('programs', o);
+  log_(user.username, 'إضافة برنامج', o.name);
+  return { program: o };
+}
+function deleteProgram_(user, id) {
+  var row = findRow_('programs', 'id', id);
+  if (row < 0) return { deleted: false };
+  var name = sheet_('programs').getRange(row, 2).getValue();
+  sheet_('programs').deleteRow(row);
+  deleteRows_('enroll', readAll_('enroll').filter(function (e) { return e.programId === id; }).map(function (e) { return e._row; }));
+  deleteRows_('att', readAll_('att').filter(function (a) { return a.programId === id; }).map(function (a) { return a._row; }));
+  log_(user.username, 'حذف برنامج', name);
+  return { deleted: true, id: id };
+}
+function enroll_(user, programId, ids, group) {
+  var prog = readAll_('programs').filter(function (x) { return x.id === programId; })[0];
+  if (!prog) throw err_('NOT_FOUND', 'البرنامج غير موجود');
+  var students = {}; readAll_('students').forEach(function (s) { students[s.id] = s; });
+  var existing = {}; readAll_('enroll').forEach(function (e) { if (e.programId === programId) existing[e.studentId] = e; });
+  var add = [], now = nowIso_(), moved = 0;
+  group = clean_(group);
+  ids.forEach(function (sid) {
+    if (!students[sid]) return;
+    if (existing[sid]) {
+      if (group && existing[sid].group !== group) { sheet_('enroll').getRange(existing[sid]._row, 6).setValue(group); existing[sid].group = group; moved++; }
+      return;
+    }
+    add.push({ id: uid_(), programId: programId, programName: prog.name, studentId: sid, studentName: students[sid].name, group: group, createdAt: now, createdBy: user.username });
+  });
+  appendMany_('enroll', add);
+  if (group) addGroupName_(prog, group);
+  log_(user.username, 'إضافة طلاب لبرنامج', prog.name + ': ' + add.length + (group ? ' في ' + group : ''));
+  return { added: add.map(strip_), moved: moved, enrollments: readAll_('enroll').filter(function (e) { return e.programId === programId; }).map(strip_) };
+}
+function addGroupName_(prog, group) {
+  var groups = String(prog.groups || '').split(/[،,]/).map(clean_).filter(String);
+  if (groups.indexOf(group) < 0) { groups.push(group); prog.groups = groups.join('، '); updateObj_('programs', prog._row, prog); }
+}
+function setGroups_(user, programId, assignments, replace) {
+  var prog = readAll_('programs').filter(function (x) { return x.id === programId; })[0];
+  if (!prog) throw err_('NOT_FOUND', 'البرنامج غير موجود');
+  var map = {}; assignments.forEach(function (a) { map[a.studentId] = clean_(a.group); });
+  var en = readAll_('enroll'), sh = sheet_('enroll'), n = 0;
+  var data = en.filter(function (e) { return e.programId === programId && map.hasOwnProperty(e.studentId) && e.group !== map[e.studentId]; });
+  data.forEach(function (e) { sh.getRange(e._row, 6).setValue(map[e.studentId]); n++; });
+  var groups = []; assignments.forEach(function (a) { var g = clean_(a.group); if (g && groups.indexOf(g) < 0) groups.push(g); });
+  var cur = replace ? [] : String(prog.groups || '').split(/[،,]/).map(clean_).filter(String);
+  groups.forEach(function (g) { if (cur.indexOf(g) < 0) cur.push(g); });
+  prog.groups = cur.join('، '); updateObj_('programs', prog._row, prog);
+  log_(user.username, 'تقسيم مجموعات', prog.name + ': ' + n + ' طالب');
+  return { changed: n, program: strip_(prog), enrollments: readAll_('enroll').filter(function (e) { return e.programId === programId; }).map(strip_) };
+}
+function unenroll_(user, programId, ids) {
+  var set = {}; ids.forEach(function (i) { set[i] = true; });
+  var rows = readAll_('enroll').filter(function (e) { return e.programId === programId && set[e.studentId]; }).map(function (e) { return e._row; });
+  deleteRows_('enroll', rows);
+  log_(user.username, 'إزالة طلاب من برنامج', rows.length + ' طالب');
+  return { removed: rows.length };
+}
+
+/* ===================== Categories & users ===================== */
+function saveCategories_(user, cats, renames) {
+  var rows = cats.map(function (c) { return [clean_(c.name), c.min === '' || c.min === null ? '' : Number(c.min), c.max === '' || c.max === null ? '' : Number(c.max)]; }).filter(function (r) { return r[0]; });
+  var sh = sheet_('cats'), last = sh.getLastRow();
+  if (last > 1) sh.getRange(2, 1, last - 1, 3).clearContent();
+  if (rows.length) sh.getRange(2, 1, rows.length, 3).setValues(rows);
+  // apply renames, then re-classify students that have an age
+  var stSh = sheet_('students'), colCat = SCHEMA.students.keys.indexOf('category') + 1, moved = 0;
+  readAll_('students').forEach(function (st) {
+    var cat = renames[st.category] || st.category;
+    var a = ageOf_(st);
+    if (a !== '') { var m = rows.filter(function (r) { return r[1] !== '' && r[2] !== '' && a >= r[1] && a <= r[2]; })[0]; if (m) cat = m[0]; }
+    if (cat !== st.category) { stSh.getRange(st._row, colCat).setValue(cat); moved++; }
+  });
+  log_(user.username, 'تعديل الفئات العمرية', rows.map(function (r) { return r[0]; }).join('، '));
+  return { categories: readAll_('cats').map(strip_), moved: moved, students: readAll_('students').map(strip_) };
+}
+function saveUser_(user, u) {
+  var username = clean_(u.username).toLowerCase();
+  if (!/^[a-z0-9._-]{3,30}$/.test(username)) throw err_('BAD', 'اسم المستخدم بالأحرف الإنجليزية أو الأرقام (3 أحرف على الأقل)');
+  if (!ROLES[u.role]) throw err_('BAD', 'اختر الصلاحية');
+  var all = readAll_('users');
+  var cur = all.filter(function (x) { return String(x.username).toLowerCase() === username; })[0];
+  var pin = digits_(u.pin);
+  if (u.pin && pin.length < 4) throw err_('BAD', 'رمز الدخول 4 أرقام على الأقل');
+  if (cur) {
+    if (username === user.username && (ROLES[u.role] < 4 || u.active === 'لا')) throw err_('BAD', 'لا يمكنك إنزال صلاحيتك أو إيقاف حسابك');
+    cur.name = clean_(u.name) || cur.name; cur.role = u.role; if (u.title !== undefined) cur.title = clean_(u.title).slice(0, 60); cur.active = u.active === 'لا' ? 'لا' : 'نعم';
+    if (pin) { cur.pinHash = hash_(username, pin); revokeTokens_(username); }
+    if (cur.active === 'لا') revokeTokens_(username);
+    updateObj_('users', cur._row, cur);
+    log_(user.username, 'تعديل موظف', username + ' (' + cur.role + ')');
+    return { user: strip_(cur) };
+  }
+  if (!pin) throw err_('BAD', 'حدد رمز دخول للموظف الجديد');
+  var o = { username: username, name: clean_(u.name) || username, role: u.role, pinHash: hash_(username, pin), active: 'نعم', createdAt: nowIso_(), lastLogin: '', title: clean_(u.title).slice(0, 60) };
+  appendObj_('users', o);
+  log_(user.username, 'إضافة موظف', username + ' (' + o.role + ')');
+  return { user: strip_(o) };
+}
+function deleteUser_(user, username) {
+  username = clean_(username).toLowerCase();
+  if (username === user.username) throw err_('BAD', 'لا يمكنك حذف حسابك');
+  var row = findRow_('users', 'username', username);
+  if (row < 0) return { deleted: false };
+  sheet_('users').deleteRow(row); revokeTokens_(username);
+  log_(user.username, 'حذف موظف', username);
+  return { deleted: true };
+}
+function revokeTokens_(username) {
+  var props = PropertiesService.getScriptProperties(), all = props.getProperties();
+  for (var k in all) if (k.indexOf('tok:') === 0) { try { if (JSON.parse(all[k]).u === username) props.deleteProperty(k); } catch (e) {} }
+}
+function changePin_(user, p) {
+  var oldPin = digits_(p.oldPin), pin = digits_(p.newPin);
+  if (pin.length < 4) throw err_('BAD', 'الرمز الجديد 4 أرقام على الأقل');
+  if (user.pinHash && user.pinHash !== hash_(user.username, oldPin)) throw err_('BAD', 'الرمز الحالي غير صحيح');
+  user.pinHash = hash_(user.username, pin);
+  updateObj_('users', user._row, user);
+  log_(user.username, 'تغيير رمز الدخول', '');
+  return { changed: true };
+}
+
+
+/* ===================== Attendance ===================== */
+function dateKey_(v) {
+  var s = String(v || '').trim();
+  var m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+  if (!m) throw err_('BAD', 'تاريخ غير صالح');
+  return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+}
+function attRecent_() {
+  var from = new Date(Date.now() - ATT_KEEP_DAYS * 86400000);
+  var fromKey = Utilities.formatDate(from, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  return readAll_('att').filter(function (a) { return String(a.date).slice(0, 10) >= fromKey; }).map(strip_);
+}
+function saveAttendance_(user, p) {
+  var date = dateKey_(p.date);
+  var prog = readAll_('programs').filter(function (x) { return x.id === p.programId; })[0];
+  if (!prog) throw err_('NOT_FOUND', 'البرنامج غير موجود');
+  var enrolled = {}; readAll_('enroll').forEach(function (e) { if (e.programId === prog.id) enrolled[e.studentId] = e; });
+  var names = {}; readAll_('students').forEach(function (s) { names[s.id] = s.name; });
+  var existing = {}; readAll_('att').forEach(function (a) { if (String(a.date).slice(0, 10) === date && a.programId === prog.id) existing[a.studentId] = a; });
+  var out = [], fresh = [], now = nowIso_(), counts = {};
+  (p.records || []).forEach(function (r) {
+    if (!r || !enrolled[r.studentId]) return;
+    var st = ATT_STATUS.indexOf(r.status) >= 0 ? r.status : 'حاضر';
+    counts[st] = (counts[st] || 0) + 1;
+    var cur = existing[r.studentId];
+    var o = { id: cur ? cur.id : (r.id || uid_()), date: date, programId: prog.id, programName: prog.name, group: enrolled[r.studentId].group || '',
+      studentId: r.studentId, studentName: names[r.studentId] || '', status: st, note: clean_(r.note).slice(0, 300), by: user.username, at: now };
+    if (cur) updateObj_('att', cur._row, o); else fresh.push(o);
+    out.push(o);
+  });
+  appendMany_('att', fresh);
+  log_(user.username, 'تسجيل حضور', prog.name + ' - ' + date + ' - ' + Object.keys(counts).map(function (k) { return k + ': ' + counts[k]; }).join('، '));
+  return { date: date, programId: prog.id, records: out };
+}
+function attStats_(list) {
+  var o = { total: 0, present: 0, absent: 0, late: 0, excused: 0, lastAbsent: '' };
+  list.forEach(function (a) {
+    o.total++;
+    if (a.status === 'غائب') { o.absent++; if (String(a.date) > o.lastAbsent) o.lastAbsent = String(a.date).slice(0, 10); }
+    else if (a.status === 'متأخر') o.late++;
+    else if (a.status === 'بعذر') o.excused++;
+    else o.present++;
+  });
+  var counted = o.total - o.excused;
+  o.rate = counted > 0 ? Math.round((o.present + o.late) * 100 / counted) : '';
+  return o;
+}
+
+
+/* ===================== Staff attendance (دوام الموظفين) ===================== */
+var STAFF_DEFAULTS = { workStart: '08:00', graceMin: 10, centerLat: '', centerLng: '', radius: 200, geoMode: 'block' };
+function staffSettings_() {
+  var raw = PropertiesService.getScriptProperties().getProperty('staffSettings');
+  var o = {}; for (var k in STAFF_DEFAULTS) o[k] = STAFF_DEFAULTS[k];
+  try { var j = JSON.parse(raw || '{}'); for (var k2 in j) if (k2 in o) o[k2] = j[k2]; } catch (e) {}
+  return o;
+}
+function saveStaffSettings_(user, s) {
+  var o = staffSettings_();
+  if (s.workStart !== undefined) { if (!/^\d{1,2}:\d{2}$/.test(String(s.workStart))) throw err_('BAD', 'وقت بدء الدوام غير صالح'); o.workStart = String(s.workStart); }
+  if (s.graceMin !== undefined) o.graceMin = Math.max(0, Math.min(120, Number(s.graceMin) || 0));
+  if (s.radius !== undefined) o.radius = Math.max(30, Math.min(5000, Number(s.radius) || 200));
+  if (s.centerLat !== undefined) o.centerLat = s.centerLat === '' ? '' : Number(s.centerLat);
+  if (s.centerLng !== undefined) o.centerLng = s.centerLng === '' ? '' : Number(s.centerLng);
+  if (s.geoMode !== undefined) { if (['warn', 'block', 'off'].indexOf(s.geoMode) < 0) throw err_('BAD', 'خيار موقع غير صالح'); o.geoMode = s.geoMode; }
+  PropertiesService.getScriptProperties().setProperty('staffSettings', JSON.stringify(o));
+  log_(user.username, 'إعدادات الدوام', JSON.stringify(o));
+  return { staffSettings: o };
+}
+function distM_(lat1, lng1, lat2, lng2) {
+  var R = 6371000, r = Math.PI / 180;
+  var dLat = (lat2 - lat1) * r, dLng = (lng2 - lng1) * r;
+  var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+function shiftsRecent_(days) {
+  var fromKey = Utilities.formatDate(new Date(Date.now() - days * 86400000), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  return readAll_('shifts').filter(function (x) { return String(x.date).slice(0, 10) >= fromKey; }).map(strip_);
+}
+function tz_(d, f) { return Utilities.formatDate(d, Session.getScriptTimeZone(), f); }
+function minutesOf_(hhmm) { var m = String(hhmm || '').match(/^(\d{1,2}):(\d{2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
+function clock_(user, p) {
+  var cfg = staffSettings_();
+  var kind = p.kind === 'out' ? 'out' : 'in';
+  var now = new Date(), offline = false;
+  if (p.offlineAt) { // queued on the phone while offline: accept the phone time only within the last 24h
+    var t = new Date(p.offlineAt);
+    if (!isNaN(t.getTime()) && t.getTime() <= now.getTime() + 120000 && now.getTime() - t.getTime() < 86400000) {
+      if (now.getTime() - t.getTime() > 120000) { now = t; offline = true; }
+    }
+  }
+  // location
+  var loc = '', dist = '', flag = 'غير متاح';
+  var hasLoc = p.lat !== undefined && p.lat !== null && p.lat !== '' && !isNaN(Number(p.lat)) && !isNaN(Number(p.lng));
+  if (cfg.geoMode === 'off') flag = 'غير مطلوب';
+  else if (hasLoc) {
+    loc = Number(p.lat).toFixed(6) + ',' + Number(p.lng).toFixed(6);
+    if (cfg.centerLat !== '' && cfg.centerLng !== '') {
+      dist = distM_(Number(p.lat), Number(p.lng), Number(cfg.centerLat), Number(cfg.centerLng));
+      flag = dist <= Number(cfg.radius) + Math.min(Number(p.acc) || 0, 100) ? 'داخل المركز' : 'خارج المركز';
+    } else flag = 'المركز غير محدد';
+  }
+  if (cfg.geoMode === 'block' && cfg.centerLat !== '') {
+    if (!hasLoc) throw err_('GEO', 'فعّل الموقع (GPS) في الجوال ثم حاول مرة أخرى');
+    if (flag === 'خارج المركز') throw err_('GEO', 'أنت خارج المركز (' + dist + ' م). التسجيل مسموح داخل المركز فقط');
+  }
+  var all = readAll_('shifts').filter(function (x) { return x.username === user.username; });
+  var open = all.filter(function (x) { return !x.outTime; }).sort(function (a, b) { return String(b.inAt).localeCompare(String(a.inAt)); })[0];
+  var dateKey = tz_(now, 'yyyy-MM-dd'), hhmm = tz_(now, 'HH:mm');
+  if (open && (now.getTime() - new Date(open.inAt).getTime()) > 20 * 3600000) open = null; // forgotten checkout: start fresh
+  if (kind === 'in') {
+    if (open) throw err_('DUP', 'أنت مسجل حضور منذ ' + open.inTime + '. سجّل الانصراف أولاً');
+    var lateMin = '';
+    var first = all.filter(function (x) { return String(x.date).slice(0, 10) === dateKey; }).length === 0;
+    var ws = minutesOf_(cfg.workStart), cur = minutesOf_(hhmm);
+    if (first && ws !== null && cur - ws > Number(cfg.graceMin)) lateMin = cur - ws;
+    var o = { id: uid_(), date: dateKey, username: user.username, name: user.name || user.username, inTime: hhmm, outTime: '', hours: '',
+      inLoc: loc, inDist: dist, outLoc: '', outDist: '', locFlag: flag, late: lateMin, offline: offline ? 'حضور سُجّل بدون اتصال' : '', inAt: now.toISOString(), outAt: '' };
+    appendObj_('shifts', o);
+    log_(user.username, 'تسجيل حضور موظف', hhmm + ' - ' + flag);
+    return { shift: strip_(o) };
+  }
+  if (!open) throw err_('NONE', 'لا يوجد تسجيل حضور مفتوح. سجّل الحضور أولاً');
+  var hrs = Math.round((now.getTime() - new Date(open.inAt).getTime()) / 36000) / 100;
+  if (hrs < 0) hrs = 0;
+  open.outTime = hhmm; open.outAt = now.toISOString(); open.hours = hrs; open.outLoc = loc; open.outDist = dist;
+  if (flag === 'خارج المركز' || open.locFlag === 'خارج المركز') open.locFlag = 'خارج المركز';
+  else if (open.locFlag === 'غير متاح' && flag !== 'غير متاح') open.locFlag = flag;
+  if (offline) open.offline = (open.offline ? open.offline + '، ' : '') + 'انصراف سُجّل بدون اتصال';
+  updateObj_('shifts', open._row, open);
+  log_(user.username, 'تسجيل انصراف موظف', hhmm + ' - ' + hrs + ' ساعة');
+  return { shift: strip_(open) };
+}
+function staffMonthRows_(shifts, users, month) {
+  var by = {};
+  users.forEach(function (u) { if (u.active !== 'لا') by[u.username] = { name: u.name || u.username, days: {}, hours: 0, late: 0, lateMin: 0, forgot: 0, outside: 0, offline: 0, n: 0 }; });
+  var todayKey = tz_(new Date(), 'yyyy-MM-dd');
+  shifts.forEach(function (x) {
+    if (String(x.date).slice(0, 7) !== month) return;
+    var b = by[x.username] = by[x.username] || { name: x.name || x.username, days: {}, hours: 0, late: 0, lateMin: 0, forgot: 0, outside: 0, offline: 0, n: 0 };
+    b.n++; b.days[String(x.date).slice(0, 10)] = 1; b.hours += Number(x.hours) || 0;
+    if (x.late !== '' && Number(x.late) > 0) { b.late++; b.lateMin += Number(x.late); }
+    if (!x.outTime && String(x.date).slice(0, 10) < todayKey) b.forgot++;
+    if (x.locFlag === 'خارج المركز') b.outside++;
+    if (x.offline) b.offline++;
+  });
+  return Object.keys(by).map(function (k) {
+    var b = by[k], d = Object.keys(b.days).length;
+    return [0, b.name, k, d, Math.round(b.hours * 10) / 10, d ? Math.round(b.hours * 10 / d) / 10 : 0, b.late, b.lateMin, b.forgot, b.outside, b.offline];
+  }).sort(function (a, b) { return String(a[1]).localeCompare(String(b[1]), 'ar'); }).map(function (r, i) { r[0] = i + 1; return r; });
+}
+
+/* ===================== Formatted views (rebuilt automatically) ===================== */
+function rebuildIfDirty() {
+  var props = PropertiesService.getScriptProperties();
+  var dirty = props.getProperty('dirty');
+  if (!dirty) return;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return;
+  try {
+    if (props.getProperty('dirty') !== dirty) { /* still changing; rebuild anyway */ }
+    props.deleteProperty('dirty');
+    rebuildViewsInner_();
+  } finally { lock.releaseLock(); }
+}
+function rebuildViews() {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try { PropertiesService.getScriptProperties().deleteProperty('dirty'); rebuildViewsInner_(); } finally { lock.releaseLock(); }
+}
+function ageOf_(s) {
+  if (s.dob) {
+    var d = new Date(s.dob);
+    if (!isNaN(d.getTime())) { var n = new Date(); var a = n.getFullYear() - d.getFullYear(); var m = n.getMonth() - d.getMonth(); if (m < 0 || (m === 0 && n.getDate() < d.getDate())) a--; if (a >= 0 && a < 120) return a; }
+  }
+  return s.age === '' || s.age === null ? '' : Number(s.age);
+}
+function rebuildViewsInner_() {
+  var ss = SpreadsheetApp.getActive();
+  var students = readAll_('students'), programs = readAll_('programs'), enroll = readAll_('enroll'), cats = readAll_('cats').filter(function (c) { return c.name; });
+  var byStudent = {}, byProgram = {};
+  var progName = {}; programs.forEach(function (p) { progName[p.id] = p.name; byProgram[p.id] = []; });
+  var studentById = {}; students.forEach(function (s) { studentById[s.id] = s; });
+  enroll.forEach(function (e) {
+    if (!studentById[e.studentId] || !progName[e.programId]) return;
+    (byStudent[e.studentId] = byStudent[e.studentId] || []).push(progName[e.programId] + (e.group ? ' (' + e.group + ')' : ''));
+    byProgram[e.programId].push({ s: studentById[e.studentId], group: e.group });
+  });
+  // master students sheet: programs column + current age
+  var shS = sheet_('students');
+  if (students.length) {
+    var colP = SCHEMA.students.keys.indexOf('programs') + 1, colA = SCHEMA.students.keys.indexOf('age') + 1;
+    students.forEach(function (s) {
+      var txt = (byStudent[s.id] || []).join('، ');
+      if (txt !== String(s.programs || '')) shS.getRange(s._row, colP).setValue(txt);
+      var a = ageOf_(s); if (s.dob && a !== '' && Number(s.age) !== a) shS.getRange(s._row, colA).setValue(a);
+    });
+  }
+  // program counts
+  var shP = sheet_('programs'), colC = SCHEMA.programs.keys.indexOf('count') + 1;
+  programs.forEach(function (p) { var c = byProgram[p.id].length; if (Number(p.count) !== c) shP.getRange(p._row, colC).setValue(c); });
+
+  var props = PropertiesService.getScriptProperties();
+  var prev = JSON.parse(props.getProperty('views') || '[]'), made = [];
+  var collator = function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); };
+
+  // one sheet per age category (+ unclassified)
+  var catNames = cats.map(function (c) { return c.name; });
+  var groups = {}; catNames.forEach(function (n) { groups[n] = []; });
+  students.forEach(function (s) { var k = s.category && groups[s.category] ? s.category : (s.category || 'غير مصنّف'); (groups[k] = groups[k] || []).push(s); });
+  Object.keys(groups).forEach(function (k) {
+    var list = groups[k].sort(collator);
+    if (!list.length && catNames.indexOf(k) < 0) return;
+    var c = cats.filter(function (x) { return x.name === k; })[0];
+    var range = c && c.min !== '' ? ' (' + c.min + ' - ' + (Number(c.max) >= 99 ? 'فما فوق' : c.max) + ' سنة)' : '';
+    var rows = list.map(function (s, i) { return [i + 1, s.name, ageOf_(s), s.gender, s.nid, s.phone, s.address, s.grade, (byStudent[s.id] || []).join('، '), s.notes]; });
+    var name = 'كشف - ' + k;
+    writeView_(ss, name, 'كشف الفئة العمرية: ' + k + range, ['م', 'الاسم الرباعي', 'العمر', 'الجنس', 'رقم الهوية', 'جوال ولي الأمر', 'العنوان', 'الصف الدراسي', 'البرامج', 'ملاحظات'], [45, 220, 55, 65, 110, 125, 150, 120, 220, 280], rows, null);
+    made.push(name);
+  });
+  // one sheet per program, grouped
+  programs.forEach(function (p) {
+    var list = byProgram[p.id].sort(function (a, b) { return String(a.group || 'ي').localeCompare(String(b.group || 'ي'), 'ar') || collator(a.s, b.s); });
+    var rows = list.map(function (x, i) { return [i + 1, x.group || '—', x.s.name, ageOf_(x.s), x.s.gender, x.s.category, x.s.phone, x.s.notes]; });
+    var name = 'برنامج - ' + p.name;
+    var sub = 'برنامج: ' + p.name + (p.trainer ? '   |   المسؤول: ' + p.trainer : '') + (p.description ? '   |   ' + String(p.description).slice(0, 180) : '');
+    writeView_(ss, name, sub, ['م', 'المجموعة', 'الاسم الرباعي', 'العمر', 'الجنس', 'الفئة العمرية', 'جوال ولي الأمر', 'ملاحظات'], [45, 120, 220, 55, 65, 130, 125, 260], rows, 2);
+    made.push(name);
+  });
+  // absence report: one row per student per program that has attendance
+  var att = readAll_('att'), attBy = {};
+  att.forEach(function (a) { if (!studentById[a.studentId] || !progName[a.programId]) return; var k = a.programId + '|' + a.studentId; (attBy[k] = attBy[k] || []).push(a); });
+  var groupOf = {}; enroll.forEach(function (e) { groupOf[e.programId + '|' + e.studentId] = e.group; });
+  var absRows = Object.keys(attBy).map(function (k) {
+    var a = attBy[k][0], s = studentById[a.studentId], st = attStats_(attBy[k]);
+    var flag = st.absent >= 3 || (st.rate !== '' && st.rate < 75) ? 'يحتاج متابعة' : (st.absent >= 2 ? 'تنبيه' : 'منتظم');
+    return { flag: flag, absent: st.absent, row: [0, s.name, progName[a.programId], groupOf[k] || a.group || '—', st.total, st.present, st.late, st.absent, st.excused, st.rate === '' ? '—' : st.rate + '%', st.lastAbsent || '—', flag, s.phone] };
+  });
+  var order = { 'يحتاج متابعة': 0, 'تنبيه': 1, 'منتظم': 2 };
+  absRows.sort(function (x, y) { return order[x.flag] - order[y.flag] || y.absent - x.absent || String(x.row[1]).localeCompare(String(y.row[1]), 'ar'); });
+  var needFollow = absRows.filter(function (x) { return x.flag === 'يحتاج متابعة'; }).length;
+  writeView_(ss, SH.absence, 'تقرير الحضور والغياب   |   يحتاج متابعة: ' + needFollow + ' (3 غيابات أو أكثر، أو التزام أقل من 75%)',
+    ['م', 'الاسم الرباعي', 'البرنامج', 'المجموعة', 'الجلسات', 'حاضر', 'متأخر', 'غائب', 'بعذر', 'نسبة الالتزام', 'آخر غياب', 'الحالة', 'جوال ولي الأمر'],
+    [45, 220, 170, 110, 70, 60, 60, 60, 60, 95, 100, 110, 125], absRows.map(function (x, i) { x.row[0] = i + 1; return x.row; }), 12);
+  made.push(SH.absence);
+  // monthly staff attendance report (current + previous month)
+  var shiftsAll = readAll_('shifts'), usersAll = readAll_('users');
+  var nowD = new Date(), m0 = tz_(nowD, 'yyyy-MM'), m1 = tz_(new Date(nowD.getFullYear(), nowD.getMonth() - 1, 15), 'yyyy-MM');
+  [m0, m1].forEach(function (m, idx) {
+    if (idx === 1 && !shiftsAll.some(function (x) { return String(x.date).slice(0, 7) === m; })) return;
+    var nm = 'دوام - ' + m.replace('-', '/');
+    writeView_(ss, nm, 'تقرير دوام الموظفين لشهر ' + m.replace('-', '/') + '   |   بدء الدوام: ' + staffSettings_().workStart,
+      ['م', 'اسم الموظف', 'اسم المستخدم', 'أيام الحضور', 'مجموع الساعات', 'متوسط الساعات/يوم', 'مرات التأخير', 'دقائق التأخير', 'نسيان الانصراف', 'خارج المركز', 'بدون اتصال'],
+      [45, 180, 120, 90, 100, 120, 95, 95, 105, 95, 90], staffMonthRows_(shiftsAll, usersAll, m), null);
+    made.push(nm);
+  });
+  var attByProg = {}; att.forEach(function (a) { (attByProg[a.programId] = attByProg[a.programId] || []).push(a); });
+  writeStats_(ss, students, programs, byProgram, catNames, attByProg);
+  made.push(SH.stats);
+  // remove views that no longer exist
+  prev.forEach(function (n) { if (made.indexOf(n) < 0) { var sh = ss.getSheetByName(n); if (sh) ss.deleteSheet(sh); } });
+  props.setProperty('views', JSON.stringify(made));
+}
+function writeView_(ss, name, subtitle, heads, widths, rows, groupCol) {
+  var sh = ss.getSheetByName(name) || ss.insertSheet(name);
+  var n = heads.length;
+  sh.clear();
+  try { sh.getBandings().forEach(function (b) { b.remove(); }); } catch (e) {}
+  sh.setRightToLeft(true);
+  var dateTxt = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy/MM/dd HH:mm');
+  sh.getRange(1, 1, 1, n).merge().setValue(ORG_NAME).setBackground(COLORS.navy).setFontColor(COLORS.white).setFontSize(15).setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle');
+  sh.getRange(2, 1, 1, n).merge().setValue(subtitle + '   |   عدد الطلاب: ' + rows.length + '   |   آخر تحديث: ' + dateTxt).setBackground(COLORS.amberLight).setFontColor(COLORS.navy).setFontWeight('bold').setHorizontalAlignment('center').setWrap(true);
+  sh.getRange(3, 1, 1, n).setValues([heads]).setBackground(COLORS.amber).setFontColor('#1A1200').setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle');
+  sh.setRowHeight(1, 38); sh.setRowHeight(2, 30); sh.setRowHeight(3, 30);
+  if (rows.length) {
+    var body = sh.getRange(4, 1, rows.length, n);
+    body.setNumberFormat('@');
+    body.setValues(rows.map(function (r) { return r.map(function (v) { return v === null || v === undefined ? '' : String(v); }); }));
+    body.setVerticalAlignment('middle').setBorder(true, true, true, true, true, true, COLORS.line, SpreadsheetApp.BorderStyle.SOLID);
+    sh.getRange(4, 1, rows.length, n).applyRowBanding(SpreadsheetApp.BandingTheme.LIGHT_GREY, false, false).setFirstRowColor(COLORS.white).setSecondRowColor(COLORS.zebra);
+    sh.getRange(4, 1, rows.length, 1).setHorizontalAlignment('center');
+    if (groupCol) sh.getRange(4, groupCol, rows.length, 1).setFontWeight('bold').setFontColor('#B45309');
+  } else {
+    sh.getRange(4, 1, 1, n).merge().setValue('لا يوجد طلاب بعد').setHorizontalAlignment('center').setFontColor('#64748B');
+  }
+  for (var i = 0; i < n; i++) sh.setColumnWidth(i + 1, widths[i] || 120);
+  sh.setFrozenRows(3);
+  try { sh.setTabColor(groupCol ? COLORS.navy : COLORS.amber); } catch (e) {}
+}
+function writeStats_(ss, students, programs, byProgram, catNames, attByProg) {
+  attByProg = attByProg || {};
+  var sh = ss.getSheetByName(SH.stats) || ss.insertSheet(SH.stats, 0);
+  sh.clear(); try { sh.getBandings().forEach(function (b) { b.remove(); }); } catch (e) {}
+  sh.setRightToLeft(true);
+  var total = students.length;
+  var boys = students.filter(function (s) { return s.gender === 'ذكر'; }).length, girls = students.filter(function (s) { return s.gender === 'أنثى'; }).length;
+  var rows = [], fmt = [];
+  rows.push([ORG_NAME, '', '', '', '']); fmt.push('title');
+  rows.push(['لوحة الإحصائيات   |   آخر تحديث: ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy/MM/dd HH:mm'), '', '', '', '']); fmt.push('sub');
+  rows.push(['', '', '', '', '']); fmt.push('');
+  rows.push(['إجمالي الطلاب', 'ذكور', 'إناث', 'غير محدد', 'عدد البرامج']); fmt.push('head');
+  rows.push([total, boys, girls, total - boys - girls, programs.length]); fmt.push('big');
+  rows.push(['', '', '', '', '']); fmt.push('');
+  rows.push(['الفئة العمرية', 'عدد الطلاب', 'ذكور', 'إناث', 'النسبة']); fmt.push('head');
+  var keys = catNames.slice(); students.forEach(function (s) { var k = s.category || 'غير مصنّف'; if (keys.indexOf(k) < 0) keys.push(k); });
+  keys.forEach(function (k) {
+    var l = students.filter(function (s) { return (s.category || 'غير مصنّف') === k; });
+    rows.push([k, l.length, l.filter(function (s) { return s.gender === 'ذكر'; }).length, l.filter(function (s) { return s.gender === 'أنثى'; }).length, total ? Math.round(l.length * 1000 / total) / 10 + '%' : '0%']); fmt.push('row');
+  });
+  rows.push(['', '', '', '', '']); fmt.push('');
+  rows.push(['البرنامج', 'عدد الطلاب', 'المجموعات', 'المسؤول', 'نسبة الحضور']); fmt.push('head');
+  programs.forEach(function (p) {
+    var list = byProgram[p.id] || []; var g = {};
+    list.forEach(function (x) { var k = x.group || 'بدون مجموعة'; g[k] = (g[k] || 0) + 1; });
+    var ast = attStats_(attByProg[p.id] || []);
+    rows.push([p.name, list.length, Object.keys(g).map(function (k) { return k + ': ' + g[k]; }).join('، '), p.trainer, ast.rate === '' ? '—' : ast.rate + '%']); fmt.push('row');
+  });
+  if (!programs.length) { rows.push(['لا توجد برامج بعد', '', '', '', '']); fmt.push('row'); }
+  sh.getRange(1, 1, rows.length, 5).setNumberFormat('@').setValues(rows.map(function (r) { return r.map(String); }));
+  fmt.forEach(function (f, i) {
+    var r = sh.getRange(i + 1, 1, 1, 5);
+    if (f === 'title') { r.merge().setBackground(COLORS.navy).setFontColor(COLORS.white).setFontSize(15).setFontWeight('bold').setHorizontalAlignment('center'); sh.setRowHeight(i + 1, 38); }
+    else if (f === 'sub') r.merge().setBackground(COLORS.amberLight).setFontWeight('bold').setHorizontalAlignment('center');
+    else if (f === 'head') r.setBackground(COLORS.amber).setFontWeight('bold').setHorizontalAlignment('center');
+    else if (f === 'big') r.setFontSize(18).setFontWeight('bold').setHorizontalAlignment('center').setBorder(true, true, true, true, true, true, COLORS.line, SpreadsheetApp.BorderStyle.SOLID);
+    else if (f === 'row') r.setHorizontalAlignment('center').setBorder(true, true, true, true, true, true, COLORS.line, SpreadsheetApp.BorderStyle.SOLID);
+  });
+  [220, 110, 260, 140, 90].forEach(function (w, i) { sh.setColumnWidth(i + 1, w); });
+  try { sh.setTabColor(COLORS.amber); ss.setActiveSheet(sh); ss.moveActiveSheet(1); } catch (e) {}
+}
