@@ -440,7 +440,7 @@ function openExternal(url){
 const TITLES = {login:'تسجيل الدخول', home:'لوحة الإحصائيات', students:'سجل الطلاب', register:'تسجيل طالب جديد', programs:'البرامج التدريبية', program:'تفاصيل البرنامج', more:'المزيد', import:'استيراد ملف Excel', export:'التصدير والنسخ الاحتياطي', users:'الموظفون والصلاحيات', categories:'الفئات العمرية', account:'حسابي والإعدادات', attend:'التحضير', absence:'تقرير الحضور والغياب', quality:'مركز الجودة', staff:'دوام الموظفين', reports:'تقارير الحضور الدورية'};
 const SUBPAGES = ['program','import','export','users','categories','account','attend','absence','quality','staff','reports'];
 let current = 'home';
-const ui = { dirCat: '__all', dirProg: '__all', dirSort: 'name', dirQuery: '', dirLimit: 60, editId: null, progId: null, progGroup: '__all', importData: null, attGroup: '__all', attDate: null, attDraft: null };
+const ui = { dirFlag: '', dirCat: '__all', dirProg: '__all', dirSort: 'name', dirQuery: '', dirLimit: 60, editId: null, progId: null, progGroup: '__all', importData: null, attGroup: '__all', attDate: null, attDraft: null };
 function go(name){ if(location.hash !== '#' + name) location.hash = name; else route(); }
 function route(){
   let h = (location.hash || '#home').slice(1);
@@ -526,9 +526,11 @@ function renderLogin(v){
 function renderHome(v){
   const S = state.students, total = S.length;
   const boys = S.filter(s => s.gender === 'ذكر').length, girls = S.filter(s => s.gender === 'أنثى').length, unk = total - boys - girls;
-  const pct = n => total ? Math.round(n * 100 / total) : 0;
+  const known = boys + girls;
+  const boysPct = known ? Math.round(boys * 100 / known) : 0, girlsPct = known ? 100 - boysPct : 0; // المجموع 100% دائماً
+  const pct = n => n === boys ? boysPct : girlsPct;
   const counts = countsByCategory(); const maxC = Math.max(1, ...counts.values());
-  const ages = S.map(studentAge).filter(a => a != null); const avg = ages.length ? (ages.reduce((a,b)=>a+b,0) / ages.length).toFixed(1) : '—';
+  const ages = S.map(studentAge).filter(a => a != null); const avg = ages.length ? (ages.reduce((a,b)=>a+b,0) / ages.length).toFixed(1) + ' عاماً' : '—';
   const todayCount = S.filter(s => String(s.createdAt || '').slice(0,10) === todayISO()).length;
   const catCards = [...counts.entries()].filter(([k,n]) => n > 0 || k !== UNCAT).map(([k, n]) => {
     const c = state.categories.find(c => c.name === k);
@@ -540,32 +542,32 @@ function renderHome(v){
   }).join('');
   const progs = state.programs.slice(0, 4).map(p => { const n = enrolledIn(p.id).length; return `<button class="row-item w-full text-right" data-prog="${esc(p.id)}"><span class="avatar" style="background:rgba(245,158,11,.16);color:var(--amber-ink)">${esc(clean(p.name).charAt(0))}</span><span class="flex-1 min-w-0"><span class="font-bold block truncate">${esc(p.name)}</span><span class="muted text-sm">${fmtNum(n)} طالب · ${fmtNum(splitGroups(p.groups).length)} مجموعات</span></span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--muted)" stroke-width="2"><path d="m15 6-6 6 6 6"/></svg></button>`; }).join('');
   const recent = [...S].sort((a,b) => String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0, 5);
-  const qN = new Set(qualityIssues().map(i => i.s.id)).size, follow = absenceRows('__all').filter(x => x.flag === 'يحتاج متابعة').length;
+  const qN = missingIds().size, follow = followIds().size;
   v.innerHTML = `${clockCard()}
   <section class="hero p-5 mb-4">
     <div class="relative z-10">
-      <div class="flex items-center justify-between gap-2"><div class="text-sm" style="color:#CBD5E1">إجمالي الطلاب المسجلين</div>${state.me ? `<span class="tag" style="background:rgba(255,255,255,.1);color:#FCD34D">${esc(state.me.name || state.me.username)} · ${esc(jobTitle(state.me))}</span>` : ''}</div>
+      <div class="flex items-center justify-between gap-2"><div class="text-sm" style="color:#CBD5E1">إجمالي الطلاب المسجلين</div>${state.me ? `<span class="hero-badge">${esc(state.me.name || state.me.username)} · ${esc(jobTitle(state.me))}</span>` : ''}</div>
       <div class="flex items-end gap-3 mt-1"><div class="text-5xl font-extrabold num">${fmtNum(total)}</div><div class="pb-2 text-sm" style="color:#FCD34D">${todayCount ? '+' + fmtNum(todayCount) + ' اليوم' : 'طالب وطالبة'}</div></div>
       <div class="mt-4 bar" style="background:rgba(255,255,255,.12);height:10px">
-        <span style="width:${pct(boys)}%;background:#60A5FA"></span><span style="width:${pct(girls)}%;background:#F472B6"></span><span style="width:${pct(unk)}%;background:rgba(255,255,255,.25)"></span>
+        <span style="width:${boysPct}%;background:#60A5FA"></span><span style="width:${girlsPct}%;background:#F472B6"></span>
       </div>
       <div class="grid grid-cols-3 gap-2 mt-3 text-sm">
         <div><div style="color:#93C5FD" class="font-bold">ذكور</div><div class="num font-extrabold text-lg">${pct(boys)}% <span class="text-xs font-medium" style="color:#CBD5E1">(${fmtNum(boys)})</span></div></div>
         <div><div style="color:#F9A8D4" class="font-bold">إناث</div><div class="num font-extrabold text-lg">${pct(girls)}% <span class="text-xs font-medium" style="color:#CBD5E1">(${fmtNum(girls)})</span></div></div>
         <div><div style="color:#CBD5E1" class="font-bold">متوسط العمر</div><div class="num font-extrabold text-lg">${avg}</div></div>
       </div>
-      ${unk ? `<div class="text-xs mt-2" style="color:#CBD5E1">${fmtNum(unk)} طالب بدون جنس محدد</div>` : ''}
+      ${unk ? `<div class="text-xs mt-2" style="color:#CBD5E1">النسب محسوبة على ${fmtNum(known)} طالب؛ ${fmtNum(unk)} بحاجة لتحديد الجنس</div>` : ''}
     </div>
   </section>
   <section class="grid grid-cols-3 gap-3 mb-5">
     ${can(2) ? `<a href="#register" class="card p-3 flex flex-col items-center gap-2 text-center min-h-[96px] justify-center"><span class="w-11 h-11 rounded-xl flex items-center justify-center" style="background:var(--amber);color:var(--on-amber)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 12.5-4.3M19 14v6M16 17h6"/></svg></span><span class="text-sm font-bold leading-tight">تسجيل طالب جديد</span></a>` : ''}
-    <a href="#programs" class="card p-3 flex flex-col items-center gap-2 text-center min-h-[96px] justify-center"><span class="w-11 h-11 rounded-xl flex items-center justify-center" style="background:var(--navy);color:#fff"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 1h12v-3"/></svg></span><span class="text-sm font-bold leading-tight">البرامج والمجموعات</span></a>
-    <a href="#export" class="card p-3 flex flex-col items-center gap-2 text-center min-h-[96px] justify-center"><span class="w-11 h-11 rounded-xl flex items-center justify-center" style="background:var(--ok-bg);color:var(--ok)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></svg></span><span class="text-sm font-bold leading-tight">تصدير الكشف النهائي</span></a>
+    <a href="#programs" class="card p-3 flex flex-col items-center gap-2 text-center min-h-[96px] justify-center"><span class="w-11 h-11 rounded-xl flex items-center justify-center" style="background:var(--navy);color:#fff"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span class="text-sm font-bold leading-tight">البرامج والمجموعات</span></a>
+    <button id="qAtt" class="card p-3 flex flex-col items-center gap-2 text-center min-h-[96px] justify-center"><span class="w-11 h-11 rounded-xl flex items-center justify-center" style="background:var(--ok-bg);color:var(--ok)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17.5" rx="2"/><path d="M9 3.5V3h6v.5M9 12.5l2 2 4-4.5"/></svg></span><span class="text-sm font-bold leading-tight">الحضور والغياب</span></button>
     ${!can(2) && state.sheetUrl ? `<button id="openSheet0" class="card p-3 flex flex-col items-center gap-2 text-center min-h-[96px] justify-center"><span class="w-11 h-11 rounded-xl flex items-center justify-center" style="background:var(--ok-bg);color:var(--ok)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg></span><span class="text-sm font-bold leading-tight">فتح Google Sheet</span></button>` : ''}
   </section>
   <section class="grid grid-cols-2 gap-3 mb-5">
-    <a href="#absence" class="card p-4 flex flex-col gap-1"><span class="muted text-sm font-bold">يحتاج متابعة غياب</span><span class="text-3xl font-extrabold num" style="color:${follow ? 'var(--bad)' : 'var(--ok)'}">${fmtNum(follow)}</span><span class="text-xs muted">تقرير الحضور والغياب</span></a>
-    <a href="#quality" class="card p-4 flex flex-col gap-1"><span class="muted text-sm font-bold">طلاب بيانات ناقصة</span><span class="text-3xl font-extrabold num" style="color:${qN ? 'var(--warn)' : 'var(--ok)'}">${fmtNum(qN)}</span><span class="text-xs muted">مركز الجودة</span></a>
+    <a href="#students" data-flag="follow" class="card p-4 flex flex-col gap-1 tap-card" style="position:relative"><span class="muted text-sm font-bold">يحتاج متابعة غياب</span><span class="text-3xl font-extrabold num" style="color:${follow ? 'var(--bad)' : 'var(--ok)'}">${fmtNum(follow)}</span><span class="text-xs muted">اضغط لعرض الطلاب</span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></a>
+    <a href="#students" data-flag="missing" class="card p-4 flex flex-col gap-1 tap-card" style="position:relative"><span class="muted text-sm font-bold">طلاب بيانات ناقصة</span><span class="text-3xl font-extrabold num" style="color:${qN ? 'var(--warn)' : 'var(--ok)'}">${fmtNum(qN)}</span><span class="text-xs muted">اضغط لعرض الطلاب</span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></a>
   </section>
   <div class="flex items-center justify-between mb-3"><h2 class="text-lg font-extrabold">الطلاب حسب الفئة العمرية</h2><span class="muted text-sm num">${fmtNum(state.categories.length)} فئات</span></div>
   <section class="grid grid-cols-2 gap-3 mb-6">${catCards}</section>
@@ -573,7 +575,14 @@ function renderHome(v){
   <section class="card overflow-hidden mb-6">${progs || emptyState('لا توجد برامج بعد', can(3) ? 'أضف أول برنامج من شاشة البرامج.' : 'سيظهر هنا ما يضيفه المدير.')}</section>
   <div class="flex items-center justify-between mb-3"><h2 class="text-lg font-extrabold">آخر المسجلين</h2><a href="#students" class="text-sm font-bold" style="color:var(--amber-ink)">عرض الكل</a></div>
   <section class="card overflow-hidden">${recent.length ? recent.map(studentRow).join('') : emptyState('لا يوجد طلاب بعد', 'ابدأ باستيراد ملف Excel الحالي أو بتسجيل أول طالب.')}</section>`;
-  $$('[data-cat]', v).forEach(b => b.onclick = () => { ui.dirCat = b.dataset.cat; ui.dirQuery = ''; go('students'); });
+  $$('[data-flag]', v).forEach(a => a.onclick = () => { ui.dirFlag = a.dataset.flag; ui.dirCat = '__all'; ui.dirProg = '__all'; ui.dirQuery = ''; ui.dirLimit = 60; });
+  $$('[data-cat]', v).forEach(b => b.onclick = () => { ui.dirCat = b.dataset.cat; ui.dirQuery = ''; ui.dirFlag = ''; go('students'); });
+  if($('#qAtt', v)) $('#qAtt', v).onclick = () => {
+    const open = id => { ui.progId = id; ui.attGroup = '__all'; ui.attDate = todayISO(); ui.attDraft = null; closeSheet(); go('attend'); };
+    if(!state.programs.length){ toast('أنشئ برنامجاً وأضف إليه طلاباً أولاً', 'warn'); go('programs'); return; }
+    if(state.programs.length === 1 && can(2)){ open(state.programs[0].id); return; }
+    openSheet(`<h3 class="text-lg font-extrabold mb-3">تحضير اليوم: اختر البرنامج</h3><div class="flex flex-col gap-2 pb-2">${state.programs.map(p => `<button class="row-item w-full text-right" data-pp="${esc(p.id)}"><span class="avatar" style="background:rgba(245,158,11,.16);color:var(--amber-ink)">${esc(clean(p.name).charAt(0))}</span><span class="flex-1 min-w-0"><span class="font-bold block truncate">${esc(p.name)}</span><span class="muted text-sm">${fmtNum(enrolledIn(p.id).length)} طالب</span></span></button>`).join('')}<a href="#absence" class="btn btn-ghost w-full mt-1" onclick="closeSheet()">تقرير الحضور والغياب</a></div>`, sh => $$('[data-pp]', sh).forEach(b => b.onclick = () => can(2) ? open(b.dataset.pp) : (ui.absProg = b.dataset.pp, closeSheet(), go('absence'))));
+  };
   $$('[data-prog]', v).forEach(b => b.onclick = () => { ui.progId = b.dataset.prog; ui.progGroup = '__all'; go('program'); });
   if($('#openSheet0', v)) $('#openSheet0', v).onclick = () => openExternal(state.sheetUrl);
   bindClock(v);
@@ -674,14 +683,16 @@ function renderStudents(v){
         <select id="sortF" class="inp" style="min-height:44px;font-size:.88rem" aria-label="ترتيب">${[['name','ترتيب: أبجدي'],['age','ترتيب: العمر'],['new','ترتيب: الأحدث'],['cat','ترتيب: الفئة']].map(([k,l]) => `<option value="${k}" ${ui.dirSort === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
       </div>
     </div>
+    ${ui.dirFlag ? `<div class="flex items-center justify-between gap-2 card p-3 mb-2" style="background:var(--warn-bg)"><span class="font-bold text-sm">تصفية: ${ui.dirFlag === 'follow' ? 'يحتاج متابعة غياب' : 'بيانات ناقصة (الجوال، البرنامج، الجنس، العمر)'}</span><button id="clrFlag" class="text-sm font-bold" style="color:var(--amber-ink)">إلغاء ✕</button></div>` : ''}
     <div class="flex items-center justify-between mb-2 mt-1"><div id="resCount" class="muted text-sm"></div>
-      ${can(2) ? '<button id="addHere" class="text-sm font-bold" style="color:var(--amber-ink)">+ طالب جديد</button>' : ''}</div>
+      <span class="flex items-center gap-4"><button id="expHere" class="text-sm font-bold" style="color:var(--fg-2,var(--muted))">⬇ تصدير الكشف Excel</button>${can(2) ? '<button id="addHere" class="text-sm font-bold" style="color:var(--amber-ink)">+ طالب جديد</button>' : ''}</span></div>
     <section class="card overflow-hidden" id="list"></section>
     <div class="text-center mt-4"><button id="more" class="btn btn-ghost" hidden>عرض المزيد</button></div>`;
   const q = $('#q', v);
   const draw = () => {
     const query = norm(ui.dirQuery), qd = digits(ui.dirQuery);
     let list = state.students.filter(s => ui.dirCat === '__all' || (s.category || UNCAT) === ui.dirCat);
+    if(ui.dirFlag){ const ids = ui.dirFlag === 'follow' ? followIds() : missingIds(); list = list.filter(s => ids.has(s.id)); }
     if(ui.dirProg === '__none') list = list.filter(s => !enrollOf(s.id).length);
     else if(ui.dirProg !== '__all'){ const ids = new Set(state.enrollments.filter(e => e.programId === ui.dirProg).map(e => e.studentId)); list = list.filter(s => ids.has(s.id)); }
     if(query) list = list.filter(s => norm(s.name).includes(query) || (qd.length >= 3 && (digits(s.nid).includes(qd) || digits(s.phone).includes(qd))));
@@ -698,6 +709,8 @@ function renderStudents(v){
   $('#sortF', v).onchange = e => { ui.dirSort = e.target.value; draw(); };
   $('#more', v).onclick = () => { ui.dirLimit += 100; draw(); };
   if($('#addHere', v)) $('#addHere', v).onclick = () => go('register');
+  if($('#clrFlag', v)) $('#clrFlag', v).onclick = () => { ui.dirFlag = ''; render(true); };
+  $('#expHere', v).onclick = () => exportAll();
   const active = $('#chips [aria-pressed="true"]', v); if(active && active.scrollIntoView) active.scrollIntoView({inline:'center', block:'nearest'});
   draw();
 }
@@ -1109,6 +1122,18 @@ const QTYPES = [
   {k:'cat', l:'الفئة لا تطابق العمر', cls:'warn'},
   {k:'dup', l:'اسم مكرر', cls:'bad'},
 ];
+const REQUIRE_NID = false; // رقم الهوية غير موجود في ملفات الاستيراد الحالية؛ فعّله (true) ليُحتسب ناقصاً في اللوحة
+function essentialGaps(s){
+  const g = [];
+  if(!validPhone(digits(s.phone))) g.push('phone');
+  if(!enrollOf(s.id).length) g.push('noprog');
+  if(!s.gender) g.push('gender');
+  if(studentAge(s) == null) g.push('age');
+  if(REQUIRE_NID && !clean(s.nid)) g.push('nid');
+  return g;
+}
+const missingIds = () => new Set(state.students.filter(s => essentialGaps(s).length).map(s => s.id));
+const followIds = () => new Set(absenceRows('__all').filter(x => x.flag === 'يحتاج متابعة').map(x => x.s.id));
 function qualityIssues(){
   const out = []; const names = new Map();
   state.students.forEach(s => { const k = normName(s.name); if(!names.has(k)) names.set(k, []); names.get(k).push(s); });
@@ -1448,9 +1473,11 @@ function clockCard(){
   const done = today.filter(x => x.outTime).reduce((a, x) => a + (Number(x.hours) || 0), 0);
   return `<section class="card p-4 mb-4 flex items-center gap-3">
     <div class="flex-1 min-w-0"><div class="font-extrabold">دوامي اليوم</div><div class="muted text-sm num">${open ? 'حضرت الساعة ' + esc(open.inTime) + (open.late ? ' · تأخير ' + open.late + ' د' : '') : today.length ? 'انصرفت · ' + hoursTxt(done) + ' ساعة' : 'لم تسجّل الحضور بعد'}</div></div>
-    <button class="btn ${open ? 'btn-navy' : 'btn-amber'} shrink-0" style="min-height:52px" id="clockBtn" data-kind="${open ? 'out' : 'in'}">${open ? 'تسجيل انصراف' : 'تسجيل حضور'}</button></section>`;
+    <button class="btn ${open ? 'btn-out' : 'btn-amber'} shrink-0 inline-flex items-center gap-2" style="min-height:52px" id="clockBtn" data-kind="${open ? 'out' : 'in'}">${open ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>تسجيل انصراف' : 'تسجيل حضور'}</button></section>`;
 }
-function bindClock(root){ const b = $('#clockBtn', root); if(b) b.onclick = () => doClock(b.dataset.kind, b); }
+function bindClock(root){ const b = $('#clockBtn', root); if(b) b.onclick = async () => {
+  if(b.dataset.kind === 'out' && !(await confirmBox({title:'تسجيل الانصراف', text:'هل أنت متأكد من تسجيل الانصراف وإنهاء دوام اليوم؟', okText:'نعم، تسجيل انصراف', danger:true}))) return;
+  doClock(b.dataset.kind, b); }; }
 async function doClock(kind, btn){
   const cfg = state.staffSettings || {};
   let loc = null;

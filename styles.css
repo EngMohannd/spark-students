@@ -115,3 +115,21 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .tb-center{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;max-width:60vw}
 .tb-center .brand-logo{height:44px;padding:5px 12px}
 .tb-center .brand-logo img{height:34px}
+
+/* ---- dashboard polish ---- */
+.btn-out{background:#C04A3A;color:#fff}
+.btn-out:active{background:#A83C2E}
+.hero{background:linear-gradient(165deg,#0B1222 0%,#111B33 60%,#16233F 100%)}
+.hero::after{background:radial-gradient(circle,rgba(245,158,11,.16),transparent 65%)}
+.hero-badge{display:inline-flex;align-items:center;font-size:.78rem;font-weight:800;padding:.28rem .7rem;border-radius:999px;background:#FEF3C7;color:#0F172A;white-space:nowrap;max-width:62%;overflow:hidden;text-overflow:ellipsis}
+.tap-card{cursor:pointer;transition:transform .12s,box-shadow .12s;padding-left:2.2rem}
+.tap-card:active{transform:scale(.98)}
+.tap-card .chev{position:absolute;left:12px;top:50%;margin-top:-10px;color:var(--muted)}
+.nav a svg{stroke-width:2}
+.nav .fab svg{stroke-width:2.6}
+.nav a[aria-current="page"] svg{stroke-width:2}
+.brand-logo{box-shadow:0 0 0 1px rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.25)}
+.tb-center .brand-logo{height:42px;padding:4px 14px;border-radius:14px}
+.tb-center .brand-logo img{height:34px}
+.topbar .gutter{padding-block:10px!important}
+.nav a svg circle[r="1.6"]{fill:currentColor}
