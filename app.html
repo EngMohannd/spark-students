@@ -36,13 +36,16 @@
 <div id="app">
   <header class="topbar" id="topbar">
     <div class="gutter" style="padding-block:12px">
-      <div class="tb max-w-3xl mx-auto">
-        <div class="tb-side"><button id="backBtn" class="w-11 h-11 rounded-xl items-center justify-center hidden" style="background:rgba(255,255,255,.08)" aria-label="رجوع">
+      <div class="flex items-center gap-3 max-w-3xl mx-auto">
+        <button id="backBtn" class="w-11 h-11 rounded-xl items-center justify-center hidden" style="background:rgba(255,255,255,.08)" aria-label="رجوع">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
-        </button></div>
-        <div class="tb-center"><div class="brand-logo" id="brandMark"><img src="/*LOGO_MARK*/" alt="مؤسسة سبارك للابتكار والإبداع"></div>
-          <div id="screenTitle" class="text-[.8rem] leading-tight truncate" style="color:#FCD34D">لوحة الإحصائيات</div></div>
-        <div class="tb-side tb-end"><button id="syncBtn" class="sync" aria-label="حالة المزامنة"><span class="d"></span><span id="syncTxt">متصل</span></button></div>
+        </button>
+        <div class="brand-logo" id="brandMark"><img src="/*LOGO_MARK*/" alt="سبارك"></div>
+        <div class="min-w-0 flex-1">
+          <div class="font-extrabold text-[1.02rem] leading-tight truncate">مؤسسة سبارك للابتكار والإبداع</div>
+          <div id="screenTitle" class="text-[.8rem] leading-tight truncate" style="color:#FCD34D">لوحة الإحصائيات</div>
+        </div>
+        <button id="syncBtn" class="sync" aria-label="حالة المزامنة"><span class="d"></span><span id="syncTxt">متصل</span></button>
       </div>
     </div>
   </header>
@@ -464,7 +467,7 @@ function render(keepScroll){
   $$('.nav a').forEach(a => a.setAttribute('aria-current', a.dataset.nav === current || (current === 'program' && a.dataset.nav === 'programs') || (SUBPAGES.includes(current) && current !== 'program' && a.dataset.nav === 'more') ? 'page' : 'false'));
   const regLink = $('.nav a[data-nav=register]'); regLink.style.visibility = can(2) || loggedOut ? '' : 'hidden';
   const sub = SUBPAGES.includes(current);
-  $('#backBtn').classList.toggle('hidden', !sub); $('#backBtn').classList.toggle('flex', sub);
+  $('#backBtn').classList.toggle('hidden', !sub); $('#backBtn').classList.toggle('flex', sub); $('#brandMark').hidden = sub;
   let title = TITLES[current];
   if(current === 'register' && ui.editId) title = 'تعديل بيانات طالب';
   if(current === 'program'){ const p = programById(ui.progId); if(p) title = p.name; }
