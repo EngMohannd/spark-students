@@ -215,7 +215,7 @@ var XLSX={};function make_xlsx_lib(a){a.version="0.18.5",a.style_version="1.2.0"
 'use strict';
 document.documentElement.lang = 'ar';
 document.documentElement.dir = 'rtl';
-const EMBEDDED_SERVER = "https://script.google.com/macros/s/AKfycbzIyoGo8lPYvyzl_OIwqh9fjD4CpU8QycpbJuuqeVFDImUvd9-P8O4ximXxpnz-l9oH/exec";
+const EMBEDDED_SERVER = "";
 const APP_VERSION = '3.6';
 
 /* ============ PWA: inline manifest + icon ============ */
@@ -1501,19 +1501,20 @@ function smsParts(t){ const n = [...t].length; if(!n) return 0; const uni = /[^\
 const smsWaiters = {}; let smsPermWaiter = null;
 window.__smsResult = (id, ok, err) => { const w = smsWaiters[id]; if(w){ delete smsWaiters[id]; w({ok, err}); } };
 window.__smsPerm = ok => { if(smsPermWaiter){ const f = smsPermWaiter; smsPermWaiter = null; f(ok); } };
-function smsAskPerm(){
+function smsAskPerm(force){
   return new Promise(res => {
-    try { if(JSON.parse(AndroidBridge.smsSupport()).perm) return res(true); } catch(e){}
+    try { if(!force && JSON.parse(AndroidBridge.smsSupport()).perm) return res(true); } catch(e){}
     smsPermWaiter = res; AndroidBridge.smsPermission();
     setTimeout(() => { if(smsPermWaiter === res){ smsPermWaiter = null; res(false); } }, 90000);
   });
 }
+function smsSims(){ try { return AndroidBridge.simList ? JSON.parse(AndroidBridge.simList()) : []; } catch(e){ return []; } }
 function smsSendOne(phone, text){
   return new Promise(res => {
     const id = 'm' + uid();
     const t = setTimeout(() => { delete smsWaiters[id]; res({ok:true, unconfirmed:true}); }, 30000);
     smsWaiters[id] = r => { clearTimeout(t); res(r); };
-    try { AndroidBridge.sendSms(id, phone, text); } catch(e){ clearTimeout(t); delete smsWaiters[id]; res({ok:false, err:String(e.message || e)}); }
+    try { const sim = state.smsSim; if(sim != null && sim !== '' && AndroidBridge.sendSmsSim) AndroidBridge.sendSmsSim(id, phone, text, +sim); else AndroidBridge.sendSms(id, phone, text); } catch(e){ clearTimeout(t); delete smsWaiters[id]; res({ok:false, err:String(e.message || e)}); }
   });
 }
 function smsRecipients(sel){
@@ -1570,6 +1571,8 @@ function renderSms(v){
     return `<div class="mb-3"><div class="font-bold mb-1">${esc(p.name)}</div><div class="flex flex-wrap gap-2">${chip('p|' + p.id, 'كل البرنامج', mem.length)}${gs.map(g => chip('g|' + p.id + '|' + g, g, gcount(g))).join('')}</div></div>`;
   }).join('');
   const catCounts = countsByCategory();
+  const sims = hasSms() ? smsSims() : [];
+  if(sims.length && !sims.some(x => String(x.id) === String(state.smsSim))) state.smsSim = sims.length > 1 ? '' : String(sims[0].id);
   v.innerHTML = `
   ${hasSms() ? '' : '<div class="card p-4 mb-4" style="border-color:var(--warn)"><b>الإرسال متاح داخل تطبيق الأندرويد فقط.</b><div class="muted text-sm mt-1 leading-6">يمكنك هنا تجهيز الرسائل ومعاينتها، لكن الإرسال الفعلي يتم من تطبيق سبارك على الهاتف عبر شريحته.</div></div>'}
   <section class="card p-4 mb-4"><div id="smsRun" ${U.run ? '' : 'hidden'}>${smsRunHtml()}</div></section>
@@ -1588,6 +1591,7 @@ function renderSms(v){
     <div class="field"><textarea id="smsText" class="inp" rows="5" placeholder="اكتب نص الرسالة…" style="min-height:120px">${esc(U.text)}</textarea></div>
     <div class="muted text-sm mt-1" id="smsLen"></div>
     <button class="btn btn-ghost w-full mt-2" id="smsSaveTpl">حفظ النص كقالب</button>
+    ${hasSms() ? (sims.length ? `<div class="field mt-3"><label for="smsSim">الشريحة المستخدمة للإرسال</label><select id="smsSim" class="inp">${sims.length > 1 ? '<option value="">الشريحة الافتراضية للرسائل</option>' : ''}${sims.map(x => `<option value="${x.id}" ${String(state.smsSim) === String(x.id) ? 'selected' : ''}>الشريحة ${x.slot} · ${esc(x.carrier && x.carrier !== 'null' ? x.carrier : x.name)}</option>`).join('')}</select></div>` : (AndroidBridge.simList ? '<button class="btn btn-ghost w-full mt-3" id="smsSimPerm">السماح بقراءة الشرائح لاختيار الشريحة</button>' : '')) : ''}
     <div class="field mt-3"><label for="smsDelay">الفاصل بين الرسائل</label><select id="smsDelay" class="inp">${[3,5,8,12].map(d => `<option value="${d}" ${U.delay === d ? 'selected' : ''}>${d} ثوانٍ</option>`).join('')}</select></div>
   </section>
   <section class="card p-4 mb-4">
@@ -1610,7 +1614,7 @@ function renderSms(v){
     const L = state.smsLog || [], by = new Map();
     L.forEach(e => { if(!by.has(e.batch)) by.set(e.batch, []); by.get(e.batch).push(e); });
     const batches = [...by.entries()].reverse().slice(0, 15);
-    $('#smsLog', v).innerHTML = batches.length ? batches.map(([b, es]) => { const f = es.filter(e => e.status === 'fail').length; return `<button class="row-item w-full text-right" data-batch="${esc(b)}"><span class="flex-1 min-w-0"><span class="font-bold block truncate">${esc(fmtDate(es[0].ts))} ${esc(fmtTime(es[0].ts))} · ${fmtNum(es.length)} رسالة</span><span class="muted text-sm truncate block">${esc(es[0].text)}</span></span><span class="tag ${f ? 'warn' : 'ok'} num">${f ? f + ' فشل' : 'تم'}</span></button>`; }).join('') + `<button class="btn btn-ghost w-full mt-3" id="smsClr">مسح السجل</button>` : '<p class="muted text-sm">لا توجد رسائل مُرسلة بعد.</p>';
+    $('#smsLog', v).innerHTML = batches.length ? batches.map(([b, es]) => { const f = es.filter(e => e.status === 'fail').length; return `<button class="row-item w-full text-right" data-batch="${esc(b)}"><span class="flex-1 min-w-0"><span class="font-bold block truncate">${esc(fmtDate(es[0].ts))} ${esc(fmtTime(es[0].ts))} · ${fmtNum(es.length)} رسالة</span><span class="muted text-sm truncate block">${esc(f ? (es.find(e => e.status === 'fail').err || 'فشل') : es[0].text)}</span></span><span class="tag ${f ? 'warn' : 'ok'} num">${f ? f + ' فشل' : 'تم'}</span></button>`; }).join('') + `<button class="btn btn-ghost w-full mt-3" id="smsClr">مسح السجل</button>` : '<p class="muted text-sm">لا توجد رسائل مُرسلة بعد.</p>';
     $$('[data-batch]', v).forEach(b => b.onclick = () => smsBatchSheet(b.dataset.batch));
     if($('#smsClr', v)) $('#smsClr', v).onclick = async () => { if(await confirmBox({title:'مسح سجل الرسائل؟', text:'لن يمكن استرجاعه.', okText:'مسح', danger:true})){ state.smsLog = []; persist(); drawLog(); } };
   };
@@ -1620,6 +1624,8 @@ function renderSms(v){
   $$('[data-ph]', v).forEach(b => b.onclick = () => { const s = ta.selectionStart ?? ta.value.length, e = ta.selectionEnd ?? s; ta.value = ta.value.slice(0, s) + b.dataset.ph + ta.value.slice(e); U.text = ta.value; ta.focus(); ta.selectionStart = ta.selectionEnd = s + b.dataset.ph.length; upd(); });
   $('#smsTpl', v).onchange = e => { U.tpl = e.target.value; if(U.tpl !== ''){ U.text = state.smsTpl[+U.tpl].t; ta.value = U.text; } upd(); };
   $('#smsDelTpl', v).onclick = async () => { if(U.tpl === '') return; if(await confirmBox({title:'حذف القالب؟', text: state.smsTpl[+U.tpl].n, okText:'حذف', danger:true})){ state.smsTpl.splice(+U.tpl, 1); U.tpl = ''; persist(); render(true); } };
+  if($('#smsSim', v)) $('#smsSim', v).onchange = e => { state.smsSim = e.target.value; persist(); };
+  if($('#smsSimPerm', v)) $('#smsSimPerm', v).onclick = async () => { await smsAskPerm(true); render(true); };
   $('#smsDelay', v).onchange = e => { U.delay = +e.target.value; upd(); };
   $('#smsSaveTpl', v).onclick = () => {
     if(!clean(U.text)){ toast('اكتب نص الرسالة أولاً', 'warn'); return; }

@@ -25,6 +25,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -241,9 +242,7 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         if (requestCode == REQ_SMS) {
-            boolean ok = false;
-            for (int g : grantResults) if (g == PackageManager.PERMISSION_GRANTED) ok = true;
-            smsPerm(ok);
+            smsPerm(hasSmsPermission());
             return;
         }
         if (requestCode != REQ_LOC) return;
@@ -367,18 +366,40 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void smsPermission() {
             runOnUiThread(new Runnable() { @Override public void run() {
-                if (hasSmsPermission()) { smsPerm(true); return; }
-                requestPermissions(new String[]{Manifest.permission.SEND_SMS}, REQ_SMS);
+                if (hasSmsPermission() && (Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED)) { smsPerm(true); return; }
+                requestPermissions(new String[]{Manifest.permission.SEND_SMS, Manifest.permission.READ_PHONE_STATE}, REQ_SMS);
             } });
         }
 
         @JavascriptInterface
-        public void sendSms(final String id, final String phone, final String text) {
+        public String simList() {
+            try {
+                JSONArray arr = new JSONArray();
+                if (Build.VERSION.SDK_INT < 22 || checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) return arr.toString();
+                android.telephony.SubscriptionManager sm = android.telephony.SubscriptionManager.from(MainActivity.this);
+                java.util.List<android.telephony.SubscriptionInfo> l = sm.getActiveSubscriptionInfoList();
+                if (l != null) for (android.telephony.SubscriptionInfo i : l) {
+                    JSONObject o = new JSONObject();
+                    o.put("id", i.getSubscriptionId());
+                    o.put("slot", i.getSimSlotIndex() + 1);
+                    o.put("name", String.valueOf(i.getDisplayName()));
+                    o.put("carrier", String.valueOf(i.getCarrierName()));
+                    arr.put(o);
+                }
+                return arr.toString();
+            } catch (Exception e) { return "[]"; }
+        }
+
+        @JavascriptInterface
+        public void sendSms(final String id, final String phone, final String text) { sendSmsSim(id, phone, text, -1); }
+
+        @JavascriptInterface
+        public void sendSmsSim(final String id, final String phone, final String text, final int subId) {
             new Thread(new Runnable() { @Override public void run() {
                 try {
                     if (!hasSmsPermission()) throw new Exception("لم تُمنح صلاحية إرسال الرسائل");
                     if (phone == null || phone.trim().length() < 5 || text == null || text.trim().length() == 0) throw new Exception("رقم أو نص غير صالح");
-                    android.telephony.SmsManager sm = android.telephony.SmsManager.getDefault();
+                    android.telephony.SmsManager sm = (subId >= 0 && Build.VERSION.SDK_INT >= 22) ? android.telephony.SmsManager.getSmsManagerForSubscriptionId(subId) : android.telephony.SmsManager.getDefault();
                     java.util.ArrayList<String> parts = sm.divideMessage(text);
                     Intent in = new Intent(MainActivity.this, SmsSentReceiver.class);
                     in.setAction("org.spark.students.SMS_SENT");
