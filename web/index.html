@@ -146,6 +146,7 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .nav .fab svg{stroke-width:2.6}
 .nav a[aria-current="page"] svg{stroke-width:2}
 .nav a svg circle[r="1.6"]{fill:currentColor}
+@keyframes spin{to{transform:rotate(360deg)}}
 
 .sync{display:inline-flex;align-items:center;gap:.35rem;font-size:.72rem;font-weight:700;padding:.2rem .55rem;border-radius:999px;background:rgba(255,255,255,.08);color:#CBD5E1;white-space:nowrap}
 .sync .d{width:8px;height:8px;border-radius:9px;background:#34D399}
@@ -178,7 +179,7 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
         </button>
         <div class="brand-logo" id="brandMark"><img src="data:image/png;base64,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" alt="سبارك"></div>
         <div class="min-w-0 flex-1">
-          <div class="font-extrabold text-[1.02rem] leading-tight truncate">مؤسسة سبارك للابتكار والإبداع</div>
+          <div class="font-extrabold text-[1.02rem] leading-tight">مؤسسة سبارك</div>
           <div id="screenTitle" class="text-[.8rem] leading-tight truncate" style="color:#FCD34D">لوحة الإحصائيات</div>
         </div>
         <button id="syncBtn" class="sync" aria-label="حالة المزامنة"><span class="d"></span><span id="syncTxt">متصل</span></button>
@@ -238,13 +239,17 @@ const ROLES = [
 ];
 const ROLE_LV = Object.fromEntries(ROLES.map(r => [r.k, r.lv]));
 const FIELDS = [
-  {k:'name', label:'الاسم الرباعي'}, {k:'nid', label:'رقم الهوية'}, {k:'dob', label:'تاريخ الميلاد'}, {k:'age', label:'العمر'},
+  {k:'name', label:'الاسم الرباعي'}, {k:'fn', label:'الاسم الأول'}, {k:'fa', label:'اسم الأب'}, {k:'gf', label:'اسم الجد'}, {k:'ln', label:'العائلة'}, {k:'nid', label:'رقم الهوية'}, {k:'dob', label:'تاريخ الميلاد'}, {k:'age', label:'العمر'},
   {k:'gender', label:'الجنس'}, {k:'category', label:'الفئة / البرنامج'}, {k:'phone', label:'رقم الجوال'}, {k:'address', label:'العنوان / السكن'},
   {k:'grade', label:'الصف الدراسي'}, {k:'courses', label:'المساقات / الدورات'}, {k:'source', label:'مصدر الكشف'}, {k:'notes', label:'ملاحظات'},
 ];
 const ALIASES = {
   serial: ['م','#','ت','مسلسل','الرقم التسلسلي','no','n','رقم'],
-  name: ['الاسم الرباعي','الاسم','اسم الطالب','اسم الطالبة','اسم الطالب الرباعي','اسم المشارك','المشارك','الطالب','اسم المستفيد','الاسم الكامل','name','full name','student name','student'],
+  name: ['اسم الطفل','اسم الطفلة','الطفل','الطفله','اسم الابن','اسم الولد','المتدرب','اسم المتدرب','الاسماء','الاسم الرباعي','الاسم','اسم الطالب','اسم الطالبة','اسم الطالب الرباعي','اسم المشارك','المشارك','الطالب','اسم المستفيد','الاسم الكامل','name','full name','student name','student'],
+  fn: ['الاسم الاول','اسم الاول','الاسم الاول للطالب','اسم الطالب الاول','الاول'],
+  fa: ['اسم الاب','اسم الاب الاول'],
+  gf: ['اسم الجد','الجد'],
+  ln: ['العائله','اسم العائله','عائله','العايله','الكنيه','اللقب','اسم الشهره','الشهره'],
   nid: ['رقم الهوية','الهوية','رقم هوية الطالب','هوية الطالب','رقم الهوية الوطنية','الرقم الوطني','id','national id','id number'],
   dob: ['تاريخ الميلاد','الميلاد','تاريخ الولادة','dob','date of birth','birth date','birthdate'],
   age: ['العمر','السن','العمر بالسنوات','age'],
@@ -1867,18 +1872,47 @@ function scoreHeader(h){
     }
     if(best) out[field] = best;
   }
+  if(!out.name && !out.fn){
+    const t = n.split(' ');
+    const other = ['ام','الام','اب','الاب','ولي','الولي','مقدم','رعايه','الرعايه','جد','الجد','مدرب','المدرب','معلم','المعلم','مشرف','المشرف','اخ','الاخ','مدرسه','المدرسه','قريب','الكفيل','كفيل','عمل','العمل'];
+    if((t.includes('اسم') || t.includes('الاسم') || t.includes('الاسماء')) && !t.some(w => other.includes(w))) out.name = 30;
+  }
   return out;
+}
+function looksLikeName(v){
+  if(typeof v !== 'string') return false; const t = clean(v);
+  if(t.length < 6 || t.length > 70 || /\d/.test(t) || !/[؀-ۿ]/.test(t)) return false;
+  const w = t.split(' ').filter(Boolean); return w.length >= 2 && w.length <= 7;
+}
+function detectHeaderless(rows){
+  const lim = Math.min(rows.length, 400); const nameCnt = {}, phoneCnt = {}, ageCnt = {}, first = {};
+  let total = 0;
+  for(let r = 0; r < lim; r++){ const row = rows[r] || []; if(row.some(c => c !== '' && c != null)) total++;
+    row.forEach((c, ci) => {
+      if(looksLikeName(c)){ nameCnt[ci] = (nameCnt[ci] || 0) + 1; if(first[ci] == null) first[ci] = r; }
+      const d = digits(c); if(c !== '' && /^0?5\d{8}$/.test(d)) phoneCnt[ci] = (phoneCnt[ci] || 0) + 1;
+      if(typeof c === 'number' && Number.isInteger(c) && c >= 1 && c <= 25) ageCnt[ci] = (ageCnt[ci] || 0) + 1; });
+  }
+  const best = (o) => Object.keys(o).sort((a, b) => o[b] - o[a])[0];
+  const nc = best(nameCnt); if(nc == null || nameCnt[nc] < 5 || nameCnt[nc] < total * 0.5) return null;
+  const header = []; const map = {}; const width = Math.max(...rows.slice(0, lim).map(r => (r || []).length), 1);
+  for(let i = 0; i < width; i++){ header.push('عمود ' + (i + 1)); map[i] = 'extra'; }
+  map[nc] = 'name'; header[nc] = 'الاسم';
+  const pc = best(phoneCnt); if(pc != null && +pc !== +nc){ map[pc] = 'phone'; header[pc] = 'الجوال'; }
+  const ac = best(ageCnt); if(ac != null && +ac !== +nc && +ac !== +pc && ageCnt[ac] >= nameCnt[nc] * 0.6){ map[ac] = 'age'; header[ac] = 'العمر'; }
+  Object.keys(map).forEach(ci => { if(map[ci] === 'extra' && !rows.slice(0, lim).some(r => r && r[ci] !== '' && r[ci] != null)) map[ci] = 'ignore'; });
+  return {headerRow: Math.max(-1, first[nc] - 1), header, map, guessed: true};
 }
 function detectSheet(rows){
   let bestRow = -1, bestScore = 0;
-  const lim = Math.min(rows.length, 30);
+  const lim = Math.min(rows.length, 60);
   for(let r = 0; r < lim; r++){
     const row = rows[r] || []; let score = 0, hasName = false;
-    row.forEach(c => { if(typeof c !== 'string') return; const sc = scoreHeader(c); if(Object.keys(sc).some(k => k !== 'serial')) score++; if(sc.name) hasName = true; });
+    row.forEach(c => { if(typeof c !== 'string') return; const sc = scoreHeader(c); if(Object.keys(sc).some(k => k !== 'serial')) score++; if(sc.name || sc.fn) hasName = true; });
     if(hasName) score += 2;
     if(score > bestScore){ bestScore = score; bestRow = r; }
   }
-  if(bestScore < 3) return null;
+  if(bestScore < 3) return detectHeaderless(rows);
   const header = (rows[bestRow] || []).map(c => clean(c));
   const cand = [];
   header.forEach((h, ci) => { const sc = scoreHeader(h); for(const [f, s] of Object.entries(sc)) cand.push({ci, f, s}); });
@@ -1888,6 +1922,7 @@ function detectSheet(rows){
   header.forEach((h, ci) => { if(h && !(ci in map)) map[ci] = 'extra'; });
   return {headerRow: bestRow, header, map};
 }
+const hasNameCol = det => !!det && Object.values(det.map).some(f => f === 'name' || f === 'fn');
 const STOP_RE = /^(الاجمالي|اجمالي|المجموع|مجموع|احصاييه|احصائيه|الاحصاييه|total|sum)/;
 function rowsToRecords(rows, det, sheetName){
   const out = []; const {headerRow, header, map} = det;
@@ -1896,7 +1931,8 @@ function rowsToRecords(rows, det, sheetName){
     const row = rows[r] || [];
     if(STOP_RE.test(norm(row[0])) || STOP_RE.test(norm(row[1]))) break;
     const get = f => fieldCol[f] == null ? '' : row[fieldCol[f]];
-    const name = clean(get('name'));
+    let name = clean(get('name'));
+    if(!name && fieldCol.fn != null) name = clean([get('fn'), get('fa'), get('gf'), get('ln')].map(clean).filter(Boolean).join(' '));
     if(!name || name.length < 3 || !/[؀-ۿa-zA-Z]/.test(name) || /^=/.test(name)) continue;
     if(/(ملغى|ملغي|محذوف|مشطوب)/.test(name)) continue;
     const rec = {name, _sheet: sheetName, _row: r + 1, warnings: []};
@@ -1970,24 +2006,59 @@ function availableModes(D){
   if(D.sheets.filter(s => s.det).length > 1) modes.push({k:'sheet', l:'اسم ورقة العمل في الملف'});
   return modes;
 }
+const tick = () => new Promise(r => setTimeout(r, 0));
+function trimSheet(ws){
+  // Excel files often declare a range reaching the last row of the sheet (formatting only); use the real extent
+  let maxR = -1, maxC = -1;
+  for(const k in ws){ if(k.charCodeAt(0) === 33) continue; const c = ws[k]; if(!c || c.v === '' || c.v == null) continue; const a = XLSX.utils.decode_cell(k); if(a.r > maxR) maxR = a.r; if(a.c > maxC) maxC = a.c; }
+  if(maxR < 0) return false;
+  ws['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0}, e:{r:Math.min(maxR, 30000), c:Math.min(maxC, 80)}});
+  return true;
+}
 async function handleFile(file){
   if(!file) return;
   if(!window.XLSX){ toast('مكتبة Excel غير محمّلة', 'err'); return; }
   if(!/\.(xlsx|xlsm|xls|csv|ods)$/i.test(file.name)){ toast('اختر ملف Excel بصيغة xlsx أو xls', 'err'); return; }
+  ui.importErr = null; ui.importProgress = 'جارٍ فتح الملف…'; render(); await tick();
   try {
     const buf = await file.arrayBuffer();
     const wb = XLSX.read(buf, {type:'array', cellDates:true});
-    const sheets = wb.SheetNames.map(name => { const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], {header:1, raw:true, defval:'', blankrows:true}); const det = detectSheet(rows); return {name, rows, det, selected: !!det}; });
-    if(!sheets.some(s => s.det)){ toast('لم أتعرّف على صف العناوين. تأكد من وجود عمود «الاسم»', 'err'); return; }
+    const sheets = []; const total = wb.SheetNames.length;
+    for(let i = 0; i < total; i++){
+      const name = wb.SheetNames[i];
+      ui.importProgress = 'جارٍ قراءة الورقة ' + (i + 1) + ' من ' + total + ': ' + name; render(); await tick();
+      const sh = {name, rows: [], det: null, selected: false, why: ''};
+      try {
+        const ws = wb.Sheets[name];
+        if(!ws || !trimSheet(ws)) sh.why = 'ورقة فارغة';
+        else {
+          sh.rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:'', blankrows:true});
+          sh.det = detectSheet(sh.rows);
+          if(!sh.det) sh.why = 'لم أجد جدول أسماء (لا عمود «الاسم» ولا قائمة أسماء)';
+          else if(!hasNameCol(sh.det)) sh.why = 'لا يوجد عمود للاسم، اربطه يدوياً من القائمة';
+          else sh.selected = true;
+        }
+      } catch(e){ console.error(e); sh.why = 'خطأ في قراءة الورقة: ' + (e.message || e); }
+      sheets.push(sh);
+    }
+    ui.importProgress = 'جارٍ تحليل السجلات…'; render(); await tick();
+    sheets.forEach(sh => { sh.count = sh.det && sh.selected ? rowsToRecords(sh.rows, sh.det, sh.name).length : 0; if(sh.selected && !sh.count){ sh.selected = false; sh.why = 'عُثر على عمود الاسم لكن لا توجد أسماء صالحة'; } });
+    if(!sheets.some(s => s.selected)){
+      ui.importProgress = ''; ui.importErr = {file: file.name, items: sheets.map(s => ({name: s.name, why: s.why || 'لا توجد سجلات'}))};
+      toast('لم أجد طلاباً في الملف. التفاصيل بالأسفل', 'err'); render(); return;
+    }
     const D = {fileName: file.name, sheets, inferGender: state.settings.inferGender !== false, existingAction:'skip', previewCat:'__all', mode:'age'};
-    sheets.forEach(sh => { if(sh.det) sh.count = rowsToRecords(sh.rows, sh.det, sh.name).length; });
-    ui.importData = D; buildImport(); render();
-  } catch(err){ console.error(err); toast('تعذّرت قراءة الملف: ' + (err.message || err), 'err'); }
+    ui.importData = D; ui.importProgress = ''; buildImport(); render();
+  } catch(err){ console.error(err); ui.importProgress = ''; ui.importErr = {file: file.name, items: [{name: 'الملف', why: String(err.message || err)}]}; toast('تعذّرت قراءة الملف: ' + (err.message || err), 'err'); render(); }
 }
 
 /* ============ Screen: Import ============ */
 function renderImport(v){
   const D = ui.importData;
+  if(ui.importProgress && !D){
+    v.innerHTML = `<section class="card p-6 flex flex-col items-center gap-3 text-center"><div class="spinner" style="width:34px;height:34px;border:4px solid var(--line);border-top-color:var(--amber);border-radius:50%;animation:spin 0.9s linear infinite"></div><div class="font-extrabold">جارٍ معالجة الملف</div><div class="muted text-sm leading-6">${esc(ui.importProgress)}</div></section>`;
+    return;
+  }
   if(!D){
     v.innerHTML = `
       <label for="fileIn" id="drop" class="drop p-8 flex flex-col items-center text-center gap-3 cursor-pointer mb-4">
@@ -2004,6 +2075,7 @@ function renderImport(v){
           <li>يكتشف المسجلين مسبقاً برقم الهوية أو الاسم الرباعي.</li>
           <li>يقسّم الطلاب حسب الفئة العمرية، ويُرسلهم إلى Google Sheet المشترك بعد موافقتك.</li>
         </ul></section>`;
+    if(ui.importErr){ const box = document.createElement('section'); box.className = 'card p-4 mb-4'; box.style.cssText = 'background:var(--bad-bg);border-color:transparent'; box.innerHTML = '<div class="font-extrabold mb-2" style="color:var(--bad)">لم يتم العثور على طلاب في «' + esc(ui.importErr.file) + '»</div><ul class="text-sm leading-7 list-disc pr-5">' + ui.importErr.items.map(i => '<li><b>' + esc(i.name) + '</b>: ' + esc(i.why) + '</li>').join('') + '</ul><div class="text-xs muted mt-2">أرسل الملف للمطوّر إذا بقيت المشكلة.</div>'; v.prepend(box); }
     const drop = $('#drop', v), inp = $('#fileIn', v);
     inp.onchange = () => handleFile(inp.files[0]);
     ['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
@@ -2044,8 +2116,8 @@ function renderImport(v){
       <div class="px-4 pb-4 flex flex-col gap-4">${D.sheets.map((sh, si) => `
         <div class="rounded-2xl p-3" style="background:var(--surface-2)">
           <label class="flex items-center gap-3 min-h-[44px]"><input type="checkbox" data-sheet="${si}" class="w-5 h-5" ${sh.selected ? 'checked' : ''} ${sh.det ? '' : 'disabled'}>
-            <span class="flex-1 min-w-0"><b class="block truncate">${esc(sh.name)}</b><span class="muted text-xs">${sh.det ? 'العناوين في الصف ' + (sh.det.headerRow + 1) + ' · ' + fmtNum(sh.count) + ' طالب' : 'لم يُعثر على جدول طلاب'}</span></span></label>
-          ${sh.det && sh.selected ? `<div class="grid gap-2 mt-2">${sh.det.header.map((h, ci) => h ? `<div class="grid grid-cols-2 gap-2 items-center"><span class="text-sm truncate" title="${esc(h)}">${esc(h)}</span><select class="inp" style="min-height:42px;padding:.4rem .7rem;font-size:.88rem" data-map="${si}:${ci}">${fieldOpts(sh.det.map[ci])}</select></div>` : '').join('')}</div>` : ''}
+            <span class="flex-1 min-w-0"><b class="block truncate">${esc(sh.name)}</b><span class="muted text-xs">${sh.selected ? (sh.det.guessed ? 'قائمة أسماء بدون عناوين (تقدير تلقائي)' : 'العناوين في الصف ' + (sh.det.headerRow + 1)) + ' · ' + fmtNum(sh.count) + ' طالب' : esc(sh.why || 'غير مختارة')}</span></span></label>
+          ${sh.det && (sh.selected || sh.why.includes('يدوياً')) ? `<div class="grid gap-2 mt-2">${sh.det.header.map((h, ci) => h ? `<div class="grid grid-cols-2 gap-2 items-center"><span class="text-sm truncate" title="${esc(h)}">${esc(h)}</span><select class="inp" style="min-height:42px;padding:.4rem .7rem;font-size:.88rem" data-map="${si}:${ci}">${fieldOpts(sh.det.map[ci])}</select></div>` : '').join('')}</div>` : ''}
         </div>`).join('')}</div>
     </details>
     <h2 class="text-lg font-extrabold mb-2">معاينة التقسيم</h2>
@@ -2069,7 +2141,7 @@ function renderImport(v){
   $$('[data-map]', v).forEach(s => s.onchange = () => {
     const [si, ci] = s.dataset.map.split(':').map(Number); const sh = D.sheets[si];
     if(!['extra','ignore','serial'].includes(s.value)) Object.keys(sh.det.map).forEach(k => { if(sh.det.map[k] === s.value && +k !== ci) sh.det.map[k] = 'ignore'; });
-    sh.det.map[ci] = s.value; sh.count = rowsToRecords(sh.rows, sh.det, sh.name).length; D.showMap = true; buildImport(); render();
+    sh.det.map[ci] = s.value; sh.count = rowsToRecords(sh.rows, sh.det, sh.name).length; if(s.value === 'name' || s.value === 'fn'){ sh.selected = sh.count > 0; sh.why = sh.selected ? '' : sh.why; } D.showMap = true; buildImport(); render();
   });
   $$('#pvChips .chip', v).forEach(c => c.onclick = () => { D.previewCat = c.dataset.k; render(); });
   $('#commit', v).onclick = () => commitImport($('#commit', v));
