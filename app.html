@@ -308,6 +308,10 @@ function applyBootstrap(d){
   state.me = d.me; state.students = d.students || []; state.programs = d.programs || []; state.enrollments = d.enrollments || [];
   state.categories = (d.categories && d.categories.length) ? d.categories.map(c => ({name:c.name, min:c.min === '' ? null : c.min, max:c.max === '' ? null : c.max})) : state.categories;
   if(migrateLegacyCats()) legacyCatsServerPending = true;
+  if(Array.isArray(d.smsLog)){
+    const mine = (state.smsLog || []).filter(e => e.synced === false), have = new Set(mine.map(e => e.id));
+    state.smsLog = d.smsLog.filter(e => e.id && !have.has(e.id)).map(e => ({id: e.id, batch: e.batch, ts: e.at, by: e.by, name: e.name, phone: e.phone, prog: e.prog, group: e.group, status: e.status, err: e.err, text: e.text, synced: true})).concat(mine).sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
+  }
   state.users = d.users || []; state.attendance = d.attendance || []; state.shifts = d.shifts || []; state.staffSettings = d.staffSettings || {}; state.sheetUrl = d.sheetUrl || state.sheetUrl; state.lastSync = new Date().toISOString();
   // re-apply pending optimistic ops on top of fresh data
   state.pending.forEach(op => applyLocal(op, true));
@@ -318,7 +322,7 @@ async function refresh(silent){
   try {
     await flushPending();
     const d = await api('bootstrap'); applyBootstrap(d); persist(); setSync('ok');
-    pushLegacyCats();
+    pushLegacyCats(); smsFlush();
     if(!silent) toast('تم تحديث البيانات من Google Sheet');
     render(true);
   } catch(e){ if(e.code === 'NETWORK') setSync('off'); if(!silent && e.code !== 'AUTH') toast(e.message, 'err'); }
@@ -1396,6 +1400,21 @@ function smsRunHtml(){
     ${r.finished ? '' : '<button class="btn btn-danger w-full" id="smsStop">إيقاف الإرسال</button>'}`;
 }
 function drawSmsRun(){ const el = $('#smsRun'); if(!el) return; const h = smsRunHtml(); el.hidden = !h; el.innerHTML = h; const b = $('#smsStop'); if(b) b.onclick = () => { ui.sms.run.stop = true; b.disabled = true; b.textContent = 'جارٍ الإيقاف…'; }; }
+let smsFlushing = false;
+async function smsFlush(){
+  if(state.mode !== 'server' || smsFlushing || !state.smsLog) return;
+  const pend = state.smsLog.filter(e => e.synced === false).slice(0, 200);
+  if(!pend.length) return;
+  smsFlushing = true;
+  try {
+    const r = await api('logSms', {entries: pend.map(e => ({id: e.id, batch: e.batch, at: e.ts, name: e.name, phone: e.phone, prog: e.prog, group: e.group, status: e.status, err: e.err, text: e.text}))}, {noAuthRedirect: true});
+    const ok = new Set(r.ids || pend.map(e => e.id));
+    state.smsLog.forEach(e => { if(ok.has(e.id)) e.synced = true; });
+    persist();
+  } catch(e){ /* retried later */ }
+  smsFlushing = false;
+  if(state.smsLog.some(e => e.synced === false) && !smsFlushing){ /* more pending: next trigger */ }
+}
 async function smsRunBatch(items, delaySec){
   const run = ui.sms.run = {total: items.length, done: 0, ok: 0, fail: 0, stop: false, finished: false};
   const batch = uid(), ts = new Date().toISOString();
@@ -1404,16 +1423,18 @@ async function smsRunBatch(items, delaySec){
     if(run.stop) break;
     const it = items[i];
     const r = await smsSendOne(it.phone, it.text);
-    state.smsLog.push({id: uid(), batch, ts, name: it.name, phone: it.phone, prog: it.prog, group: it.group, text: it.text, status: r.ok ? (r.unconfirmed ? 'unconfirmed' : 'sent') : 'fail', err: r.err || ''});
+    state.smsLog.push({id: uid(), batch, ts, name: it.name, phone: it.phone, prog: it.prog, group: it.group, text: it.text, status: r.ok ? (r.unconfirmed ? 'unconfirmed' : 'sent') : 'fail', err: r.err || '', by: state.me ? state.me.name : '', synced: state.mode === 'server' ? false : undefined});
     if(state.smsLog.length > 1500) state.smsLog.splice(0, state.smsLog.length - 1500);
     run.done++; r.ok ? run.ok++ : run.fail++;
     persist(); drawSmsRun();
+    if(run.done % 10 === 0) smsFlush();
     if(i < items.length - 1 && !run.stop){
       const wait = (delaySec + Math.random() * 1.5) * 1000;
       for(let t = 0; t < wait && !run.stop; t += 250) await sleep(250);
     }
   }
   run.finished = true; drawSmsRun();
+  await smsFlush(); await smsFlush();
   if(current === 'sms') render(true);
   toast(run.stop ? 'أُوقف الإرسال' : 'اكتمل الإرسال: ' + run.ok + ' تم / ' + run.fail + ' فشل', run.fail ? 'warn' : 'ok');
 }
@@ -1457,7 +1478,7 @@ function renderSms(v){
     <div id="smsPrev" class="text-sm leading-7 mb-3"></div>
     <button class="btn btn-amber w-full" id="smsGo" style="min-height:54px" ${running ? 'disabled' : ''}>معاينة وإرسال</button>
   </section>
-  <section class="card p-4 mb-4"><h3 class="font-extrabold mb-2">سجل الرسائل</h3><div id="smsLog"></div></section>`;
+  <section class="card p-4 mb-4"><h3 class="font-extrabold mb-1">سجل الرسائل</h3><p class="muted text-xs mb-2">${state.mode === 'server' ? 'مشترك بين كل الموظفين (تعديل ومدير)' : 'محفوظ على هذا الجهاز'}</p><div id="smsLog"></div></section>`;
   const upd = () => {
     const rec = smsRecipients(U.sel); const ok = rec.filter(r => r.phone), bad = rec.length - ok.length;
     const uniq = new Set(ok.map(r => r.phone)).size;
@@ -1472,7 +1493,7 @@ function renderSms(v){
     const L = state.smsLog || [], by = new Map();
     L.forEach(e => { if(!by.has(e.batch)) by.set(e.batch, []); by.get(e.batch).push(e); });
     const batches = [...by.entries()].reverse().slice(0, 15);
-    $('#smsLog', v).innerHTML = batches.length ? batches.map(([b, es]) => { const f = es.filter(e => e.status === 'fail').length; return `<button class="row-item w-full text-right" data-batch="${esc(b)}"><span class="flex-1 min-w-0"><span class="font-bold block truncate">${esc(fmtDate(es[0].ts))} ${esc(fmtTime(es[0].ts))} · ${fmtNum(es.length)} رسالة</span><span class="muted text-sm truncate block">${esc(f ? (es.find(e => e.status === 'fail').err || 'فشل') : es[0].text)}</span></span><span class="tag ${f ? 'warn' : 'ok'} num">${f ? f + ' فشل' : 'تم'}</span></button>`; }).join('') + `<button class="btn btn-ghost w-full mt-3" id="smsClr">مسح السجل</button>` : '<p class="muted text-sm">لا توجد رسائل مُرسلة بعد.</p>';
+    $('#smsLog', v).innerHTML = batches.length ? batches.map(([b, es]) => { const f = es.filter(e => e.status === 'fail').length; return `<button class="row-item w-full text-right" data-batch="${esc(b)}"><span class="flex-1 min-w-0"><span class="font-bold block truncate">${esc(fmtDate(es[0].ts))} ${esc(fmtTime(es[0].ts))} · ${fmtNum(es.length)} رسالة${es[0].by ? ' · ' + esc(es[0].by) : ''}</span><span class="muted text-sm truncate block">${esc(f ? (es.find(e => e.status === 'fail').err || 'فشل') : es[0].text)}</span></span><span class="tag ${f ? 'warn' : 'ok'} num">${f ? f + ' فشل' : 'تم'}</span></button>`; }).join('') + `<button class="btn btn-ghost w-full mt-3" id="smsClr">مسح السجل</button>` : '<p class="muted text-sm">لا توجد رسائل مُرسلة بعد.</p>';
     $$('[data-batch]', v).forEach(b => b.onclick = () => smsBatchSheet(b.dataset.batch));
     if($('#smsClr', v)) $('#smsClr', v).onclick = async () => { if(await confirmBox({title:'مسح سجل الرسائل؟', text:'لن يمكن استرجاعه.', okText:'مسح', danger:true})){ state.smsLog = []; persist(); drawLog(); } };
   };
@@ -1503,12 +1524,12 @@ function renderSms(v){
     if(!await smsAskPerm()){ toast('لم تُمنح صلاحية إرسال الرسائل. فعّلها من إعدادات التطبيق', 'err'); return; }
     smsRunBatch(items, U.delay); render(true);
   };
-  upd(); drawLog(); drawSmsRun();
+  upd(); drawLog(); drawSmsRun(); smsFlush();
 }
 function smsBatchSheet(b){
   const es = (state.smsLog || []).filter(e => e.batch === b), f = es.filter(e => e.status === 'fail');
   const st = {sent:['ok','تم'], unconfirmed:['amber','لم يُؤكَّد'], fail:['warn','فشل']};
-  openSheet(`<h3 class="text-lg font-extrabold mb-1">${esc(fmtDate(es[0].ts))} ${esc(fmtTime(es[0].ts))}</h3><div class="muted text-sm mb-3" style="white-space:pre-wrap">${esc(es[0].text)}</div>
+  openSheet(`<h3 class="text-lg font-extrabold mb-1">${esc(fmtDate(es[0].ts))} ${esc(fmtTime(es[0].ts))}${es[0].by ? ' · ' + esc(es[0].by) : ''}</h3><div class="muted text-sm mb-3" style="white-space:pre-wrap">${esc(es[0].text)}</div>
     <div class="overflow-y-auto" style="max-height:46vh">${es.map(e => `<div class="row-item"><span class="flex-1 min-w-0"><span class="font-bold block truncate">${esc(e.name)}</span><span class="muted text-xs num">${esc(e.phone)}${e.err ? ' · ' + esc(e.err) : ''}</span></span><span class="tag ${st[e.status][0]}">${st[e.status][1]}</span></div>`).join('')}</div>
     ${f.length && hasSms() ? `<button class="btn btn-amber w-full mt-3" id="smsRetry">إعادة إرسال الفاشلة (${fmtNum(f.length)})</button>` : ''}<div class="pb-2"></div>`, sh => {
     const r = sh.querySelector('#smsRetry');
@@ -2384,7 +2405,7 @@ function renderExport(v){
 }
 
 /* ============ Boot ============ */
-window.__spark = {state, handleFile, exportAll, go, applyLocal, refresh};
+window.__spark = {state, ui, handleFile, exportAll, go, applyLocal, refresh};
 loadLocal().then(() => {
   applyTheme();
   if(state.mode === 'server' && !state.token) state.mode = null;

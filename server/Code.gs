@@ -31,6 +31,7 @@ var SH = {
   att: 'الحضور',
   absence: 'تقرير الغياب',
   shifts: 'دوام الموظفين',
+  sms: 'سجل الرسائل',
   stats: 'لوحة الإحصائيات'
 };
 
@@ -76,6 +77,12 @@ var SCHEMA = {
     heads: ['المعرف', 'التاريخ', 'اسم المستخدم', 'اسم الموظف', 'وقت الحضور', 'وقت الانصراف', 'ساعات العمل', 'موقع الحضور', 'البعد عن المركز (م)', 'موقع الانصراف', 'بعد الانصراف (م)', 'حالة الموقع', 'تأخير (دقيقة)', 'ملاحظة النظام', 'inAt', 'outAt'],
     widths: [110, 100, 120, 170, 90, 95, 90, 170, 110, 170, 105, 110, 95, 160, 10, 10],
     text: ['id', 'date', 'username', 'inTime', 'outTime', 'inLoc', 'outLoc', 'inAt', 'outAt']
+  },
+  sms: {
+    keys: ['id', 'batch', 'at', 'by', 'name', 'phone', 'prog', 'group', 'status', 'err', 'text'],
+    heads: ['المعرف', 'الدفعة', 'التاريخ', 'أرسلها', 'اسم الطالب', 'رقم الجوال', 'البرنامج', 'المجموعة', 'الحالة', 'سبب الفشل', 'نص الرسالة'],
+    widths: [10, 10, 135, 130, 200, 115, 150, 110, 80, 200, 420],
+    text: ['id', 'batch', 'phone']
   },
   log: {
     keys: ['at', 'user', 'action', 'details'],
@@ -123,6 +130,8 @@ function setup() {
     var rule4 = SpreadsheetApp.newDataValidation().requireValueInList(ATT_STATUS, true).build();
     att.getRange(2, 8, 5000, 1).setDataValidation(rule4);
   } catch (e) {}
+  var smsSh = ensureSheet_(ss, 'sms');
+  try { smsSh.hideColumns(1, 2); } catch (e) {}
   ensureSheet_(ss, 'log');
   var props = PropertiesService.getScriptProperties();
   if (!props.getProperty('salt')) props.setProperty('salt', Utilities.getUuid());
@@ -337,6 +346,7 @@ function dispatch_(p) {
     case 'deleteUser': need_(user, 4); return withLock_(function () { return deleteUser_(user, p.username); });
     case 'clock': need_(user, 1); return withLock_(function () { return clock_(user, p); });
     case 'saveStaffSettings': need_(user, 4); return withLock_(function () { return saveStaffSettings_(user, p.settings || {}); });
+    case 'logSms': need_(user, 3); return withLock_(function () { return logSms_(user, p.entries || []); }, true);
     case 'saveAttendance': need_(user, 2); return withLock_(function () { return saveAttendance_(user, p); });
     case 'rebuild': need_(user, 3); rebuildViews(); return { rebuilt: true };
     default: throw err_('BAD', 'عملية غير معروفة: ' + a);
@@ -365,6 +375,7 @@ function bootstrap_(user) {
     serverTime: nowIso_()
   };
   if (user.level >= 4) data.users = readAll_('users').map(strip_);
+  if (user.level >= 3) data.smsLog = smsRecent_();
   data.staffSettings = staffSettings_();
   var shifts = shiftsRecent_(user.level >= 4 ? 62 : 45);
   data.shifts = user.level >= 4 ? shifts : shifts.filter(function (x) { return x.username === user.username; });
@@ -711,6 +722,34 @@ function distM_(lat1, lng1, lat2, lng2) {
   var dLat = (lat2 - lat1) * r, dLng = (lng2 - lng1) * r;
   var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
   return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+var SMS_KEEP = 1500;
+function smsRecent_() {
+  var sh = sheet_('sms'), last = sh.getLastRow();
+  if (last < 2) return [];
+  var from = Math.max(2, last - SMS_KEEP + 1), def = SCHEMA.sms;
+  var vals = sh.getRange(from, 1, last - from + 1, def.keys.length).getValues(), out = [];
+  vals.forEach(function (row) {
+    if (row.join('') === '') return;
+    var o = {}; def.keys.forEach(function (k, i) { o[k] = cellOut_(row[i]); });
+    out.push(o);
+  });
+  return out;
+}
+function logSms_(user, entries) {
+  var sh = sheet_('sms'), def = SCHEMA.sms;
+  var seen = {}; readAll_('sms').slice(-3000).forEach(function (e) { seen[e.id] = true; });
+  var rows = [];
+  entries.slice(0, 500).forEach(function (e) {
+    var id = String(e.id || ''); if (!id || seen[id]) return;
+    e.by = user.name || user.username;
+    rows.push(toRow_('sms', e));
+  });
+  if (rows.length) {
+    var start = sh.getLastRow() + 1;
+    sh.getRange(start, 1, rows.length, def.keys.length).setValues(rows);
+  }
+  return { saved: rows.length, ids: entries.map(function (e) { return e.id; }) };
 }
 function shiftsRecent_(days) {
   var fromKey = Utilities.formatDate(new Date(Date.now() - days * 86400000), Session.getScriptTimeZone(), 'yyyy-MM-dd');
