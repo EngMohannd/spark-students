@@ -121,9 +121,28 @@ const ALIASES = {
   notes: ['ملاحظات','ملاحظة','ملاحظات إضافية','تفاصيل','notes','remarks','comments'],
 };
 const DEFAULT_CATS = [
-  {name:'المبتكر الصغير', min:6, max:9}, {name:'المهندس الصغير', min:10, max:13},
-  {name:'الريادي الصغير', min:14, max:17}, {name:'فئة الكبار', min:18, max:99},
+  {name:'البراعم', min:6, max:9}, {name:'الناشئين', min:10, max:13}, {name:'اليافعين', min:14, max:17},
+  {name:'الشباب', min:18, max:29}, {name:'البالغون', min:30, max:99},
 ];
+const LEGACY_CATS = {'المبتكر الصغير':'البراعم', 'المهندس الصغير':'الناشئين', 'الريادي الصغير':'اليافعين', 'فئة الكبار':'الشباب'};
+/** Old 4-group split -> new 5 groups. Re-classifies students by age (others by old->new name). Returns true if changed. */
+function migrateLegacyCats(){
+  const names = state.categories.map(c => c.name);
+  if(!names.length || !names.every(n => LEGACY_CATS[n])) return false;
+  state.categories = DEFAULT_CATS.map(c => ({...c}));
+  state.students.forEach(s => { const a = studentAge(s); const m = categoryForAge(a); s.category = m || LEGACY_CATS[s.category] || s.category; });
+  return true;
+}
+let legacyCatsServerPending = false;
+async function pushLegacyCats(){
+  if(!legacyCatsServerPending || state.mode === 'local' || level() < 4) return;
+  legacyCatsServerPending = false;
+  try {
+    const renames = {}; Object.keys(LEGACY_CATS).forEach(k => renames[k] = LEGACY_CATS[k]);
+    const r = await api('saveCategories', {categories: DEFAULT_CATS.map(c => ({name:c.name, min:c.min, max:c.max})), renames});
+    state.categories = r.categories.map(c => ({name:c.name, min:c.min === '' ? null : c.min, max:c.max === '' ? null : c.max})); state.students = r.students; persist(); render(true);
+  } catch(e){ legacyCatsServerPending = true; }
+}
 const FEMALE_NAMES = new Set('مريم زينب سعاد هند ليلى سلمى نور نورا لانا ليان ليال تولين تالا ماريا مارية خلود سيلا رنين رغد لمياء حنين حلا ريماس رؤى هيام ديانا رهف سوار ندى ديما جنى جنا جود غدير هديل هدى منى مها رزان روان شهد سجى ضحى ريم رنا رند لين لينا ميار ميرا يارا يمنى إيمان ايمان آمنة امنة أسيل اسيل بيسان تسنيم تقى دعاء دانة دانيا رحاب رشا سارة ساره سماح سهى شيماء صفاء عبير علا عهد غزل فرح كنزي لجين لارا مرام ملك منار نجوى نسرين نغم نهى هالة وعد وفاء ياسمين يافا أريج اريج إسراء اسراء أمل امل بتول تيماء جمانة حياة خديجة دلال رحمة رقية زهرة سدرة سلوى سناء شذى عائشة عفاف غادة فاطمة كوثر لبنى ميس نادين نسمة نوال هبة هناء وسن آلاء الاء آية اية رفيف اعتماد دينا لما بيان سما جنين قدس حنان مرح سندس جنان ايلين إيلين نيفين أبرار ابرار ريتاج تيا ميرال جوري لميس غنى بشرى سلسبيل'.split(/\s+/));
 const MALE_NAMES = new Set('محمد أحمد احمد محمود مصطفى علي عمر عمرو عثمان خالد حسن حسين إبراهيم ابراهيم إسماعيل اسماعيل يوسف يحيى يحيي موسى موسي عيسى عيسي زكريا يونس آدم ادم كريم كامل معتز سامي سامر رامي هاني تامر ياسر ياسين أنس انس أيمن ايمن بلال جهاد حازم حامد رجب سعيد سعدي صالح طارق عادل عماد فادي فراس قاسم ماجد مازن مالك مراد نبيل نزار هشام وائل وليد زياد زيد سيف ليث مؤمن مهند عبد عبدالله عبدالرحمن عبدالرحيم مرتضى علاء بهاء ضياء رضا حمزة أسامة اسامة عبيدة طلحة حذيفة معاوية عطية عزالدين إياد اياد أمير امير بشير جمال جابر حمدي ربيع رياض سليم سليمان شادي صبري عاطف عصام فارس فيصل كمال لؤي ماهر منذر ناصر نصر هيثم أشرف اشرف زيدان كنان توفيق سهيل محب فهمي يامن الياس إلياس المعتز اويس أويس سند وديع مجد يسار سالم وسيم أمجد امجد ركان سراج شيزيد معاذ براء يزن قصي عدي'.split(/\s+/));
 const MALE_EXCEPT = new Set(['حمزة','حمزه','أسامة','اسامة','اسامه','عبيدة','عبيده','طلحة','طلحه','حذيفة','حذيفه','معاوية','معاويه','عطية','عطيه','مصطفى','يحيى','موسى','عيسى','مرتضى','علاء','بهاء','ضياء','زكريا','رضا','عيسي','موسي','يحيي','مجتبى','مصطفي','هشام']);
@@ -222,6 +241,7 @@ async function loadLocal(){
     if(EMBEDDED_SERVER && !state.server) state.server = EMBEDDED_SERVER;
   }
   if(!state.categories || !state.categories.length) state.categories = DEFAULT_CATS.map(c => ({...c}));
+  else if(state.mode === 'local') migrateLegacyCats();
   state.pending = state.pending || []; state.attendance = state.attendance || []; state.shifts = state.shifts || []; state.staffSettings = state.staffSettings || {};
 }
 const jobTitle = u => u ? (clean(u.title || '') || u.role || '') : '';
@@ -287,6 +307,7 @@ function drawSync(){
 function applyBootstrap(d){
   state.me = d.me; state.students = d.students || []; state.programs = d.programs || []; state.enrollments = d.enrollments || [];
   state.categories = (d.categories && d.categories.length) ? d.categories.map(c => ({name:c.name, min:c.min === '' ? null : c.min, max:c.max === '' ? null : c.max})) : state.categories;
+  if(migrateLegacyCats()) legacyCatsServerPending = true;
   state.users = d.users || []; state.attendance = d.attendance || []; state.shifts = d.shifts || []; state.staffSettings = d.staffSettings || {}; state.sheetUrl = d.sheetUrl || state.sheetUrl; state.lastSync = new Date().toISOString();
   // re-apply pending optimistic ops on top of fresh data
   state.pending.forEach(op => applyLocal(op, true));
@@ -297,6 +318,7 @@ async function refresh(silent){
   try {
     await flushPending();
     const d = await api('bootstrap'); applyBootstrap(d); persist(); setSync('ok');
+    pushLegacyCats();
     if(!silent) toast('تم تحديث البيانات من Google Sheet');
     render(true);
   } catch(e){ if(e.code === 'NETWORK') setSync('off'); if(!silent && e.code !== 'AUTH') toast(e.message, 'err'); }
@@ -542,9 +564,10 @@ function renderHome(v){
   const counts = countsByCategory(); const maxC = Math.max(1, ...counts.values());
   const ages = S.map(studentAge).filter(a => a != null); const avg = ages.length ? (ages.reduce((a,b)=>a+b,0) / ages.length).toFixed(1) + ' عاماً' : '—';
   const todayCount = S.filter(s => String(s.createdAt || '').slice(0,10) === todayISO()).length;
-  const catCards = [...counts.entries()].filter(([k,n]) => n > 0 || k !== UNCAT).map(([k, n]) => {
+  if(!counts.has(UNCAT)) counts.set(UNCAT, 0);
+  const catCards = [...counts.entries()].map(([k, n]) => {
     const c = state.categories.find(c => c.name === k);
-    const range = c && c.min != null && c.min !== '' ? `<span class="tag num">${c.min}–${Number(c.max) >= 99 ? '+' : c.max} سنة</span>` : (k === UNCAT ? '<span class="tag warn">بحاجة لتصنيف</span>' : '');
+    const range = c && c.min != null && c.min !== '' ? `<span class="tag num">${Number(c.max) >= 99 ? '+' + c.min : c.min + '–' + c.max} سنة</span>` : (k === UNCAT ? '<span class="tag warn">بحاجة لتصنيف</span>' : '');
     return `<button class="card p-4 text-right flex flex-col gap-2" data-cat="${esc(k)}">
       <div class="flex items-start justify-between gap-2"><div class="font-bold leading-snug">${esc(k)}</div>${range}</div>
       <div class="text-3xl font-extrabold num">${fmtNum(n)}</div>
@@ -579,7 +602,7 @@ function renderHome(v){
     <a href="#students" data-flag="follow" class="card p-4 flex flex-col gap-1 tap-card" style="position:relative"><span class="muted text-sm font-bold">يحتاج متابعة غياب</span><span class="text-3xl font-extrabold num" style="color:${follow ? 'var(--bad)' : 'var(--ok)'}">${fmtNum(follow)}</span><span class="text-xs muted">اضغط لعرض الطلاب</span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></a>
     <a href="#students" data-flag="missing" class="card p-4 flex flex-col gap-1 tap-card" style="position:relative"><span class="muted text-sm font-bold">طلاب بيانات ناقصة</span><span class="text-3xl font-extrabold num" style="color:${qN ? 'var(--warn)' : 'var(--ok)'}">${fmtNum(qN)}</span><span class="text-xs muted">اضغط لعرض الطلاب</span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></a>
   </section>
-  <div class="flex items-center justify-between mb-3"><h2 class="text-lg font-extrabold">الطلاب حسب الفئة العمرية</h2><span class="muted text-sm num">${fmtNum(state.categories.length)} فئات</span></div>
+  <div class="flex items-center justify-between mb-3"><h2 class="text-lg font-extrabold">الطلاب حسب الفئة العمرية</h2><span class="muted text-sm num">(${fmtNum(state.categories.length)} فئات)</span></div>
   <section class="grid grid-cols-2 gap-3 mb-6">${catCards}</section>
   <div class="flex items-center justify-between mb-3"><h2 class="text-lg font-extrabold">البرامج</h2><a href="#programs" class="text-sm font-bold" style="color:var(--amber-ink)">كل البرامج</a></div>
   <section class="card overflow-hidden mb-6">${progs || emptyState('لا توجد برامج بعد', can(3) ? 'أضف أول برنامج من شاشة البرامج.' : 'سيظهر هنا ما يضيفه المدير.')}</section>
