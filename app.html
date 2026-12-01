@@ -74,7 +74,7 @@
 document.documentElement.lang = 'ar';
 document.documentElement.dir = 'rtl';
 const EMBEDDED_SERVER = /*SERVER_URL*/'';
-const APP_VERSION = '3.0';
+const APP_VERSION = '3.6';
 
 /* ============ PWA: inline manifest + icon ============ */
 const ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0F172A"/><path d="M285 76 128 290h108l-24 146 172-226H275z" fill="#F59E0B"/></svg>';
@@ -469,8 +469,8 @@ function openExternal(url){
 }
 
 /* ============ Router ============ */
-const TITLES = {login:'تسجيل الدخول', home:'لوحة الإحصائيات', students:'سجل الطلاب', register:'تسجيل طالب جديد', programs:'البرامج التدريبية', program:'تفاصيل البرنامج', more:'المزيد', import:'استيراد ملف Excel', export:'التصدير والنسخ الاحتياطي', users:'الموظفون والصلاحيات', categories:'الفئات العمرية', account:'حسابي والإعدادات', attend:'التحضير', absence:'تقرير الحضور والغياب', quality:'مركز الجودة', staff:'دوام الموظفين', reports:'تقارير الحضور الدورية'};
-const SUBPAGES = ['program','import','export','users','categories','account','attend','absence','quality','staff','reports'];
+const TITLES = {login:'تسجيل الدخول', home:'لوحة الإحصائيات', students:'سجل الطلاب', register:'تسجيل طالب جديد', programs:'البرامج التدريبية', program:'تفاصيل البرنامج', more:'المزيد', import:'استيراد ملف Excel', export:'التصدير والنسخ الاحتياطي', users:'الموظفون والصلاحيات', categories:'الفئات العمرية', account:'حسابي والإعدادات', attend:'التحضير', absence:'تقرير الحضور والغياب', quality:'مركز الجودة', staff:'دوام الموظفين', reports:'تقارير الحضور الدورية', sms:'رسائل SMS'};
+const SUBPAGES = ['program','import','export','users','categories','account','attend','absence','quality','staff','reports','sms'];
 let current = 'home';
 const ui = { dirFlag: '', dirCat: '__all', dirProg: '__all', dirSort: 'name', dirQuery: '', dirLimit: 60, editId: null, progId: null, progGroup: '__all', importData: null, attGroup: '__all', attDate: null, attDraft: null };
 function go(name){ if(location.hash !== '#' + name) location.hash = name; else route(); }
@@ -484,6 +484,7 @@ function route(){
   if(h === 'register' && !can(2)) { toast('صلاحيتك لا تسمح بتسجيل طلاب', 'warn'); h = 'students'; }
   if(['users','categories'].includes(h) && !can(4)) h = 'more';
   if(h === 'import' && !can(3)) h = 'more';
+  if(h === 'sms' && !can(3)) h = 'more';
   if(current !== h && h !== 'register') ui.editId = null;
   current = h; closeSheet();
   render(); window.scrollTo(0, 0);
@@ -504,7 +505,7 @@ function render(keepScroll){
   $('#screenTitle').textContent = title;
   drawSync();
   const v = $('#view'); v.className = 'max-w-3xl mx-auto' + (keepScroll ? '' : ' screen'); if(!keepScroll) void v.offsetWidth;
-  const fn = {login: renderLogin, home: renderHome, students: renderStudents, register: renderRegister, programs: renderPrograms, program: renderProgram, more: renderMore, import: renderImport, export: renderExport, users: renderUsers, categories: renderCategories, account: renderAccount, attend: renderAttend, absence: renderAbsence, quality: renderQuality, staff: renderStaff, reports: renderReports}[current];
+  const fn = {login: renderLogin, home: renderHome, students: renderStudents, register: renderRegister, programs: renderPrograms, program: renderProgram, more: renderMore, import: renderImport, export: renderExport, users: renderUsers, categories: renderCategories, account: renderAccount, attend: renderAttend, absence: renderAbsence, quality: renderQuality, staff: renderStaff, reports: renderReports, sms: renderSms}[current];
   if(keepScroll && (current === 'register' || current === 'import' || current === 'login')) return; // don't wipe forms on background refresh
   fn(v);
   if(keepScroll) window.scrollTo(0, y);
@@ -1101,6 +1102,7 @@ function renderMore(v){
       ${item('quality', 'مركز الجودة والإخوة', 'نواقص البيانات والمعالجة الفورية', I('<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>'))}
     </section>
     <section class="card overflow-hidden mb-4">
+      ${item('sms', 'رسائل SMS لأولياء الأمور', 'إرسال جماعي لمجموعة أو برنامج عبر شريحة الهاتف', I('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/>'), can(3))}
       ${item('import', 'استيراد ملف Excel', 'تفريغ ذكي وفرز حسب الفئة العمرية', I('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3"/>'), can(3))}
       ${item('export', 'التصدير والنسخ الاحتياطي', 'كشف Excel منسّق لكل فئة وبرنامج', I('<path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/>'))}
       ${item('users', 'الموظفون والصلاحيات', 'إضافة موظفين وتحديد صلاحية كل واحد', I('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M17 11l2 2 4-4"/>'), can(4) && state.mode === 'server')}
@@ -1336,6 +1338,178 @@ function staffPeriodRows(p){
   return [...by.entries()].map(([u, b]) => ({u, name: b.name, title: b.title, list: b.list, dayset: b.days, days: b.days.size, hours: Math.round(b.hours * 10) / 10, late: b.late, lateMin: b.lateMin, forgot: b.forgot, outside: b.outside, offline: b.offline})).sort((a, b) => collator.compare(a.name, b.name));
 }
 function monthRows(month){ return staffPeriodRows({from: month + '-01', to: month + '-31'}); }
+/* ============ SMS (via the phone's SIM, Android app only) ============ */
+const SMS_TPL_DEFAULT = [
+  {n:'تذكير بالموعد', t:'السلام عليكم، نذكّركم بموعد حصة {الاسم} في {البرنامج} (مجموعة {المجموعة}). مؤسسة سبارك'},
+  {n:'غياب الطالب', t:'السلام عليكم، نفتقد {الاسم} في {البرنامج} اليوم. نرجو الاطمئنان وإبلاغنا بسبب الغياب. مؤسسة سبارك'},
+  {n:'إعلان عام', t:'السلام عليكم ولي أمر {الاسم}، '},
+];
+const hasSms = () => !!(window.AndroidBridge && AndroidBridge.sendSms);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function smsPhone(p){
+  let d = digits(p); if(!d) return '';
+  if(d.startsWith('00')) d = d.slice(2);
+  if((d.startsWith('970') || d.startsWith('972')) && d.length === 12) d = '0' + d.slice(3);
+  if(d.length === 9 && d[0] === '5') d = '0' + d;
+  return /^05\d{8}$/.test(d) ? d : '';
+}
+const smsFirst = n => clean(n).split(' ')[0] || '';
+function smsFill(t, r){ return t.replace(/\{الاسم الكامل\}/g, clean(r.s.name)).replace(/\{الاسم\}/g, smsFirst(r.s.name)).replace(/\{البرنامج\}/g, r.prog || '').replace(/\{المجموعة\}/g, r.group || '').replace(/\s{2,}/g, ' ').replace(/\(مجموعة \)/g, '').trim(); }
+function smsParts(t){ const n = [...t].length; if(!n) return 0; const uni = /[^\x00-\x7F]/.test(t); const one = uni ? 70 : 160, multi = uni ? 67 : 153; return n <= one ? 1 : Math.ceil(n / multi); }
+const smsWaiters = {}; let smsPermWaiter = null;
+window.__smsResult = (id, ok, err) => { const w = smsWaiters[id]; if(w){ delete smsWaiters[id]; w({ok, err}); } };
+window.__smsPerm = ok => { if(smsPermWaiter){ const f = smsPermWaiter; smsPermWaiter = null; f(ok); } };
+function smsAskPerm(){
+  return new Promise(res => {
+    try { if(JSON.parse(AndroidBridge.smsSupport()).perm) return res(true); } catch(e){}
+    smsPermWaiter = res; AndroidBridge.smsPermission();
+    setTimeout(() => { if(smsPermWaiter === res){ smsPermWaiter = null; res(false); } }, 90000);
+  });
+}
+function smsSendOne(phone, text){
+  return new Promise(res => {
+    const id = 'm' + uid();
+    const t = setTimeout(() => { delete smsWaiters[id]; res({ok:true, unconfirmed:true}); }, 30000);
+    smsWaiters[id] = r => { clearTimeout(t); res(r); };
+    try { AndroidBridge.sendSms(id, phone, text); } catch(e){ clearTimeout(t); delete smsWaiters[id]; res({ok:false, err:String(e.message || e)}); }
+  });
+}
+function smsRecipients(sel){
+  const out = new Map();
+  const add = (s, prog, group) => { if(s && !out.has(s.id)) out.set(s.id, {s, prog, group, phone: smsPhone(s.phone)}); };
+  if(sel.has('all')) state.students.forEach(s => add(s, '', ''));
+  state.programs.forEach(p => {
+    const whole = sel.has('p|' + p.id);
+    state.enrollments.filter(e => e.programId === p.id).forEach(e => { if(whole || sel.has('g|' + p.id + '|' + (e.group || ''))) add(studentById(e.studentId), p.name, e.group || ''); });
+  });
+  state.categories.forEach(c => { if(sel.has('c|' + c.name)) state.students.filter(s => s.category === c.name).forEach(s => add(s, '', '')); });
+  return [...out.values()].sort((a, b) => byName(a.s, b.s));
+}
+function smsSetup(){ state.smsLog = state.smsLog || []; if(!state.smsTpl || !state.smsTpl.length) state.smsTpl = SMS_TPL_DEFAULT.map(t => ({...t})); }
+function smsRunHtml(){
+  const r = ui.sms && ui.sms.run; if(!r) return '';
+  const pct = r.total ? Math.round(r.done * 100 / r.total) : 0;
+  return `<div class="flex items-center justify-between mb-2"><b>${r.finished ? (r.stop ? 'أُوقف الإرسال' : 'اكتمل الإرسال') : 'جارٍ الإرسال…'}</b><span class="num text-sm">${fmtNum(r.done)} / ${fmtNum(r.total)}</span></div>
+    <div class="bar mb-2"><span style="width:${pct}%;background:var(--amber)"></span></div>
+    <div class="text-sm muted mb-3">تم: <b class="num" style="color:var(--ok)">${fmtNum(r.ok)}</b> · فشل: <b class="num" style="color:var(--bad)">${fmtNum(r.fail)}</b>${r.finished ? '' : ' · لا تُغلق التطبيق ولا تقفل الشاشة حتى ينتهي'}</div>
+    ${r.finished ? '' : '<button class="btn btn-danger w-full" id="smsStop">إيقاف الإرسال</button>'}`;
+}
+function drawSmsRun(){ const el = $('#smsRun'); if(!el) return; const h = smsRunHtml(); el.hidden = !h; el.innerHTML = h; const b = $('#smsStop'); if(b) b.onclick = () => { ui.sms.run.stop = true; b.disabled = true; b.textContent = 'جارٍ الإيقاف…'; }; }
+async function smsRunBatch(items, delaySec){
+  const run = ui.sms.run = {total: items.length, done: 0, ok: 0, fail: 0, stop: false, finished: false};
+  const batch = uid(), ts = new Date().toISOString();
+  drawSmsRun();
+  for(let i = 0; i < items.length; i++){
+    if(run.stop) break;
+    const it = items[i];
+    const r = await smsSendOne(it.phone, it.text);
+    state.smsLog.push({id: uid(), batch, ts, name: it.name, phone: it.phone, prog: it.prog, group: it.group, text: it.text, status: r.ok ? (r.unconfirmed ? 'unconfirmed' : 'sent') : 'fail', err: r.err || ''});
+    if(state.smsLog.length > 1500) state.smsLog.splice(0, state.smsLog.length - 1500);
+    run.done++; r.ok ? run.ok++ : run.fail++;
+    persist(); drawSmsRun();
+    if(i < items.length - 1 && !run.stop){
+      const wait = (delaySec + Math.random() * 1.5) * 1000;
+      for(let t = 0; t < wait && !run.stop; t += 250) await sleep(250);
+    }
+  }
+  run.finished = true; drawSmsRun();
+  if(current === 'sms') render(true);
+  toast(run.stop ? 'أُوقف الإرسال' : 'اكتمل الإرسال: ' + run.ok + ' تم / ' + run.fail + ' فشل', run.fail ? 'warn' : 'ok');
+}
+function renderSms(v){
+  smsSetup();
+  ui.sms = ui.sms || {sel: new Set(), text: '', delay: 5, run: null, tpl: ''};
+  const U = ui.sms;
+  const running = U.run && !U.run.finished;
+  const chip = (key, label, n) => `<button type="button" class="tag ${U.sel.has(key) ? 'amber' : ''}" data-k="${esc(key)}" aria-pressed="${U.sel.has(key)}" style="min-height:38px;padding:.4rem .8rem;font-size:.85rem;border:1px solid var(--line)">${U.sel.has(key) ? '✓ ' : ''}${esc(label)} <span class="num">${fmtNum(n)}</span></button>`;
+  const progBlocks = state.programs.map(p => {
+    const mem = enrolledIn(p.id), gs = splitGroups(p.groups);
+    const gcount = g => mem.filter(x => (x.e.group || '') === g).length;
+    return `<div class="mb-3"><div class="font-bold mb-1">${esc(p.name)}</div><div class="flex flex-wrap gap-2">${chip('p|' + p.id, 'كل البرنامج', mem.length)}${gs.map(g => chip('g|' + p.id + '|' + g, g, gcount(g))).join('')}</div></div>`;
+  }).join('');
+  const catCounts = countsByCategory();
+  v.innerHTML = `
+  ${hasSms() ? '' : '<div class="card p-4 mb-4" style="border-color:var(--warn)"><b>الإرسال متاح داخل تطبيق الأندرويد فقط.</b><div class="muted text-sm mt-1 leading-6">يمكنك هنا تجهيز الرسائل ومعاينتها، لكن الإرسال الفعلي يتم من تطبيق سبارك على الهاتف عبر شريحته.</div></div>'}
+  <section class="card p-4 mb-4"><div id="smsRun" ${U.run ? '' : 'hidden'}>${smsRunHtml()}</div></section>
+  <section class="card p-4 mb-4">
+    <h3 class="font-extrabold mb-3">١. اختر المستلمين</h3>
+    <div class="flex flex-wrap gap-2 mb-3">${chip('all', 'كل الطلاب', state.students.length)}</div>
+    ${progBlocks || '<p class="muted text-sm mb-3">لا توجد برامج بعد. يمكنك الإرسال لكل الطلاب أو لفئة عمرية.</p>'}
+    <div class="font-bold mb-1">حسب الفئة العمرية</div>
+    <div class="flex flex-wrap gap-2">${state.categories.map(c => chip('c|' + c.name, c.name, catCounts.get(c.name) || 0)).join('')}</div>
+    <div class="muted text-sm mt-3" id="smsCount"></div>
+  </section>
+  <section class="card p-4 mb-4">
+    <h3 class="font-extrabold mb-3">٢. الرسالة</h3>
+    <div class="field"><label for="smsTpl">القالب</label><div class="flex gap-2"><select id="smsTpl" class="inp flex-1"><option value="">— رسالة جديدة —</option>${state.smsTpl.map((t, i) => `<option value="${i}" ${String(U.tpl) === String(i) ? 'selected' : ''}>${esc(t.n)}</option>`).join('')}</select><button class="btn btn-ghost" id="smsDelTpl" style="min-height:44px" ${U.tpl === '' ? 'disabled' : ''}>حذف</button></div></div>
+    <div class="flex flex-wrap gap-2 my-2">${['الاسم','الاسم الكامل','البرنامج','المجموعة'].map(k => `<button type="button" class="tag" data-ph="{${k}}" style="min-height:36px;padding:.3rem .7rem;border:1px solid var(--line)">+ {${k}}</button>`).join('')}</div>
+    <div class="field"><textarea id="smsText" class="inp" rows="5" placeholder="اكتب نص الرسالة…" style="min-height:120px">${esc(U.text)}</textarea></div>
+    <div class="muted text-sm mt-1" id="smsLen"></div>
+    <button class="btn btn-ghost w-full mt-2" id="smsSaveTpl">حفظ النص كقالب</button>
+    <div class="field mt-3"><label for="smsDelay">الفاصل بين الرسائل</label><select id="smsDelay" class="inp">${[3,5,8,12].map(d => `<option value="${d}" ${U.delay === d ? 'selected' : ''}>${d} ثوانٍ</option>`).join('')}</select></div>
+  </section>
+  <section class="card p-4 mb-4">
+    <h3 class="font-extrabold mb-2">٣. معاينة وإرسال</h3>
+    <div id="smsPrev" class="text-sm leading-7 mb-3"></div>
+    <button class="btn btn-amber w-full" id="smsGo" style="min-height:54px" ${running ? 'disabled' : ''}>معاينة وإرسال</button>
+  </section>
+  <section class="card p-4 mb-4"><h3 class="font-extrabold mb-2">سجل الرسائل</h3><div id="smsLog"></div></section>`;
+  const upd = () => {
+    const rec = smsRecipients(U.sel); const ok = rec.filter(r => r.phone), bad = rec.length - ok.length;
+    const uniq = new Set(ok.map(r => r.phone)).size;
+    $('#smsCount', v).innerHTML = U.sel.size ? `المستلمون: <b class="num">${fmtNum(rec.length)}</b> طالب · أرقام صالحة <b class="num">${fmtNum(ok.length)}</b>${uniq < ok.length ? ` (<span class="num">${fmtNum(uniq)}</span> رقماً مختلفاً)` : ''}${bad ? ` · <span style="color:var(--bad)">بدون رقم صالح <b class="num">${fmtNum(bad)}</b></span>` : ''}` : 'لم تختر أحداً بعد.';
+    const parts = smsParts(U.text);
+    $('#smsLen', v).innerHTML = U.text ? `<span class="num">${[...U.text].length}</span> حرفاً · <span class="num">${parts}</span> ${parts > 1 ? 'أجزاء (تُحسب كل جزء رسالة)' : 'رسالة'}` : '';
+    const first = ok[0];
+    $('#smsPrev', v).innerHTML = first && U.text ? `<div class="muted">مثال لأول مستلم (${esc(first.s.name)} · <span class="num">${esc(first.phone)}</span>):</div><div class="card p-3 my-2" style="white-space:pre-wrap">${esc(smsFill(U.text, first))}</div><div>سيُرسل <b class="num">${fmtNum(ok.length)}</b> رسالة ≈ <b class="num">${fmtNum(ok.length * Math.max(1, ...ok.map(r => smsParts(smsFill(U.text, r)))))}</b> وحدة من باقة الشريحة · المدة التقريبية <b class="num">${Math.ceil(ok.length * (U.delay + .75) / 60)}</b> دقيقة</div>` : '<span class="muted">اختر مستلمين واكتب الرسالة لتظهر المعاينة.</span>';
+    const sd = $('#smsDelTpl', v); if(sd) sd.disabled = U.tpl === '';
+  };
+  const drawLog = () => {
+    const L = state.smsLog || [], by = new Map();
+    L.forEach(e => { if(!by.has(e.batch)) by.set(e.batch, []); by.get(e.batch).push(e); });
+    const batches = [...by.entries()].reverse().slice(0, 15);
+    $('#smsLog', v).innerHTML = batches.length ? batches.map(([b, es]) => { const f = es.filter(e => e.status === 'fail').length; return `<button class="row-item w-full text-right" data-batch="${esc(b)}"><span class="flex-1 min-w-0"><span class="font-bold block truncate">${esc(fmtDate(es[0].ts))} ${esc(fmtTime(es[0].ts))} · ${fmtNum(es.length)} رسالة</span><span class="muted text-sm truncate block">${esc(es[0].text)}</span></span><span class="tag ${f ? 'warn' : 'ok'} num">${f ? f + ' فشل' : 'تم'}</span></button>`; }).join('') + `<button class="btn btn-ghost w-full mt-3" id="smsClr">مسح السجل</button>` : '<p class="muted text-sm">لا توجد رسائل مُرسلة بعد.</p>';
+    $$('[data-batch]', v).forEach(b => b.onclick = () => smsBatchSheet(b.dataset.batch));
+    if($('#smsClr', v)) $('#smsClr', v).onclick = async () => { if(await confirmBox({title:'مسح سجل الرسائل؟', text:'لن يمكن استرجاعه.', okText:'مسح', danger:true})){ state.smsLog = []; persist(); drawLog(); } };
+  };
+  $$('[data-k]', v).forEach(b => b.onclick = () => { const k = b.dataset.k; U.sel.has(k) ? U.sel.delete(k) : U.sel.add(k); b.classList.toggle('amber', U.sel.has(k)); b.setAttribute('aria-pressed', U.sel.has(k)); b.firstChild.nodeValue = (U.sel.has(k) ? '✓ ' : '') + b.firstChild.nodeValue.replace(/^✓ /, ''); upd(); });
+  const ta = $('#smsText', v);
+  ta.oninput = () => { U.text = ta.value; upd(); };
+  $$('[data-ph]', v).forEach(b => b.onclick = () => { const s = ta.selectionStart ?? ta.value.length, e = ta.selectionEnd ?? s; ta.value = ta.value.slice(0, s) + b.dataset.ph + ta.value.slice(e); U.text = ta.value; ta.focus(); ta.selectionStart = ta.selectionEnd = s + b.dataset.ph.length; upd(); });
+  $('#smsTpl', v).onchange = e => { U.tpl = e.target.value; if(U.tpl !== ''){ U.text = state.smsTpl[+U.tpl].t; ta.value = U.text; } upd(); };
+  $('#smsDelTpl', v).onclick = async () => { if(U.tpl === '') return; if(await confirmBox({title:'حذف القالب؟', text: state.smsTpl[+U.tpl].n, okText:'حذف', danger:true})){ state.smsTpl.splice(+U.tpl, 1); U.tpl = ''; persist(); render(true); } };
+  $('#smsDelay', v).onchange = e => { U.delay = +e.target.value; upd(); };
+  $('#smsSaveTpl', v).onclick = () => {
+    if(!clean(U.text)){ toast('اكتب نص الرسالة أولاً', 'warn'); return; }
+    openSheet('<h3 class="text-lg font-extrabold mb-3">اسم القالب</h3><input class="inp mb-4" id="tplName" placeholder="مثال: تذكير الأسبوع القادم"><button class="btn btn-amber w-full mb-2" id="tplOk">حفظ</button>', sh => {
+      sh.querySelector('#tplOk').onclick = () => { const n = clean(sh.querySelector('#tplName').value); if(!n){ toast('اكتب اسماً للقالب', 'warn'); return; } state.smsTpl.push({n, t: U.text}); U.tpl = String(state.smsTpl.length - 1); persist(); closeSheet(); render(true); toast('حُفظ القالب'); };
+    });
+  };
+  $('#smsGo', v).onclick = async () => {
+    if(U.run && !U.run.finished) return;
+    const items = smsRecipients(U.sel).filter(r => r.phone).map(r => ({name: r.s.name, phone: r.phone, prog: r.prog, group: r.group, text: smsFill(U.text, r)}));
+    if(!U.sel.size){ toast('اختر مستلمين أولاً', 'warn'); return; }
+    if(!clean(U.text)){ toast('اكتب نص الرسالة', 'warn'); return; }
+    if(!items.length){ toast('لا يوجد أرقام صالحة بين المستلمين', 'warn'); return; }
+    if(!hasSms()){ toast('الإرسال متاح داخل تطبيق الأندرويد فقط', 'warn'); return; }
+    const units = items.reduce((a, i) => a + smsParts(i.text), 0);
+    if(!await confirmBox({title: 'إرسال ' + fmtNum(items.length) + ' رسالة؟', text: 'ستُرسل من شريحة هذا الهاتف وتُخصم من رصيد باقتك (≈ ' + fmtNum(units) + ' وحدة). الفاصل ' + U.delay + ' ثوانٍ، ويمكنك إيقاف الإرسال في أي وقت.', okText: 'ابدأ الإرسال'})) return;
+    if(!await smsAskPerm()){ toast('لم تُمنح صلاحية إرسال الرسائل. فعّلها من إعدادات التطبيق', 'err'); return; }
+    smsRunBatch(items, U.delay); render(true);
+  };
+  upd(); drawLog(); drawSmsRun();
+}
+function smsBatchSheet(b){
+  const es = (state.smsLog || []).filter(e => e.batch === b), f = es.filter(e => e.status === 'fail');
+  const st = {sent:['ok','تم'], unconfirmed:['amber','لم يُؤكَّد'], fail:['warn','فشل']};
+  openSheet(`<h3 class="text-lg font-extrabold mb-1">${esc(fmtDate(es[0].ts))} ${esc(fmtTime(es[0].ts))}</h3><div class="muted text-sm mb-3" style="white-space:pre-wrap">${esc(es[0].text)}</div>
+    <div class="overflow-y-auto" style="max-height:46vh">${es.map(e => `<div class="row-item"><span class="flex-1 min-w-0"><span class="font-bold block truncate">${esc(e.name)}</span><span class="muted text-xs num">${esc(e.phone)}${e.err ? ' · ' + esc(e.err) : ''}</span></span><span class="tag ${st[e.status][0]}">${st[e.status][1]}</span></div>`).join('')}</div>
+    ${f.length && hasSms() ? `<button class="btn btn-amber w-full mt-3" id="smsRetry">إعادة إرسال الفاشلة (${fmtNum(f.length)})</button>` : ''}<div class="pb-2"></div>`, sh => {
+    const r = sh.querySelector('#smsRetry');
+    if(r) r.onclick = async () => { if(ui.sms && ui.sms.run && !ui.sms.run.finished){ toast('هناك إرسال جارٍ', 'warn'); return; } closeSheet(); if(!await smsAskPerm()){ toast('لم تُمنح صلاحية الإرسال', 'err'); return; } smsRunBatch(f.map(e => ({name: e.name, phone: e.phone, prog: e.prog, group: e.group, text: e.text})), (ui.sms && ui.sms.delay) || 5); if(current === 'sms') render(true); };
+  });
+}
+
 function renderReports(v){
   ui.repTab = ui.repTab === 'staff' && can(4) && state.mode === 'server' ? 'staff' : 'students';
   ui.repKind = ui.repKind || 'month'; ui.repAnchor = ui.repAnchor || todayISO(); ui.repProg = ui.repProg || '__all'; ui.repGroup = ui.repGroup || '__all';

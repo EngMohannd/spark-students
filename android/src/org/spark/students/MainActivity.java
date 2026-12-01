@@ -43,6 +43,8 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private byte[] pendingSave;
     private static final int REQ_LOC = 103;
+    private static final int REQ_SMS = 104;
+    static MainActivity instance;
     // Over-the-air updates: the web layer is fetched from the public GitHub repo and served in place of the bundled copy.
     private static final String UPDATE_BASE = "https://raw.githubusercontent.com/EngMohannd/spark-students/main/web/";
     private static final String APP_URL = "file:///android_asset/index.html";
@@ -51,6 +53,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        instance = this;
         Window w = getWindow();
         if (Build.VERSION.SDK_INT >= 21) {
             w.setStatusBarColor(Color.parseColor("#0F172A"));
@@ -83,13 +86,14 @@ public class MainActivity extends Activity {
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("*/*");
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                         "application/vnd.ms-excel", "text/csv", "text/comma-separated-values",
                         "application/json", "application/octet-stream", "application/vnd.oasis.opendocument.spreadsheet"});
                 try {
                     startActivityForResult(Intent.createChooser(i, "اختر ملفاً"), REQ_FILE);
-                } catch (ActivityNotFoundException e) {
+                } catch (Exception e) {
                     fileCallback = null;
                     return false;
                 }
@@ -206,8 +210,17 @@ public class MainActivity extends Activity {
         if (requestCode == REQ_FILE) {
             if (fileCallback == null) return;
             Uri[] result = null;
-            if (resultCode == RESULT_OK && data != null && data.getData() != null) result = new Uri[]{data.getData()};
-            fileCallback.onReceiveValue(result);
+            try {
+                if (resultCode == RESULT_OK && data != null) {
+                    Uri u = data.getData();
+                    if (u == null && data.getClipData() != null && data.getClipData().getItemCount() > 0) u = data.getClipData().getItemAt(0).getUri();
+                    if (u != null) {
+                        try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception ignored) { }
+                        result = new Uri[]{u};
+                    }
+                }
+            } catch (Exception ignored) { result = null; }
+            try { fileCallback.onReceiveValue(result); } catch (Exception ignored) { }
             fileCallback = null;
         } else if (requestCode == REQ_SAVE) {
             boolean ok = false;
@@ -227,12 +240,35 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        if (requestCode == REQ_SMS) {
+            boolean ok = false;
+            for (int g : grantResults) if (g == PackageManager.PERMISSION_GRANTED) ok = true;
+            smsPerm(ok);
+            return;
+        }
         if (requestCode != REQ_LOC) return;
         String id = pendingLocId; pendingLocId = null;
         if (id == null) return;
         boolean ok = false;
         for (int g : grantResults) if (g == PackageManager.PERMISSION_GRANTED) ok = true;
         if (ok) fetchLocation(id); else locResult(id, false, 0, 0, 0, "لم تسمح للتطبيق باستخدام الموقع. فعّله من إعدادات التطبيق");
+    }
+
+    @Override
+    protected void onDestroy() { if (instance == this) instance = null; super.onDestroy(); }
+
+    private boolean hasSmsPermission() {
+        return Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Called from SmsSentReceiver (main thread). */
+    void smsResult(String id, boolean ok, String err) {
+        final String js = "window.__smsResult && window.__smsResult(" + JSONObject.quote(id) + "," + ok + "," + JSONObject.quote(err == null ? "" : err) + ")";
+        runOnUiThread(new Runnable() { @Override public void run() { if (web != null) web.evaluateJavascript(js, null); } });
+    }
+
+    private void smsPerm(final boolean ok) {
+        runOnUiThread(new Runnable() { @Override public void run() { if (web != null) web.evaluateJavascript("window.__smsPerm && window.__smsPerm(" + ok + ")", null); } });
     }
 
     private boolean hasLocPermission() {
@@ -320,6 +356,43 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void applyUpdate() {
             runOnUiThread(new Runnable() { @Override public void run() { loadApp(); } });
+        }
+
+        @JavascriptInterface
+        public String smsSupport() {
+            boolean tel = getPackageManager().hasSystemFeature(PackageManager.FEATURE_TELEPHONY);
+            return "{\"telephony\":" + tel + ",\"perm\":" + hasSmsPermission() + "}";
+        }
+
+        @JavascriptInterface
+        public void smsPermission() {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                if (hasSmsPermission()) { smsPerm(true); return; }
+                requestPermissions(new String[]{Manifest.permission.SEND_SMS}, REQ_SMS);
+            } });
+        }
+
+        @JavascriptInterface
+        public void sendSms(final String id, final String phone, final String text) {
+            new Thread(new Runnable() { @Override public void run() {
+                try {
+                    if (!hasSmsPermission()) throw new Exception("لم تُمنح صلاحية إرسال الرسائل");
+                    if (phone == null || phone.trim().length() < 5 || text == null || text.trim().length() == 0) throw new Exception("رقم أو نص غير صالح");
+                    android.telephony.SmsManager sm = android.telephony.SmsManager.getDefault();
+                    java.util.ArrayList<String> parts = sm.divideMessage(text);
+                    Intent in = new Intent(MainActivity.this, SmsSentReceiver.class);
+                    in.setAction("org.spark.students.SMS_SENT");
+                    in.putExtra("id", id);
+                    android.app.PendingIntent pi = android.app.PendingIntent.getBroadcast(MainActivity.this, Math.abs(id.hashCode()), in,
+                            android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
+                    java.util.ArrayList<android.app.PendingIntent> sent = new java.util.ArrayList<android.app.PendingIntent>();
+                    for (int i = 0; i < parts.size() - 1; i++) sent.add(null);
+                    sent.add(pi);
+                    sm.sendMultipartTextMessage(phone.trim(), null, parts, sent, null);
+                } catch (Exception e) {
+                    smsResult(id, false, String.valueOf(e.getMessage()));
+                }
+            } }).start();
         }
 
         @JavascriptInterface
