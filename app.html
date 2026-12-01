@@ -1796,6 +1796,7 @@ function absenceSheet(){
 
 /* ============ Screen: Account ============ */
 function renderAccount(v){
+  let lastErr = ''; try { if(window.AndroidBridge && AndroidBridge.lastError) lastErr = AndroidBridge.lastError() || ''; } catch(e){}
   v.innerHTML = `
     ${state.mode === 'server' ? `<section class="card p-4 mb-4 flex flex-col gap-3">
       <h3 class="font-extrabold">تغيير رمز الدخول</h3>
@@ -1813,6 +1814,7 @@ function renderAccount(v){
       <div class="muted text-sm leading-6" id="updInfo">${hasOTA() ? 'جارٍ قراءة رقم النسخة…' : 'التحديث التلقائي متاح داخل تطبيق الأندرويد فقط. في المتصفح حدّث الصفحة.'}</div>
       ${hasOTA() ? '<button class="btn btn-amber" id="updBtn">فحص وتحديث التطبيق</button>' : ''}
     </section>
+    ${lastErr ? `<section class="card p-4 mb-4 flex flex-col gap-2" id="errCard" style="border-color:var(--bad)"><h3 class="font-extrabold">آخر خطأ في التطبيق</h3><pre class="text-xs leading-5" style="white-space:pre-wrap;direction:ltr;text-align:left;max-height:180px;overflow:auto;user-select:all">${esc(lastErr)}</pre><div class="grid grid-cols-2 gap-2"><button class="btn btn-ghost" id="errCopy">نسخ</button><button class="btn btn-ghost" id="errClr">مسح</button></div><p class="muted text-xs">أرسل هذا النص للمطوّر ليحدد سبب الإغلاق.</p></section>` : ''}
     <section class="card p-4 mb-4 flex flex-col gap-3">
       <div class="field"><label>المظهر</label><div class="seg" id="thSeg">${[['auto','حسب الجهاز'],['light','فاتح'],['dark','داكن']].map(([k,l]) => `<button type="button" data-v="${k}" aria-pressed="${state.settings.theme === k}">${l}</button>`).join('')}</div></div>
     </section>
@@ -1823,6 +1825,8 @@ function renderAccount(v){
     catch(e){ toast(e.message, 'err'); } finally { busy(btn, false); }
   };
   if($('#syncNow', v)) $('#syncNow', v).onclick = () => refresh(false);
+  if($('#errClr', v)) $('#errClr', v).onclick = () => { try { AndroidBridge.clearError(); } catch(e){} const c = $('#errCard', v); if(c) c.remove(); };
+  if($('#errCopy', v)) $('#errCopy', v).onclick = async () => { try { await navigator.clipboard.writeText(lastErr); toast('نُسخ النص'); } catch(e){ toast('حدّد النص وانسخه يدوياً', 'warn'); } };
   if($('#updBtn', v)){
     let vi = {}; try { vi = JSON.parse(AndroidBridge.versionInfo()); } catch(e){}
     const info = $('#updInfo', v), btn = $('#updBtn', v); let ready = false;

@@ -55,6 +55,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         instance = this;
+        installCrashLogger();
         Window w = getWindow();
         if (Build.VERSION.SDK_INT >= 21) {
             w.setStatusBarColor(Color.parseColor("#0F172A"));
@@ -77,6 +78,14 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 return handleUrl(url);
+            }
+
+            /** The WebView renderer died (low memory / killed): rebuild the screen instead of letting the app crash. */
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                try { logError("renderer gone, crash=" + (detail != null && detail.didCrash()), null); } catch (Throwable ignored) { }
+                try { if (fileCallback != null) { fileCallback.onReceiveValue(null); fileCallback = null; } } catch (Throwable ignored) { }
+                runOnUiThread(new Runnable() { @Override public void run() { try { recreate(); } catch (Throwable ignored) { } } });
+                return true;
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -102,8 +111,7 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
-        if (savedInstanceState != null && !hasUpdate()) web.restoreState(savedInstanceState);
-        else loadApp();
+        loadApp(); // WebView state is not saved/restored: it can overflow the instance-state limit and crash the app; data lives in the page's own storage
         autoCheckForUpdate();
     }
 
@@ -192,8 +200,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
-        super.onSaveInstanceState(outState);
-        web.saveState(outState);
+        // intentionally not saving WebView state (TransactionTooLargeException risk with a large page)
     }
 
     @Override
@@ -255,6 +262,28 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() { if (instance == this) instance = null; super.onDestroy(); }
+
+    private File errFile() { return new File(getFilesDir(), "last_error.txt"); }
+
+    void logError(String where, Throwable t) {
+        try {
+            StringBuilder sb = new StringBuilder();
+            sb.append(new java.util.Date().toString()).append(" | v").append(apkVersionName()).append(" | Android ").append(Build.VERSION.RELEASE).append(" | ").append(Build.MODEL).append("\n").append(where).append("\n");
+            if (t != null) { java.io.StringWriter sw = new java.io.StringWriter(); t.printStackTrace(new java.io.PrintWriter(sw)); String st = sw.toString(); sb.append(st.length() > 3000 ? st.substring(0, 3000) : st); }
+            try (FileOutputStream fo = new FileOutputStream(errFile(), false)) { fo.write(sb.toString().getBytes("UTF-8")); }
+        } catch (Throwable ignored) { }
+    }
+
+    private void installCrashLogger() {
+        final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            @Override public void uncaughtException(Thread th, Throwable ex) {
+                logError("thread " + th.getName(), ex);
+                if (th != Looper.getMainLooper().getThread()) return; // background-thread failure: log it, keep the app alive
+                if (prev != null) prev.uncaughtException(th, ex);
+            }
+        });
+    }
 
     private boolean hasSmsPermission() {
         return Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED;
@@ -358,6 +387,14 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String lastError() {
+            try { if (!errFile().exists()) return ""; try (InputStream is = new FileInputStream(errFile())) { return readAll(is); } } catch (Throwable e) { return ""; }
+        }
+
+        @JavascriptInterface
+        public void clearError() { try { errFile().delete(); } catch (Throwable ignored) { } }
+
+        @JavascriptInterface
         public String smsSupport() {
             boolean tel = getPackageManager().hasSystemFeature(PackageManager.FEATURE_TELEPHONY);
             return "{\"telephony\":" + tel + ",\"perm\":" + hasSmsPermission() + "}";
@@ -410,7 +447,8 @@ public class MainActivity extends Activity {
                     for (int i = 0; i < parts.size() - 1; i++) sent.add(null);
                     sent.add(pi);
                     sm.sendMultipartTextMessage(phone.trim(), null, parts, sent, null);
-                } catch (Exception e) {
+                } catch (Throwable e) {
+                    logError("sendSms", e);
                     smsResult(id, false, String.valueOf(e.getMessage()));
                 }
             } }).start();
