@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مساعد الاتصال الآلي · سبارك</title>
+<style>
+:root{--navy:#0F172A;--amber:#F59E0B;--bg:#F1F5F9;--card:#fff;--fg:#0F172A;--muted:#64748B;--line:#E2E8F0;--ok:#16A34A;--bad:#DC2626;--ai:#FEF3C7;--gd:#E0F2FE}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:16px}
+header{background:var(--navy);color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+header b{color:var(--amber)}
+main{max-width:1100px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+h2{font-size:1.1rem;margin:0 0 10px}
+.muted{color:var(--muted)}.small{font-size:.85rem}
+input,select,textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:inherit}
+textarea{min-height:90px;resize:vertical}
+label{display:block;font-weight:700;margin:10px 0 6px}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:11px 16px;cursor:pointer;background:var(--line);color:var(--fg)}
+button.navy{background:var(--navy);color:#fff}button.amber{background:var(--amber);color:#111}button.red{background:var(--bad);color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.list{max-height:60vh;overflow:auto;margin-top:10px;border-top:1px solid var(--line)}
+.item{display:flex;justify-content:space-between;gap:8px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.item:hover,.item.sel{background:#FFF7E6}
+.tag{display:inline-block;font-size:.75rem;padding:2px 8px;border-radius:999px;background:var(--bg);margin-inline-start:4px}
+.tag.bad{background:#FEE2E2;color:var(--bad)}.tag.warn{background:#FEF3C7;color:#92400E}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button[aria-pressed=true]{background:var(--navy);color:#fff}
+.log{height:340px;overflow:auto;background:var(--bg);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.msg{padding:8px 12px;border-radius:12px;max-width:85%;line-height:1.6}
+.msg.ai{background:var(--ai);align-self:flex-start}.msg.guardian{background:var(--gd);align-self:flex-end}
+.msg.sys{background:transparent;color:var(--muted);font-size:.85rem;align-self:center;text-align:center}
+.status{font-weight:800}.hidden{display:none!important}
+.ltr{direction:ltr;text-align:left}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:12px;z-index:9}
+.toast.err{background:var(--bad)}
+details summary{cursor:pointer;font-weight:700}
+ol{padding-inline-start:20px;line-height:1.9}
+</style>
+</head>
+<body>
+<header><div><b>سبارك</b> · مساعد الاتصال الآلي <span class="small muted" id="ver"></span></div><div class="small" id="who"></div></header>
+
+<main id="login" class="hidden"><section class="card" style="grid-column:1/-1;max-width:460px;margin:auto">
+  <h2>تسجيل الدخول بحساب الموظف</h2>
+  <p class="muted small">نفس اسم المستخدم ورمز الدخول اللذين تستخدمهما في تطبيق سجل الطلاب.</p>
+  <label>اسم المستخدم</label><input id="lUser" class="ltr" autocomplete="username">
+  <label>رمز الدخول</label><input id="lPin" class="ltr" type="password" inputmode="numeric">
+  <button class="amber" style="width:100%;margin-top:14px" id="lBtn">دخول</button>
+</section></main>
+
+<main id="app" class="hidden">
+  <section class="card">
+    <div class="row"><h2 style="flex:0 0 auto;margin:0">الطلاب</h2><button id="reload" style="flex:0 0 auto">تحديث</button></div>
+    <input id="q" placeholder="ابحث بالاسم أو الجوال…" style="margin-top:10px">
+    <div class="chips" id="flt" style="margin-top:8px">
+      <button data-f="follow" aria-pressed="true">يحتاجون متابعة</button><button data-f="all" aria-pressed="false">الكل</button>
+    </div>
+    <div class="list" id="list"><p class="muted">جارٍ التحميل…</p></div>
+  </section>
+
+  <section class="card">
+    <div id="pick" class="muted">اختر طالباً من القائمة.</div>
+    <div id="setup" class="hidden">
+      <h2 id="sName"></h2>
+      <div class="muted small" id="sInfo"></div>
+      <label>رقم الجوال</label><input id="sPhone" class="ltr">
+      <label>هدف المكالمة</label>
+      <div class="chips" id="pur"><button data-p="follow">متابعة غياب</button><button data-p="confirm">تأكيد تسجيل</button><button data-p="info">إبلاغ بموعد/نشاط</button><button data-p="general">عام</button></div>
+      <label>تعليمات إضافية للمساعد (اختياري)</label>
+      <textarea id="extra" placeholder="مثال: أخبره أن الدورة القادمة يوم السبت الساعة 4 عصراً في مقر المؤسسة."></textarea>
+      <button class="amber" style="width:100%;margin-top:12px" id="dial">📞 اتصال الآن عبر Phone Link</button>
+      <p class="muted small">سيفتح Phone Link الرقم. إذا طلب منك، اضغط «اتصال» فيه. عندما يرد ولي الأمر اضغط «ردّ ولي الأمر» هنا.</p>
+    </div>
+    <div id="live" class="hidden">
+      <div class="row"><div class="status" id="st"></div><div class="muted small" style="text-align:left" id="tm"></div></div>
+      <div class="row" style="margin:10px 0"><button class="navy" id="ans">✅ ردّ ولي الأمر · ابدأ</button><button class="red" id="stop">⏹ إنهاء</button></div>
+      <div class="log" id="log"></div>
+      <div id="sumBox" class="hidden">
+        <label>الملخص (راجعه وعدّله قبل الحفظ)</label><textarea id="sum" style="min-height:120px"></textarea>
+        <div class="row" style="margin-top:10px"><button class="amber" id="save">حفظ في ملاحظات الطالب</button><button id="newc">مكالمة جديدة</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" style="grid-column:1/-1">
+    <details id="setBox"><summary>⚙️ الإعدادات واختبار الصوت</summary>
+      <div class="row" style="align-items:flex-start;flex-wrap:wrap;margin-top:10px">
+        <div style="min-width:260px"><label>مفتاح Gemini (مجاني من aistudio.google.com)</label><input id="key" class="ltr" type="password" placeholder="AIza…"></div>
+        <div style="min-width:160px"><label>صوت المساعد</label><select id="voice"><option>Kore</option><option>Aoede</option><option>Leda</option><option>Puck</option><option>Charon</option><option>Fenrir</option><option>Orus</option><option>Zephyr</option></select></div>
+        <div style="min-width:200px"><label>جهاز الكيبل</label><input id="outDev" class="ltr"></div>
+        <div style="min-width:240px"><label>نموذج Live (فارغ = اختيار تلقائي)</label><input id="model" class="ltr"></div>
+      </div>
+      <label style="font-weight:400"><input type="checkbox" id="half" style="width:auto"> تجاهل صوت ولي الأمر أثناء كلام المساعد (فعّلها إذا كان المساعد يقاطع نفسه بسبب الصدى)</label>
+      <div class="row" style="margin-top:10px"><button class="navy" id="saveSet">حفظ الإعدادات</button><button id="test">🔊 اختبار الصوت</button><button id="logout">تسجيل الخروج</button></div>
+      <p class="small muted" id="testOut"></p>
+    </details>
+  </section>
+</main>
+<div id="toastBox"></div>
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S = {}, students = [], sel = null, purpose = 'general', filter = 'follow', poll = null, sumFilled = false;
+function toast(m, err){ const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = m; $('#toastBox').appendChild(t); setTimeout(() => t.remove(), 3500); }
+async function post(path, body){ const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body || {})}); const j = await r.json(); if(!j.ok){ if(j.code === 'AUTH') setTimeout(boot, 50); throw new Error(j.error || 'خطأ'); } return j.data; }
+async function boot(){
+  S = await (await fetch('/api/state')).json();
+  $('#ver').textContent = 'v' + S.version;
+  $('#login').classList.toggle('hidden', S.logged); $('#app').classList.toggle('hidden', !S.logged);
+  $('#who').textContent = S.me ? S.me.name : '';
+  if(!S.logged) return;
+  $('#key').value = ''; $('#key').placeholder = S.has_key ? 'محفوظ ✔ (اتركه فارغاً لإبقائه)' : 'AIza…';
+  $('#voice').value = S.voice || 'Kore'; $('#outDev').value = S.out_device || 'CABLE Input'; $('#model').value = S.live_model || ''; $('#half').checked = !!S.half_duplex;
+  if(!S.has_key) $('#setBox').open = true;
+  load();
+  if(S.call){ showCall(S.call); startPoll(); }
+}
+async function load(){ try { students = await post('/api/students'); drawList(); } catch(e){ $('#list').innerHTML = '<p class="muted">' + esc(e.message) + '</p>'; } }
+function drawList(){
+  const q = $('#q').value.trim();
+  let l = students.filter(s => s.phone);
+  if(filter === 'follow' && !q) l = l.filter(s => s.flag);
+  if(q) l = l.filter(s => s.name.includes(q) || s.phone.includes(q));
+  $('#list').innerHTML = l.slice(0, 300).map(s => `<div class="item ${sel && sel.id === s.id ? 'sel' : ''}" data-id="${esc(s.id)}"><div><b>${esc(s.name)}</b><div class="small muted">${esc(s.category || '')}</div></div><div style="text-align:left">${s.flag ? `<span class="tag ${s.flag === 'يحتاج متابعة' ? 'bad' : 'warn'}">${s.flag}</span>` : ''}<div class="small muted ltr">${esc(s.phone)}</div></div></div>`).join('') || '<p class="muted">لا يوجد طلاب هنا.</p>';
+  $$('#list .item').forEach(el => el.onclick = () => pick(el.dataset.id));
+}
+function pick(id){
+  sel = students.find(s => s.id === id); if(!sel) return;
+  if(S.call && ['ringing','live','ending','summarizing'].includes(S.call.state)){ toast('انتظر انتهاء المكالمة الحالية', true); return; }
+  $('#pick').classList.add('hidden'); $('#live').classList.add('hidden'); $('#setup').classList.remove('hidden');
+  $('#sName').textContent = sel.name;
+  const st = sel.st; $('#sInfo').textContent = [sel.category, sel.age ? sel.age + ' سنة' : '', st.total ? `غاب ${st.absent} من ${st.total}` : 'لا يوجد تحضير'].filter(Boolean).join(' · ');
+  $('#sPhone').value = sel.phone;
+  setPurpose(sel.flag ? 'follow' : 'general'); $('#extra').value = '';
+  drawList();
+}
+function setPurpose(p){ purpose = p; $$('#pur button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === p)); }
+const STATES = {ready:'جاهز', ringing:'📞 يرن… بانتظار الرد', live:'🟢 المساعد يتحدث مع ولي الأمر', ending:'جارٍ الإنهاء…', summarizing:'✍️ جارٍ تلخيص المكالمة…', done:'✔ انتهت المكالمة', error:'⚠️ خطأ'};
+function showCall(c){
+  S.call = c;
+  $('#pick').classList.add('hidden'); $('#setup').classList.add('hidden'); $('#live').classList.remove('hidden');
+  $('#st').textContent = STATES[c.state] + ' · ' + c.student.name;
+  $('#tm').textContent = c.elapsed ? Math.floor(c.elapsed / 60) + ':' + String(c.elapsed % 60).padStart(2, '0') : '';
+  $('#ans').disabled = c.state !== 'ringing'; $('#stop').disabled = !['ringing','live'].includes(c.state);
+  const log = $('#log'), atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  log.innerHTML = c.lines.map(l => `<div class="msg ${l.who}">${l.who === 'ai' ? '🤖 ' : l.who === 'guardian' ? '👤 ' : ''}${esc(l.text)}</div>`).join('') + (c.error ? `<div class="msg sys" style="color:var(--bad)">${esc(c.error)}</div>` : '');
+  if(atBottom) log.scrollTop = log.scrollHeight;
+  const done = c.state === 'done';
+  $('#sumBox').classList.toggle('hidden', !(done || c.state === 'error'));
+  if(done && !sumFilled){ $('#sum').value = c.summary || ''; sumFilled = true; }
+  $('#save').disabled = !done || c.saved; $('#save').textContent = c.saved ? '✔ حُفظت في ملاحظات الطالب' : 'حفظ في ملاحظات الطالب';
+}
+function startPoll(){ clearInterval(poll); poll = setInterval(async () => { const s = await (await fetch('/api/state')).json(); if(s.call) showCall(s.call); if(s.call && ['done','error'].includes(s.call.state)){ clearInterval(poll); } }, 700); }
+$('#lBtn').onclick = async () => { try { await post('/api/login', {username: $('#lUser').value, pin: $('#lPin').value}); boot(); } catch(e){ toast(e.message, true); } };
+$('#reload').onclick = load;
+$('#q').oninput = drawList;
+$$('#flt button').forEach(b => b.onclick = () => { filter = b.dataset.f; $$('#flt button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawList(); });
+$$('#pur button').forEach(b => b.onclick = () => setPurpose(b.dataset.p));
+$('#dial').onclick = async () => {
+  if(!S.has_key){ toast('أضف مفتاح Gemini من الإعدادات أولاً', true); $('#setBox').open = true; return; }
+  $('#dial').disabled = true;
+  try { sumFilled = false; const c = await post('/api/dial', {id: sel.id, phone: $('#sPhone').value, purpose, extra: $('#extra').value}); showCall(c); startPoll(); }
+  catch(e){ toast(e.message, true); } finally { $('#dial').disabled = false; }
+};
+$('#ans').onclick = () => post('/api/answered').catch(e => toast(e.message, true));
+$('#stop').onclick = () => post('/api/stop').catch(e => toast(e.message, true));
+$('#save').onclick = async () => { $('#save').disabled = true; try { await post('/api/save', {summary: $('#sum').value}); toast('حُفظت الملاحظة في سجل الطالب'); const s = await (await fetch('/api/state')).json(); showCall(s.call); } catch(e){ toast(e.message, true); $('#save').disabled = false; } };
+$('#newc').onclick = () => { S.call = null; $('#live').classList.add('hidden'); if(sel) pick(sel.id); else $('#pick').classList.remove('hidden'); };
+$('#saveSet').onclick = async () => {
+  const b = {voice: $('#voice').value, out_device: $('#outDev').value, live_model: $('#model').value, half_duplex: $('#half').checked};
+  if($('#key').value.trim()) b.gemini_key = $('#key').value.trim();
+  try { await post('/api/settings', b); toast('حُفظت الإعدادات'); boot(); } catch(e){ toast(e.message, true); }
+};
+$('#test').onclick = async () => {
+  $('#testOut').textContent = 'جارٍ الاختبار… ستسمع نغمة قصيرة إذا كان Phone Link غير متصل.';
+  try { const r = await post('/api/audiotest'); $('#testOut').innerHTML = `السماعات: <b>${esc(r.speakers)}</b> · الكيبل: <b>${esc(r.cable)}</b> · مستوى الالتقاط: ${r.loopback_peak}<br>✔ الأجهزة جاهزة. (مستوى الالتقاط يرتفع فقط إذا كان هناك صوت يُشغَّل على السماعات أثناء الاختبار.)`; }
+  catch(e){ $('#testOut').textContent = '⚠️ ' + e.message; }
+};
+$('#logout').onclick = async () => { await post('/api/logout'); boot(); };
+boot();
+</script>
+</body>
+</html>
