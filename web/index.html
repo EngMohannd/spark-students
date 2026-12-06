@@ -5436,11 +5436,12 @@ function dailyText(r){
   if(r.reviewNote) t += '\n💬 ملاحظة الإدارة (' + (r.reviewedBy || '') + '): ' + r.reviewNote + '\n';
   return t + '\n— ' + ORG;
 }
+const dlOk = r => r && (r.status === 'تمت المراجعة' || r.status === 'مقبول');
 function dailyCardHtml(r){
   return `<div class="flex items-center gap-3 mb-3"><span class="avatar" style="background:var(--amber);color:var(--on-amber)">${esc(clean(r.name).charAt(0))}</span><div class="flex-1 min-w-0"><div class="font-extrabold truncate">${esc(r.name)}</div><div class="muted text-sm">${esc(r.title || r.role || '')}</div></div>
-    <div class="text-left"><div class="font-bold num text-sm">${esc(dayName(dkey(r.date)))} ${fmtDate(dkey(r.date))}</div><span class="tag ${r.status === 'تمت المراجعة' ? 'ok' : 'amber'}">${esc(r.status || 'مُرسل')}</span></div></div>
+    <div class="text-left"><div class="font-bold num text-sm">${esc(dayName(dkey(r.date)))} ${fmtDate(dkey(r.date))}</div><span class="tag ${dlOk(r) ? 'ok' : 'amber'}" ${r.status === 'معاد للتعديل' ? 'style="background:var(--bad-bg,#FEE2E2);color:var(--bad,#B91C1C)"' : ''}>${esc(r.status || 'مُرسل')}</span></div></div>
     ${DAILY_FIELDS.map(f => { const ls = lines(r[f.k]); return ls.length ? `<div class="mb-3"><div class="font-bold text-sm mb-1" style="color:var(--amber-ink)">${f.ic} ${esc(f.l)}</div><ul class="text-[.95rem] leading-7" style="list-style:disc;padding-right:1.2rem">${ls.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''; }).join('')}
-    ${r.reviewNote || r.status === 'تمت المراجعة' ? `<div class="card p-3 mb-3" style="background:var(--ok-bg)"><div class="font-bold text-sm" style="color:var(--ok)">💬 ملاحظة الإدارة${r.reviewedBy ? ' — ' + esc(r.reviewedBy) : ''}</div><div class="text-sm leading-6">${esc(r.reviewNote || 'تمت المراجعة')}</div></div>` : ''}
+    ${r.reviewNote || dlOk(r) ? `<div class="card p-3 mb-3" style="background:var(--ok-bg)"><div class="font-bold text-sm" style="color:var(--ok)">💬 ملاحظة الإدارة${r.reviewedBy ? ' — ' + esc(r.reviewedBy) : ''}</div><div class="text-sm leading-6">${esc(r.reviewNote || 'تمت المراجعة')}</div></div>` : ''}
     <div class="muted text-xs mb-2 num">أُرسل ${r.submittedAt ? fmtDate(r.submittedAt) + ' ' + fmtTime(r.submittedAt) : ''}</div>`;
 }
 async function loadDaily(force){
@@ -5451,12 +5452,14 @@ async function loadDaily(force){
 }
 function openDailyReport(r){
   openSheet(`<div class="pt-1">${dailyCardHtml(r)}</div>
-    ${has('daily_review') && r.username !== (state.me && state.me.username) ? `<div class="field mb-2"><label for="dlRev">ملاحظة الإدارة للموظف</label><textarea id="dlRev" class="inp" style="min-height:80px" placeholder="شكر، توجيه، أو رد على طلب…">${esc(r.reviewNote || '')}</textarea></div><button class="btn btn-amber w-full mb-2" id="dlRevOk">${r.status === 'تمت المراجعة' ? 'تحديث ملاحظة الإدارة' : '✓ تمت المراجعة'}</button>` : ''}
+    ${has('daily_review') && r.username !== (state.me && state.me.username) ? `<div class="field mb-2"><label for="dlRev">ملاحظة الإدارة للموظف</label><textarea id="dlRev" class="inp" style="min-height:80px" placeholder="شكر، توجيه، أو رد على طلب…">${esc(r.reviewNote || '')}</textarea></div><div class="grid grid-cols-2 gap-2 mb-2"><button class="btn btn-amber" id="dlRevOk" data-d="accept">✓ قبول التقرير</button><button class="btn btn-ghost" id="dlRevBack" data-d="return" style="color:#B91C1C">↩ إعادة للتعديل</button></div>` : ''}
     <div class="grid grid-cols-2 gap-2 pb-2"><button class="btn btn-ghost" id="dlCopy">نسخ التقرير</button><button class="btn" style="background:#16A34A;color:#fff" id="dlWa">💬 مشاركة</button></div>`, sh => {
     $('#dlCopy', sh).onclick = () => { try { navigator.clipboard.writeText(dailyText(r)).then(() => toast('نُسخ التقرير')); } catch(e){} };
     $('#dlWa', sh).onclick = () => openExternal('https://wa.me/?text=' + encodeURIComponent(dailyText(r)));
-    if($('#dlRevOk', sh)) $('#dlRevOk', sh).onclick = async e => { const b = e.currentTarget; busy(b, true);
-      try { const x = await api('reviewDailyReport', {id: r.id, note: $('#dlRev', sh).value}); Object.assign(r, x.report); closeSheet(); toast('تمت مراجعة تقرير ' + r.name.split(' ')[0]); render(true); } catch(err){ toast(err.message, 'err'); busy(b, false); } };
+    ['#dlRevOk', '#dlRevBack'].forEach(sel => { const bt = $(sel, sh); if(bt) bt.onclick = async e => { const b = e.currentTarget; const d = b.dataset.d; const note = $('#dlRev', sh).value;
+      if(d === 'return' && !note.trim()){ toast('اكتب سبب الإعادة في الملاحظة أولاً', 'warn'); return; }
+      busy(b, true);
+      try { const x = await api('reviewDailyReport', {id: r.id, note, decision: d}); Object.assign(r, x.report); closeSheet(); toast((d === 'return' ? 'أُعيد للتعديل: ' : 'تم قبول تقرير ') + r.name.split(' ')[0]); render(true); } catch(err){ toast(err.message, 'err'); busy(b, false); } }; });
   });
 }
 function exportDaily(list, label){
@@ -5485,7 +5488,7 @@ function renderDaily(v){
     const byU = new Map(day.map(r => [String(r.username).toLowerCase(), r]));
     const rows = staff.map(u => ({u, r: byU.get(String(u.username).toLowerCase())})).sort((a, b) => (a.r ? 0 : 1) - (b.r ? 0 : 1) || collator.compare(a.u.name || '', b.u.name || ''));
     day.forEach(r => { if(!staff.some(u => String(u.username).toLowerCase() === String(r.username).toLowerCase())) rows.push({u: {username: r.username, name: r.name, title: r.title}, r}); });
-    const sent = day.length, rev = day.filter(r => r.status === 'تمت المراجعة').length;
+    const sent = day.length, rev = day.filter(dlOk).length;
     const needs = day.filter(r => lines(r.needs).length || lines(r.issues).length);
     v.innerHTML = tabs + dateNav + `
       <section class="hero p-5 mb-4"><div class="relative z-10 grid grid-cols-3 gap-2 text-center">
@@ -5495,7 +5498,7 @@ function renderDaily(v){
       <div class="grid grid-cols-2 gap-2 mb-3"><button class="btn btn-amber" id="dlXd" ${sent ? '' : 'disabled'}>تصدير اليوم Excel</button><button class="btn btn-ghost" id="dlXw">تصدير آخر 7 أيام</button></div>
       <section class="card overflow-hidden mb-6">${!data ? '<div class="p-6 text-center muted">جارٍ التحميل…</div>' : rows.length ? rows.map(({u, r}) => `<button class="row-item w-full text-right" ${r ? `data-dl="${esc(r.id)}"` : 'disabled style="opacity:.75"'}>
         <span class="avatar" style="${r ? '' : 'opacity:.5'}">${esc(clean(u.name || u.username).charAt(0))}</span>
-        <span class="flex-1 min-w-0"><span class="font-bold block truncate">${esc(u.name || u.username)}</span><span class="flex flex-wrap gap-1.5 text-xs">${u.title ? `<span class="tag">${esc(u.title)}</span>` : ''}${r ? `<span class="tag ${r.status === 'تمت المراجعة' ? 'ok' : 'amber'}">${esc(r.status || 'مُرسل')}</span><span class="muted num">${fmtTime(r.submittedAt)}</span>${lines(r.needs).length ? '<span class="tag warn">📦 طلب</span>' : ''}${lines(r.issues).length ? '<span class="tag bad">⚠️ مشكلة</span>' : ''}` : '<span class="tag">لم يُرسل بعد</span>'}</span>
+        <span class="flex-1 min-w-0"><span class="font-bold block truncate">${esc(u.name || u.username)}</span><span class="flex flex-wrap gap-1.5 text-xs">${u.title ? `<span class="tag">${esc(u.title)}</span>` : ''}${r ? `<span class="tag ${dlOk(r) ? 'ok' : 'amber'}" ${r.status === 'معاد للتعديل' ? 'style="background:var(--bad-bg,#FEE2E2);color:var(--bad,#B91C1C)"' : ''}>${esc(r.status || 'مُرسل')}</span><span class="muted num">${fmtTime(r.submittedAt)}</span>${lines(r.needs).length ? '<span class="tag warn">📦 طلب</span>' : ''}${lines(r.issues).length ? '<span class="tag bad">⚠️ مشكلة</span>' : ''}` : '<span class="tag">لم يُرسل بعد</span>'}</span>
         ${r ? `<span class="muted text-xs block truncate mt-1">${esc(lines(r.done).slice(0, 2).join(' · '))}</span>` : ''}</span></button>`).join('') : emptyState('لا يوجد موظفون', '')}</section>`;
     $$('[data-dl]', v).forEach(b => b.onclick = () => openDailyReport(reports.find(r => r.id === b.dataset.dl)));
     $('#dlXd', v).onclick = () => exportDaily(day, fmtDate(ui.dlDate));
@@ -5503,17 +5506,17 @@ function renderDaily(v){
   } else {
     const mine = reports.filter(r => String(r.username).toLowerCase() === String(me).toLowerCase());
     const cur = mine.find(r => dkey(r.date) === ui.dlDate);
-    const locked = cur && cur.status === 'تمت المراجعة';
+    const locked = dlOk(cur);
     const drafts = lsJson(DAILY_DRAFT, {}); const auto = dailyAuto(ui.dlDate);
     const val = k => { const d = drafts[ui.dlDate]; if(d && d[k] != null) return d[k]; if(cur) return cur[k] || ''; return auto[k] || ''; };
     v.innerHTML = tabs + dateNav + (locked ? `<section class="card p-4 mb-4">${dailyCardHtml(cur)}</section>` : `
-      ${cur ? `<div class="card p-3 mb-3 text-sm" style="background:var(--ok-bg);color:var(--ok)">✓ أرسلت تقرير هذا اليوم ${fmtTime(cur.submittedAt)}. يمكنك تعديله وإعادة إرساله حتى تراجعه الإدارة.</div>` : ''}
+      ${cur && cur.status === 'معاد للتعديل' ? `<div class="card p-3 mb-3 text-sm" style="background:#FEE2E2;color:#B91C1C">↩ أعادت الإدارة تقريرك للتعديل${cur.reviewNote ? ': ' + esc(cur.reviewNote) : ''}. عدّله وأعد الإرسال.</div>` : cur ? `<div class="card p-3 mb-3 text-sm" style="background:var(--ok-bg);color:var(--ok)">✓ أرسلت تقرير هذا اليوم ${fmtTime(cur.submittedAt)}. يمكنك تعديله وإعادة إرساله حتى تراجعه الإدارة.</div>` : ''}
       <form id="dlForm" class="card p-4 mb-3 flex flex-col gap-4" novalidate>
         ${DAILY_FIELDS.map(f => `<div class="field"><label for="dl_${f.k}">${f.ic} ${esc(f.l)}${f.req ? ' <span class="req">*</span>' : ''}</label><textarea id="dl_${f.k}" data-f="${f.k}" class="inp" style="min-height:${f.rows * 30 + 30}px;line-height:1.7" placeholder="${esc(f.ph)}">${esc(val(f.k))}</textarea>${f.k === 'stats' || f.k === 'programs' ? '<div class="hint">مُعبّأ تلقائياً من التطبيق — عدّل ما تريد.</div>' : ''}</div>`).join('')}
         <div class="hint" id="dlHint"></div>
         <div class="grid grid-cols-3 gap-2"><button type="button" class="btn btn-ghost" id="dlPrev2">معاينة</button><button class="btn btn-amber col-span-2" style="min-height:54px" id="dlSend">📤 ${cur ? 'تحديث التقرير' : 'إرسال التقرير للإدارة'}</button></div>
       </form>`) + `
-      ${mine.filter(r => r !== cur).length ? `<div class="font-bold mb-2 mt-2">تقاريري السابقة</div><section class="card overflow-hidden mb-6">${mine.filter(r => r !== cur).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 20).map(r => `<button class="row-item w-full text-right" data-dl="${esc(r.id)}"><span class="flex-1 min-w-0"><span class="font-bold block num">${esc(dayName(dkey(r.date)))} ${fmtDate(dkey(r.date))}</span><span class="muted text-xs block truncate">${esc(lines(r.done).slice(0, 2).join(' · '))}</span></span><span class="tag ${r.status === 'تمت المراجعة' ? 'ok' : 'amber'}">${esc(r.status || 'مُرسل')}</span></button>`).join('')}</section>` : '<div class="mb-6"></div>'}`;
+      ${mine.filter(r => r !== cur).length ? `<div class="font-bold mb-2 mt-2">تقاريري السابقة</div><section class="card overflow-hidden mb-6">${mine.filter(r => r !== cur).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 20).map(r => `<button class="row-item w-full text-right" data-dl="${esc(r.id)}"><span class="flex-1 min-w-0"><span class="font-bold block num">${esc(dayName(dkey(r.date)))} ${fmtDate(dkey(r.date))}</span><span class="muted text-xs block truncate">${esc(lines(r.done).slice(0, 2).join(' · '))}</span></span><span class="tag ${dlOk(r) ? 'ok' : 'amber'}" ${r.status === 'معاد للتعديل' ? 'style="background:var(--bad-bg,#FEE2E2);color:var(--bad,#B91C1C)"' : ''}>${esc(r.status || 'مُرسل')}</span></button>`).join('')}</section>` : '<div class="mb-6"></div>'}`;
     $$('[data-dl]', v).forEach(b => b.onclick = () => openDailyReport(reports.find(r => r.id === b.dataset.dl)));
     const form = $('#dlForm', v);
     if(form){
