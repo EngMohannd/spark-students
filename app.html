@@ -74,11 +74,12 @@
 document.documentElement.lang = 'ar';
 document.documentElement.dir = 'rtl';
 const EMBEDDED_SERVER = /*SERVER_URL*/'';
-const APP_VERSION = '3.7';
+const APP_VERSION = '4.0';
 
 /* ============ PWA: inline manifest + icon ============ */
 const ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0F172A"/><path d="M285 76 128 290h108l-24 146 172-226H275z" fill="#F59E0B"/></svg>';
 const ICON_URL = '/*ICON_PNG*/';
+const LOGO_FULL_URL = '/*LOGO_FULL*/';
 try {
   document.getElementById('favLink').href = ICON_URL;
   const manifest = {name:'سجل طلاب سبارك',short_name:'سبارك',lang:'ar',dir:'rtl',display:'standalone',start_url:'.',background_color:'#0F172A',theme_color:'#0F172A',icons:[{src:ICON_URL,sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
@@ -89,13 +90,44 @@ try {
 const ORG = 'مؤسسة سبارك للابتكار والإبداع';
 const UNCAT = 'غير مصنّف';
 const NOGROUP = 'بدون مجموعة';
-const ROLES = [
-  {k:'مشاهد', lv:1, d:'يشاهد الطلاب والبرامج والإحصائيات فقط.'},
-  {k:'إضافة', lv:2, d:'يسجّل طلاباً جدداً ويضيفهم للبرامج ويكتب ملاحظات.'},
-  {k:'تعديل', lv:3, d:'كل ما سبق + تعديل وحذف الطلاب، الاستيراد، إنشاء البرامج وتقسيم المجموعات.'},
-  {k:'مدير', lv:4, d:'كل الصلاحيات + إدارة الموظفين والفئات العمرية وحذف البرامج.'},
+/* v4: fine-grained permissions. A role is a preset; the admin can switch single permissions on/off per employee. */
+const PERMS = [
+  {k:'students_add', g:'الطلاب', l:'تسجيل طلاب جدد وإضافتهم للبرامج'},
+  {k:'notes', g:'الطلاب', l:'كتابة الملاحظات والاتصال بأولياء الأمور'},
+  {k:'students_edit', g:'الطلاب', l:'تعديل بيانات الطلاب ونقلهم بين الفئات والمجموعات'},
+  {k:'students_delete', g:'الطلاب', l:'حذف الطلاب'},
+  {k:'import', g:'الطلاب', l:'استيراد ملفات Excel'},
+  {k:'programs', g:'البرامج والحضور', l:'إنشاء البرامج وتعديلها'},
+  {k:'programs_delete', g:'البرامج والحضور', l:'حذف البرامج'},
+  {k:'attendance', g:'البرامج والحضور', l:'تحضير كل البرامج'},
+  {k:'attendance_own', g:'البرامج والحضور', l:'تحضير البرامج المسندة إليه فقط'},
+  {k:'view_own', g:'البرامج والحضور', l:'يرى طلاب برامجه المسندة فقط'},
+  {k:'messages', g:'التواصل والتقارير', l:'تذكيرات واتساب ورسائل SMS لأولياء الأمور'},
+  {k:'reports', g:'التواصل والتقارير', l:'تقارير الحضور والإحصائيات الشهرية'},
+  {k:'export', g:'التواصل والتقارير', l:'تصدير الكشوفات Excel'},
+  {k:'print', g:'التواصل والتقارير', l:'طباعة الشهادات وبطاقات الطلاب'},
+  {k:'daily_review', g:'الإدارة', l:'استلام التقارير اليومية للموظفين ومراجعتها'},
+  {k:'admin', g:'الإدارة', l:'إدارة الموظفين والصلاحيات والفئات والنسخ الاحتياطي'},
 ];
-const ROLE_LV = Object.fromEntries(ROLES.map(r => [r.k, r.lv]));
+const PERM_KEYS = PERMS.map(p => p.k);
+const ROLE_PERMS = {
+  'مدير': PERM_KEYS.filter(k => k !== 'view_own' && k !== 'attendance_own'),
+  'استقبال': ['students_add', 'notes', 'students_edit', 'import', 'attendance', 'messages', 'reports', 'export', 'print'],
+  'مدرب': ['notes', 'attendance_own', 'view_own', 'messages', 'reports', 'print'],
+  'مشاهد': ['reports'],
+  'إضافة': ['students_add', 'notes', 'attendance', 'reports', 'export', 'print'],
+  'تعديل': ['students_add', 'notes', 'students_edit', 'students_delete', 'import', 'programs', 'attendance', 'messages', 'reports', 'export', 'print'],
+  'مخصص': ['reports'],
+};
+const ROLES = [
+  {k:'مدير', lv:4, d:'كل الصلاحيات: الموظفون، الفئات، حذف البرامج، النسخ الاحتياطي.', ic:'👑'},
+  {k:'استقبال', lv:2, d:'يسجّل الطلاب ويعدّلهم، يستورد Excel، يحضّر، يراسل الأهالي ويطبع الشهادات.', ic:'🗂️'},
+  {k:'مدرب', lv:2, d:'يرى طلاب برامجه فقط، يحضّرهم، يكتب ملاحظات ويراسل أولياء أمورهم.', ic:'🎓'},
+  {k:'مشاهد', lv:1, d:'يشاهد الطلاب والبرامج والتقارير فقط.', ic:'👁️'},
+];
+const LEGACY_ROLES = [{k:'إضافة', lv:2}, {k:'تعديل', lv:3}, {k:'مخصص', lv:2}];
+const ROLE_LV = Object.fromEntries(ROLES.concat(LEGACY_ROLES).map(r => [r.k, r.lv]));
+const permsOfUser = u => { const raw = Array.isArray(u && u.perms) ? u.perms : String((u && u.perms) || '').split(/[,،\s]+/); const p = raw.filter(k => PERM_KEYS.includes(k)); return p.length ? p : (ROLE_PERMS[u && u.role] || ROLE_PERMS['مشاهد']).slice(); };
 const FIELDS = [
   {k:'name', label:'الاسم الرباعي'}, {k:'fn', label:'الاسم الأول'}, {k:'fa', label:'اسم الأب'}, {k:'gf', label:'اسم الجد'}, {k:'ln', label:'العائلة'}, {k:'nid', label:'رقم الهوية'}, {k:'dob', label:'تاريخ الميلاد'}, {k:'age', label:'العمر'},
   {k:'gender', label:'الجنس'}, {k:'category', label:'الفئة / البرنامج'}, {k:'phone', label:'رقم الجوال'}, {k:'address', label:'العنوان / السكن'},
@@ -245,8 +277,14 @@ async function loadLocal(){
   state.pending = state.pending || []; state.attendance = state.attendance || []; state.shifts = state.shifts || []; state.staffSettings = state.staffSettings || {};
 }
 const jobTitle = u => u ? (clean(u.title || '') || u.role || '') : '';
-const level = () => state.mode === 'local' ? 4 : (state.me ? (ROLE_LV[state.me.role] || state.me.level || 1) : 0);
+const myPerms = () => state.mode === 'local' ? ROLE_PERMS['مدير'] : state.me ? permsOfUser(state.me) : [];
+/** has('perm'): admin implies everything except the «own programs only» restriction */
+const has = k => { if(state.mode === 'local') return k !== 'view_own' && k !== 'attendance_own'; const p = myPerms(); return p.includes(k) || (k !== 'view_own' && p.includes('admin')); };
+const level = () => !state.mode ? 0 : has('admin') ? 4 : (has('students_edit') || has('programs')) ? 3 : (has('students_add') || has('attendance') || has('attendance_own')) ? 2 : 1;
 const can = lv => level() >= lv;
+const myPrograms = () => (state.me && Array.isArray(state.me.programs)) ? state.me.programs : [];
+const canAttendProg = p => !!p && (has('attendance') || (has('attendance_own') && myPrograms().includes(p.id)));
+const canAttendAny = () => has('attendance') || (has('attendance_own') && state.programs.some(p => myPrograms().includes(p.id)));
 function categoryForAge(age){
   if(age == null || isNaN(age)) return '';
   const c = state.categories.find(c => c.min !== '' && c.min != null && c.max !== '' && c.max != null && age >= Number(c.min) && age <= Number(c.max));
@@ -312,6 +350,7 @@ function applyBootstrap(d){
     const mine = (state.smsLog || []).filter(e => e.synced === false), have = new Set(mine.map(e => e.id));
     state.smsLog = d.smsLog.filter(e => e.id && !have.has(e.id)).map(e => ({id: e.id, batch: e.batch, ts: e.at, by: e.by, name: e.name, phone: e.phone, prog: e.prog, group: e.group, status: e.status, err: e.err, text: e.text, synced: true})).concat(mine).sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
   }
+  state.backup = d.backup || null;
   state.users = d.users || []; state.attendance = d.attendance || []; state.shifts = d.shifts || []; state.staffSettings = d.staffSettings || {}; state.sheetUrl = d.sheetUrl || state.sheetUrl; state.lastSync = new Date().toISOString();
   // re-apply pending optimistic ops on top of fresh data
   state.pending.forEach(op => applyLocal(op, true));
@@ -322,7 +361,7 @@ async function refresh(silent){
   try {
     await flushPending();
     const d = await api('bootstrap'); applyBootstrap(d); persist(); setSync('ok');
-    pushLegacyCats(); smsFlush();
+    pushLegacyCats(); smsFlush(); autoLocalSnapshot();
     if(!silent) toast('تم تحديث البيانات من Google Sheet');
     render(true);
   } catch(e){ if(e.code === 'NETWORK') setSync('off'); if(!silent && e.code !== 'AUTH') toast(e.message, 'err'); }
@@ -473,8 +512,8 @@ function openExternal(url){
 }
 
 /* ============ Router ============ */
-const TITLES = {login:'تسجيل الدخول', home:'لوحة الإحصائيات', students:'سجل الطلاب', register:'تسجيل طالب جديد', programs:'البرامج التدريبية', program:'تفاصيل البرنامج', more:'المزيد', import:'استيراد ملف Excel', export:'التصدير والنسخ الاحتياطي', users:'الموظفون والصلاحيات', categories:'الفئات العمرية', account:'حسابي والإعدادات', attend:'التحضير', absence:'تقرير الحضور والغياب', quality:'مركز الجودة', staff:'دوام الموظفين', reports:'تقارير الحضور الدورية', sms:'رسائل SMS'};
-const SUBPAGES = ['program','import','export','users','categories','account','attend','absence','quality','staff','reports','sms'];
+const TITLES = {login:'تسجيل الدخول', home:'لوحة الإحصائيات', students:'سجل الطلاب', register:'تسجيل طالب جديد', programs:'البرامج التدريبية', program:'تفاصيل البرنامج', more:'المزيد', import:'استيراد ملف Excel', export:'التصدير والنسخ الاحتياطي', users:'المستخدمون والصلاحيات', categories:'الفئات العمرية', account:'حسابي والإعدادات', attend:'التحضير', absence:'تقرير الحضور والغياب', quality:'مركز الجودة', staff:'دوام الموظفين', reports:'تقارير الحضور الدورية', sms:'رسائل SMS', remind:'تذكيرات واتساب', print:'الشهادات والبطاقات', prospects:'طلاب محتملون', daily:'التقارير اليومية'};
+const SUBPAGES = ['program','import','export','users','categories','account','attend','absence','quality','staff','reports','sms','remind','print','prospects','daily'];
 let current = 'home';
 const ui = { dirFlag: '', dirCat: '__all', dirProg: '__all', dirSort: 'name', dirQuery: '', dirLimit: 60, editId: null, progId: null, progGroup: '__all', importData: null, attGroup: '__all', attDate: null, attDraft: null };
 function go(name){ if(location.hash !== '#' + name) location.hash = name; else route(); }
@@ -484,11 +523,15 @@ function route(){
   else if(h === 'login') h = 'home';
   if(!TITLES[h]) h = 'home';
   if((h === 'program' || h === 'attend') && !programById(ui.progId)) h = 'programs';
-  if(h === 'attend' && !can(2)) h = 'program';
-  if(h === 'register' && !can(2)) { toast('صلاحيتك لا تسمح بتسجيل طلاب', 'warn'); h = 'students'; }
-  if(['users','categories'].includes(h) && !can(4)) h = 'more';
-  if(h === 'import' && !can(3)) h = 'more';
-  if(h === 'sms' && !can(3)) h = 'more';
+  if(h === 'attend' && !canAttendProg(programById(ui.progId))) h = 'program';
+  if(h === 'register' && !(ui.editId ? has('students_edit') : has('students_add'))) { toast('صلاحيتك لا تسمح بتسجيل طلاب', 'warn'); h = 'students'; }
+  if(['users','categories'].includes(h) && !has('admin')) h = 'more';
+  if(h === 'import' && !has('import')) h = 'more';
+  if((h === 'sms' || h === 'remind') && !has('messages')) h = 'more';
+  if(h === 'print' && !has('print')) h = 'more';
+  if((h === 'prospects' || h === 'daily') && state.mode !== 'server') h = 'more';
+  if((h === 'reports' || h === 'absence') && !has('reports')) h = 'more';
+  if(h === 'export' && !has('export') && !has('admin')) h = 'more';
   if(current !== h && h !== 'register') ui.editId = null;
   current = h; closeSheet();
   render(); window.scrollTo(0, 0);
@@ -499,7 +542,7 @@ function render(keepScroll){
   const loggedOut = current === 'login';
   $('#nav').hidden = loggedOut; $('#syncBtn').hidden = loggedOut;
   $$('.nav a').forEach(a => a.setAttribute('aria-current', a.dataset.nav === current || (current === 'program' && a.dataset.nav === 'programs') || (SUBPAGES.includes(current) && current !== 'program' && a.dataset.nav === 'more') ? 'page' : 'false'));
-  const regLink = $('.nav a[data-nav=register]'); regLink.style.visibility = can(2) || loggedOut ? '' : 'hidden';
+  const regLink = $('.nav a[data-nav=register]'); regLink.style.visibility = has('students_add') || loggedOut ? '' : 'hidden';
   const sub = SUBPAGES.includes(current);
   $('#backBtn').classList.toggle('hidden', !sub); $('#backBtn').classList.toggle('flex', sub); $('#brandMark').hidden = sub;
   let title = TITLES[current];
@@ -509,13 +552,13 @@ function render(keepScroll){
   $('#screenTitle').textContent = title;
   drawSync();
   const v = $('#view'); v.className = 'max-w-3xl mx-auto' + (keepScroll ? '' : ' screen'); if(!keepScroll) void v.offsetWidth;
-  const fn = {login: renderLogin, home: renderHome, students: renderStudents, register: renderRegister, programs: renderPrograms, program: renderProgram, more: renderMore, import: renderImport, export: renderExport, users: renderUsers, categories: renderCategories, account: renderAccount, attend: renderAttend, absence: renderAbsence, quality: renderQuality, staff: renderStaff, reports: renderReports, sms: renderSms}[current];
+  const fn = {login: renderLogin, home: renderHome, students: renderStudents, register: renderRegister, programs: renderPrograms, program: renderProgram, more: renderMore, import: renderImport, export: renderExport, users: renderUsers, categories: renderCategories, account: renderAccount, attend: renderAttend, absence: renderAbsence, quality: renderQuality, staff: renderStaff, reports: renderReports, sms: renderSms, remind: renderRemind, print: renderPrint, prospects: renderProspects, daily: renderDaily}[current];
   if(keepScroll && (current === 'register' || current === 'import' || current === 'login')) return; // don't wipe forms on background refresh
   fn(v);
   if(keepScroll) window.scrollTo(0, y);
   if(!window.__callResumed && current !== 'login'){ window.__callResumed = true; setTimeout(resumeCallNote, 600); }
 }
-$('#backBtn').onclick = () => { if(current === 'program') go('programs'); else if(current === 'attend') go('program'); else go('more'); };
+$('#backBtn').onclick = () => { if(current === 'program') go('programs'); else if(current === 'attend') go('program'); else if(['remind', 'print', 'prospects', 'daily'].includes(current) && history.length > 1) history.back(); else go('more'); };
 $('#syncBtn').onclick = () => { if(state.mode === 'server') refresh(false); else toast('أنت في الوضع المحلي: البيانات على هذا الجهاز فقط', 'warn'); };
 
 /* ============ Screen: Login ============ */
@@ -525,7 +568,7 @@ function renderLogin(v){
   <div class="login-wrap">
     <div class="hero p-6 mb-5 text-center">
       <div class="relative z-10 flex flex-col items-center gap-3">
-        <div class="login-logo"><img src="/*LOGO_FULL*/" alt="SPARK للابتكار والإبداع"></div>
+        <div class="login-logo"><img src="${LOGO_FULL_URL}" alt="SPARK للابتكار والإبداع"></div>
         <div class="text-xl font-extrabold">نظام تسجيل الطلاب</div>
         <div class="text-sm" style="color:#CBD5E1">ادخل بحساب الموظف الذي أنشأه لك المدير</div>
       </div>
@@ -599,10 +642,10 @@ function renderHome(v){
     </div>
   </section>
   <section class="grid grid-cols-3 gap-3 mb-5">
-    ${can(2) ? `<a href="#register" class="card p-3 flex flex-col items-center gap-2 text-center min-h-[96px] justify-center"><span class="w-11 h-11 rounded-xl flex items-center justify-center" style="background:var(--amber);color:var(--on-amber)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 12.5-4.3M19 14v6M16 17h6"/></svg></span><span class="text-sm font-bold leading-tight">تسجيل طالب جديد</span></a>` : ''}
+    ${has('students_add') ? `<a href="#register" class="card p-3 flex flex-col items-center gap-2 text-center min-h-[96px] justify-center"><span class="w-11 h-11 rounded-xl flex items-center justify-center" style="background:var(--amber);color:var(--on-amber)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 12.5-4.3M19 14v6M16 17h6"/></svg></span><span class="text-sm font-bold leading-tight">تسجيل طالب جديد</span></a>` : ''}
     <a href="#programs" class="card p-3 flex flex-col items-center gap-2 text-center min-h-[96px] justify-center"><span class="w-11 h-11 rounded-xl flex items-center justify-center" style="background:var(--navy);color:#fff"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span class="text-sm font-bold leading-tight">البرامج والمجموعات</span></a>
     <button id="qAtt" class="card p-3 flex flex-col items-center gap-2 text-center min-h-[96px] justify-center"><span class="w-11 h-11 rounded-xl flex items-center justify-center" style="background:var(--ok-bg);color:var(--ok)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17.5" rx="2"/><path d="M9 3.5V3h6v.5M9 12.5l2 2 4-4.5"/></svg></span><span class="text-sm font-bold leading-tight">الحضور والغياب</span></button>
-    ${!can(2) && state.sheetUrl ? `<button id="openSheet0" class="card p-3 flex flex-col items-center gap-2 text-center min-h-[96px] justify-center"><span class="w-11 h-11 rounded-xl flex items-center justify-center" style="background:var(--ok-bg);color:var(--ok)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg></span><span class="text-sm font-bold leading-tight">فتح Google Sheet</span></button>` : ''}
+    ${!has('students_add') && state.sheetUrl ? `<button id="openSheet0" class="card p-3 flex flex-col items-center gap-2 text-center min-h-[96px] justify-center"><span class="w-11 h-11 rounded-xl flex items-center justify-center" style="background:var(--ok-bg);color:var(--ok)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg></span><span class="text-sm font-bold leading-tight">فتح Google Sheet</span></button>` : ''}
   </section>
   <section class="grid grid-cols-2 gap-3 mb-5">
     <a href="#students" data-flag="follow" class="card p-4 flex flex-col gap-1 tap-card" style="position:relative"><span class="muted text-sm font-bold">يحتاج متابعة غياب</span><span class="text-3xl font-extrabold num" style="color:${follow ? 'var(--bad)' : 'var(--ok)'}">${fmtNum(follow)}</span><span class="text-xs muted">اضغط لعرض الطلاب</span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></a>
@@ -611,7 +654,7 @@ function renderHome(v){
   <div class="flex items-center justify-between mb-3"><h2 class="text-lg font-extrabold">الطلاب حسب الفئة العمرية</h2><span class="muted text-sm num">(${fmtNum(state.categories.length)} فئات)</span></div>
   <section class="grid grid-cols-2 gap-3 mb-6">${catCards}</section>
   <div class="flex items-center justify-between mb-3"><h2 class="text-lg font-extrabold">البرامج</h2><a href="#programs" class="text-sm font-bold" style="color:var(--amber-ink)">كل البرامج</a></div>
-  <section class="card overflow-hidden mb-6">${progs || emptyState('لا توجد برامج بعد', can(3) ? 'أضف أول برنامج من شاشة البرامج.' : 'سيظهر هنا ما يضيفه المدير.')}</section>
+  <section class="card overflow-hidden mb-6">${progs || emptyState('لا توجد برامج بعد', has('programs') ? 'أضف أول برنامج من شاشة البرامج.' : 'سيظهر هنا ما يضيفه المدير.')}</section>
   <div class="flex items-center justify-between mb-3"><h2 class="text-lg font-extrabold">آخر المسجلين</h2><a href="#students" class="text-sm font-bold" style="color:var(--amber-ink)">عرض الكل</a></div>
   <section class="card overflow-hidden">${recent.length ? recent.map(studentRow).join('') : emptyState('لا يوجد طلاب بعد', 'ابدأ باستيراد ملف Excel الحالي أو بتسجيل أول طالب.')}</section>`;
   $$('[data-flag]', v).forEach(a => a.onclick = () => { ui.dirFlag = a.dataset.flag; ui.dirCat = '__all'; ui.dirProg = '__all'; ui.dirQuery = ''; ui.dirLimit = 60; });
@@ -619,8 +662,10 @@ function renderHome(v){
   if($('#qAtt', v)) $('#qAtt', v).onclick = () => {
     const open = id => { ui.progId = id; ui.attGroup = '__all'; ui.attDate = todayISO(); ui.attDraft = null; closeSheet(); go('attend'); };
     if(!state.programs.length){ toast('أنشئ برنامجاً وأضف إليه طلاباً أولاً', 'warn'); go('programs'); return; }
-    if(state.programs.length === 1 && can(2)){ open(state.programs[0].id); return; }
-    openSheet(`<h3 class="text-lg font-extrabold mb-3">تحضير اليوم: اختر البرنامج</h3><div class="flex flex-col gap-2 pb-2">${state.programs.map(p => `<button class="row-item w-full text-right" data-pp="${esc(p.id)}"><span class="avatar" style="background:rgba(245,158,11,.16);color:var(--amber-ink)">${esc(clean(p.name).charAt(0))}</span><span class="flex-1 min-w-0"><span class="font-bold block truncate">${esc(p.name)}</span><span class="muted text-sm">${fmtNum(enrolledIn(p.id).length)} طالب</span></span></button>`).join('')}<a href="#absence" class="btn btn-ghost w-full mt-1" onclick="closeSheet()">تقرير الحضور والغياب</a></div>`, sh => $$('[data-pp]', sh).forEach(b => b.onclick = () => can(2) ? open(b.dataset.pp) : (ui.absProg = b.dataset.pp, closeSheet(), go('absence'))));
+    const attProgs = state.programs.filter(canAttendProg);
+    if(!attProgs.length){ toast(has('attendance_own') ? 'لم يُسند إليك أي برنامج بعد. اطلب من المدير إسناده لك.' : 'صلاحيتك لا تسمح بالتحضير', 'warn'); return; }
+    if(attProgs.length === 1){ open(attProgs[0].id); return; }
+    openSheet(`<h3 class="text-lg font-extrabold mb-3">تحضير اليوم: اختر البرنامج</h3><div class="flex flex-col gap-2 pb-2">${attProgs.map(p => `<button class="row-item w-full text-right" data-pp="${esc(p.id)}"><span class="avatar" style="background:rgba(245,158,11,.16);color:var(--amber-ink)">${esc(clean(p.name).charAt(0))}</span><span class="flex-1 min-w-0"><span class="font-bold block truncate">${esc(p.name)}</span><span class="muted text-sm">${fmtNum(enrolledIn(p.id).length)} طالب</span></span></button>`).join('')}<a href="#absence" class="btn btn-ghost w-full mt-1" onclick="closeSheet()">تقرير الحضور والغياب</a></div>`, sh => $$('[data-pp]', sh).forEach(b => b.onclick = () => can(2) ? open(b.dataset.pp) : (ui.absProg = b.dataset.pp, closeSheet(), go('absence'))));
   };
   $$('[data-prog]', v).forEach(b => b.onclick = () => { ui.progId = b.dataset.prog; ui.progGroup = '__all'; go('program'); });
   if($('#openSheet0', v)) $('#openSheet0', v).onclick = () => openExternal(state.sheetUrl);
@@ -675,14 +720,16 @@ function openStudent(id){
     <div class="mb-3"><div class="font-bold mb-1">البرامج والحضور</div>${progs || '<span class="muted text-sm">غير مسجل في أي برنامج</span>'}</div>
     ${sibs.length ? `<div class="mb-3"><div class="font-bold mb-1.5">الإخوة (نفس رقم الجوال)</div><div class="flex flex-wrap gap-1.5">${sibs.map(x => `<button class="tag ${genderCls(x.gender)}" data-sib="${esc(x.id)}">${esc(x.name.split(' ').slice(0, 2).join(' '))}${studentAge(x) != null ? ' · ' + studentAge(x) : ''}</button>`).join('')}</div></div>` : ''}
     <div class="mb-4"><div class="font-bold mb-1.5">الملاحظات</div>${s.notes ? `<div class="note-block">${esc(s.notes)}</div>` : '<div class="muted text-sm">لا توجد ملاحظات</div>'}
-      ${can(2) ? `<div class="flex gap-2 mt-2"><input id="noteIn" class="inp flex-1" placeholder="أضف ملاحظة جديدة…"><button class="btn btn-navy shrink-0" id="noteBtn">إضافة</button></div>` : ''}</div>
-    ${can(3) ? `<div class="field mb-4"><label for="moveCat">نقل إلى فئة أخرى</label>
+      ${has('notes') ? `<div class="flex gap-2 mt-2"><input id="noteIn" class="inp flex-1" placeholder="أضف ملاحظة جديدة…"><button class="btn btn-navy shrink-0" id="noteBtn">إضافة</button></div>` : ''}</div>
+    ${has('students_edit') ? `<div class="field mb-4"><label for="moveCat">نقل إلى فئة أخرى</label>
       <div class="flex gap-2"><select id="moveCat" class="inp flex-1">${catOpts}</select><button class="btn btn-navy shrink-0" id="moveBtn">نقل</button></div></div>` : ''}
-    ${validPhone(digits(s.phone)) ? `<button class="btn btn-navy w-full mb-2" id="callBtn">📞 اتصال وتسجيل ملاحظة المكالمة</button>` : ''}
-    <div class="grid ${can(3) ? 'grid-cols-3' : 'grid-cols-1'} gap-2 pb-2">
-      ${can(3) ? '<button class="btn btn-amber" id="editBtn">تعديل</button>' : ''}
+    ${validPhone(digits(s.phone)) && has('messages') ? `<button class="btn w-full mb-2" style="background:#16A34A;color:#fff" id="waBtn">💬 تذكير واتساب لولي الأمر</button>` : ''}
+    ${has('print') ? `<div class="grid grid-cols-2 gap-2 mb-2"><button class="btn btn-ghost" id="certBtn">🏅 شهادة PDF</button><button class="btn btn-ghost" id="cardBtn">🪪 بطاقة الطالب</button></div>` : ''}
+    ${validPhone(digits(s.phone)) && has('notes') ? `<button class="btn btn-navy w-full mb-2" id="callBtn">📞 اتصال وتسجيل ملاحظة المكالمة</button>` : ''}
+    <div class="grid ${['grid-cols-1','grid-cols-2','grid-cols-3'][(has('students_edit') ? 1 : 0) + (has('students_delete') ? 1 : 0)]} gap-2 pb-2">
+      ${has('students_edit') ? '<button class="btn btn-amber" id="editBtn">تعديل</button>' : ''}
       <button class="btn btn-ghost" id="copyBtn" ${s.phone ? '' : 'disabled'}>نسخ الرقم</button>
-      ${can(3) ? '<button class="btn btn-danger" id="delBtn">حذف</button>' : ''}
+      ${has('students_delete') ? '<button class="btn btn-danger" id="delBtn">حذف</button>' : ''}
     </div>`, sh => {
     $$('[data-goprog]', sh).forEach(b => b.onclick = () => { ui.progId = b.dataset.goprog; ui.progGroup = '__all'; closeSheet(); go('program'); });
     $$('[data-sib]', sh).forEach(b => b.onclick = () => openStudent(b.dataset.sib));
@@ -691,6 +738,9 @@ function openStudent(id){
       const note = $('#noteIn', sh).value.trim(); if(!note) return;
       try { await mutate('addNote', {id: s.id, note}); toast('أضيفت الملاحظة'); openStudent(s.id); render(true); } catch(e){ toast(e.message, 'err'); }
     };
+    if($('#waBtn', sh)) $('#waBtn', sh).onclick = () => openWaQuick(s);
+    if($('#certBtn', sh)) $('#certBtn', sh).onclick = () => { closeSheet(); ui.prKind = 'cert'; ui.prSel = [s.id]; ui.prProg = '__sel'; go('print'); };
+    if($('#cardBtn', sh)) $('#cardBtn', sh).onclick = () => { closeSheet(); ui.prKind = 'card'; ui.prSel = [s.id]; ui.prProg = '__sel'; go('print'); };
     if($('#callBtn', sh)) $('#callBtn', sh).onclick = () => openCallSheet(s.id, allSt.absent ? 'follow' : 'general');
     if($('#editBtn', sh)) $('#editBtn', sh).onclick = () => { closeSheet(); ui.editId = s.id; if(current === 'register') render(); else go('register'); };
     if($('#moveBtn', sh)) $('#moveBtn', sh).onclick = async () => {
@@ -862,7 +912,7 @@ function resumeCallNote(){
   const c = lsJson(CALL_LS, null); if(!c) return;
   if(Date.now() - c.at > 6 * 3600 * 1000){ lsPut(CALL_LS, null); return; }
   if(!state.me && state.mode !== 'local') return;
-  if(current === 'login' || $('#overlay').firstChild || !studentById(c.sid) || !can(2)) return;
+  if(current === 'login' || $('#overlay').firstChild || !studentById(c.sid) || !has('notes')) return;
   openCallNote(c.sid);
 }
 function aiSettingsCard(){
@@ -909,7 +959,7 @@ function renderStudents(v){
     </div>
     ${ui.dirFlag ? `<div class="flex items-center justify-between gap-2 card p-3 mb-2" style="background:var(--warn-bg)"><span class="font-bold text-sm">تصفية: ${ui.dirFlag === 'follow' ? 'يحتاج متابعة غياب' : 'بيانات ناقصة (الجوال، البرنامج، الجنس، العمر)'}</span><button id="clrFlag" class="text-sm font-bold" style="color:var(--amber-ink)">إلغاء ✕</button></div>` : ''}
     <div class="flex items-center justify-between mb-2 mt-1"><div id="resCount" class="muted text-sm"></div>
-      <span class="flex items-center gap-4"><button id="expHere" class="text-sm font-bold" style="color:var(--fg-2,var(--muted))">⬇ تصدير الكشف Excel</button>${can(2) ? '<button id="addHere" class="text-sm font-bold" style="color:var(--amber-ink)">+ طالب جديد</button>' : ''}</span></div>
+      <span class="flex items-center gap-4"><button id="expHere" class="text-sm font-bold" style="color:var(--fg-2,var(--muted))">⬇ تصدير الكشف Excel</button>${has('students_add') ? '<button id="addHere" class="text-sm font-bold" style="color:var(--amber-ink)">+ طالب جديد</button>' : ''}</span></div>
     <section class="card overflow-hidden" id="list"></section>
     <div class="text-center mt-4"><button id="more" class="btn btn-ghost" hidden>عرض المزيد</button></div>`;
   const q = $('#q', v);
@@ -942,7 +992,7 @@ function renderStudents(v){
 /* ============ Screen: Registration form ============ */
 function renderRegister(v){
   const editing = ui.editId ? studentById(ui.editId) : null;
-  if(editing && !can(3)){ ui.editId = null; return renderRegister(v); }
+  if(editing && !has('students_edit')){ ui.editId = null; return renderRegister(v); }
   const s = editing || {name:'', nid:'', dob:'', age:'', gender:'', category:'', phone:'', address:'', grade:'', notes:''};
   const useDob = editing ? !!s.dob : true;
   const catOptions = sel => '<option value="">اختر الفئة العمرية…</option>' + state.categories.map(c => `<option value="${esc(c.name)}" ${c.name === sel ? 'selected' : ''}>${esc(c.name)}${c.min != null && c.min !== '' ? ' (' + c.min + '–' + (Number(c.max) >= 99 ? '+' : c.max) + ')' : ''}</option>`).join('');
@@ -1065,7 +1115,7 @@ function renderRegister(v){
 function renderPrograms(v){
   const list = [...state.programs].sort((a,b) => collator.compare(a.name, b.name));
   v.innerHTML = `
-    ${can(3) ? '<button id="newProg" class="btn btn-amber w-full mb-4" style="min-height:54px"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>إضافة برنامج جديد</button>' : ''}
+    ${has('programs') ? '<button id="newProg" class="btn btn-amber w-full mb-4" style="min-height:54px"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>إضافة برنامج جديد</button>' : ''}
     <div class="flex flex-col gap-3">
     ${list.length ? list.map(p => {
       const members = enrolledIn(p.id); const groups = splitGroups(p.groups);
@@ -1078,7 +1128,7 @@ function renderPrograms(v){
           ${p.minAge !== '' && p.minAge != null ? `<span class="tag num">${esc(p.minAge)}–${esc(p.maxAge)} سنة</span>` : ''}
           ${p.trainer ? `<span class="tag">${esc(p.trainer)}</span>` : ''}
           ${groups.map(x => `<span class="tag">${esc(x)}: ${fmtNum(g[x] || 0)}</span>`).join('')}
-        </div></button>`; }).join('') : `<div class="card">${emptyState('لا توجد برامج بعد', can(3) ? 'أضف برنامجاً واكتب شرحه، ثم أضف إليه الطلاب وقسّمهم إلى مجموعات.' : 'سيظهر هنا ما يضيفه المدير.')}</div>`}
+        </div></button>`; }).join('') : `<div class="card">${emptyState('لا توجد برامج بعد', has('programs') ? 'أضف برنامجاً واكتب شرحه، ثم أضف إليه الطلاب وقسّمهم إلى مجموعات.' : 'سيظهر هنا ما يضيفه المدير.')}</div>`}
     </div>`;
   if($('#newProg', v)) $('#newProg', v).onclick = () => programForm(null);
   $$('[data-prog]', v).forEach(b => b.onclick = () => { ui.progId = b.dataset.prog; ui.progGroup = '__all'; go('program'); });
@@ -1095,9 +1145,10 @@ function programForm(p){
         <div class="field"><label for="pMax">العمر إلى</label><input id="pMax" class="inp num" inputmode="numeric" placeholder="—" value="${esc(p.maxAge)}"></div>
       </div>
       <div class="grid grid-cols-2 gap-3">
-        <div class="field"><label for="pTrainer">المدرب / المسؤول</label><input id="pTrainer" class="inp" value="${esc(p.trainer)}"></div>
+        <div class="field"><label for="pTrainer">المدرب / المسؤول</label><input id="pTrainer" class="inp" list="trList" value="${esc(p.trainer)}"><datalist id="trList">${(state.users || []).filter(u => u.active !== 'لا').map(u => `<option value="${esc(u.name || u.username)}">`).join('')}</datalist></div>
         <div class="field"><label for="pStart">تاريخ البدء</label><input id="pStart" type="date" class="inp num" value="${esc(p.startDate)}"></div>
       </div>
+      <div class="field"><label for="pSched">موعد الجلسات</label><input id="pSched" class="inp" maxlength="120" value="${esc(p.schedule || '')}" placeholder="مثال: السبت والثلاثاء 4:00 – 6:00 مساءً"><div class="hint">يُستخدم تلقائياً في تذكيرات واتساب للأهالي.</div></div>
       <div class="field"><label>المجموعات</label>
         <div class="flex flex-wrap gap-2" id="gList"></div>
         <div class="flex gap-2"><input id="gIn" class="inp flex-1" placeholder="اسم مجموعة، مثل: المجموعة أ - صباحي"><button type="button" class="btn btn-navy shrink-0" id="gAdd">إضافة</button></div>
@@ -1118,7 +1169,7 @@ function programForm(p){
       if(name.length < 2){ $('#pHint', sh).textContent = 'اسم البرنامج إجباري'; $('#pHint', sh).className = 'hint err'; return; }
       if(state.programs.some(x => x.id !== p.id && normName(x.name) === normName(name))){ $('#pHint', sh).textContent = 'يوجد برنامج بنفس الاسم'; $('#pHint', sh).className = 'hint err'; return; }
       const mn = digits($('#pMin', sh).value), mx = digits($('#pMax', sh).value);
-      const prog = Object.assign({}, isNew ? {id: uid()} : p, {name, description: $('#pDesc', sh).value.trim(), minAge: mn ? +mn : '', maxAge: mx ? +mx : (mn ? 99 : ''), trainer: clean($('#pTrainer', sh).value), startDate: $('#pStart', sh).value, groups: groups.join('، '), status});
+      const prog = Object.assign({}, isNew ? {id: uid()} : p, {name, description: $('#pDesc', sh).value.trim(), minAge: mn ? +mn : '', maxAge: mx ? +mx : (mn ? 99 : ''), trainer: clean($('#pTrainer', sh).value), startDate: $('#pStart', sh).value, groups: groups.join('، '), status, schedule: clean($('#pSched', sh).value)});
       const btn = $('#pSave', sh); busy(btn, true);
       try { await mutate('saveProgram', {program: prog}); closeSheet(); toast(isNew ? 'أُنشئ البرنامج: ' + name : 'تم حفظ البرنامج'); if(isNew){ ui.progId = prog.id; ui.progGroup = '__all'; go('program'); } else render(true); }
       catch(err){ toast(err.message, 'err'); busy(btn, false); }
@@ -1152,15 +1203,18 @@ function renderProgram(v){
         ${p.startDate ? `<span class="tag num">يبدأ ${fmtDate(p.startDate)}</span>` : ''}
         <span class="tag amber num">${fmtNum(members.length)} طالب</span><span class="tag boy num">${fmtNum(boys)} ذكور</span><span class="tag girl num">${fmtNum(members.length - boys)} إناث</span>
       </div>
-      ${can(3) ? `<div class="grid grid-cols-2 gap-2"><button class="btn btn-ghost" id="editProg">تعديل البرنامج</button>${can(4) ? '<button class="btn btn-danger" id="delProg">حذف البرنامج</button>' : '<span></span>'}</div>` : ''}
+      ${p.schedule ? `<div class="flex items-center gap-2 text-sm"><span class="tag amber">🗓️ الموعد</span><span class="font-bold">${esc(p.schedule)}</span></div>` : ''}
+      ${has('programs') || has('programs_delete') ? `<div class="grid grid-cols-2 gap-2">${has('programs') ? '<button class="btn btn-ghost" id="editProg">تعديل البرنامج</button>' : '<span></span>'}${has('programs_delete') ? '<button class="btn btn-danger" id="delProg">حذف البرنامج</button>' : '<span></span>'}</div>` : ''}
     </section>
-    <div class="grid ${can(3) ? 'grid-cols-2' : 'grid-cols-1'} gap-2 mb-4">
-      ${can(2) ? '<button class="btn btn-amber" id="addMembers">+ إضافة طلاب</button>' : ''}
-      ${can(3) ? '<button class="btn btn-navy" id="autoGroup">تقسيم إلى مجموعات</button>' : ''}
-      ${can(2) && members.length ? `<button class="btn btn-ghost ${can(3) ? 'col-span-2' : ''}" id="takeAtt">✓ التحضير${pAtt.total ? ' · الالتزام ' + rateTxt(pAtt.rate) : ''}</button>` : ''}
+    <div class="grid grid-cols-2 gap-2 mb-4">
+      ${has('students_add') ? '<button class="btn btn-amber" id="addMembers">+ إضافة طلاب</button>' : ''}
+      ${has('students_edit') ? '<button class="btn btn-navy" id="autoGroup">تقسيم إلى مجموعات</button>' : ''}
+      ${canAttendProg(p) && members.length ? `<button class="btn btn-ghost" id="takeAtt">✓ التحضير${pAtt.total ? ' · ' + rateTxt(pAtt.rate) : ''}</button>` : ''}
+      ${has('messages') && members.length ? '<button class="btn" style="background:#16A34A;color:#fff" id="waProg">💬 تذكير الأهالي</button>' : ''}
+      ${has('print') && members.length ? '<button class="btn btn-ghost" id="certProg">🏅 الشهادات</button><button class="btn btn-ghost" id="cardProg">🪪 البطاقات</button>' : ''}
     </div>
     <div class="scroll-x flex gap-2 mb-3" id="gTabs">${tabs.map(([k,l,n]) => `<button class="chip" data-g="${esc(k)}" aria-pressed="${ui.progGroup === k}">${esc(l)}<span class="n">${fmtNum(n)}</span></button>`).join('')}</div>
-    <section class="card overflow-hidden">${listHtml || emptyState('لا يوجد طلاب في هذا البرنامج', can(2) ? 'اضغط «إضافة طلاب» لاختيارهم من السجل.' : '')}</section>`;
+    <section class="card overflow-hidden">${listHtml || emptyState('لا يوجد طلاب في هذا البرنامج', has('students_add') ? 'اضغط «إضافة طلاب» لاختيارهم من السجل.' : '')}</section>`;
   $$('#gTabs .chip', v).forEach(c => c.onclick = () => { ui.progGroup = c.dataset.g; render(true); });
   if($('#editProg', v)) $('#editProg', v).onclick = () => programForm(p);
   if($('#delProg', v)) $('#delProg', v).onclick = async () => {
@@ -1170,6 +1224,9 @@ function renderProgram(v){
   if($('#addMembers', v)) $('#addMembers', v).onclick = () => pickStudents(p);
   if($('#autoGroup', v)) $('#autoGroup', v).onclick = () => autoGroup(p);
   if($('#takeAtt', v)) $('#takeAtt', v).onclick = () => { ui.attGroup = ui.progGroup; ui.attDate = todayISO(); ui.attDraft = null; go('attend'); };
+  if($('#waProg', v)) $('#waProg', v).onclick = () => { ui.rmProg = p.id; ui.rmGroup = ui.progGroup; ui.rmTpl = 'session'; ui.rmSent = null; go('remind'); };
+  if($('#certProg', v)) $('#certProg', v).onclick = () => { ui.prKind = 'cert'; ui.prProg = p.id; ui.prGroup = ui.progGroup; go('print'); };
+  if($('#cardProg', v)) $('#cardProg', v).onclick = () => { ui.prKind = 'card'; ui.prProg = p.id; ui.prGroup = ui.progGroup; go('print'); };
   $$('[data-mid]', v).forEach(b => b.onclick = () => memberSheet(p, b.dataset.mid));
 }
 function memberRow(x){
@@ -1183,8 +1240,8 @@ function memberSheet(p, sid){
   const s = studentById(sid), e = state.enrollments.find(x => x.programId === p.id && x.studentId === sid); if(!s || !e) return;
   const groups = splitGroups(p.groups);
   openSheet(`<div class="flex items-center gap-3 mb-4"><span class="avatar ${genderCls(s.gender)}">${esc(clean(s.name).charAt(0))}</span><div><div class="font-extrabold">${esc(s.name)}</div><div class="muted text-sm">${esc(p.name)} · ${esc(e.group || NOGROUP)}</div></div></div>
-    ${can(3) ? `<div class="field mb-4"><label for="mvG">نقل إلى مجموعة</label><div class="flex gap-2"><select id="mvG" class="inp flex-1"><option value="">${NOGROUP}</option>${groups.map(g => `<option ${g === e.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select><button class="btn btn-navy shrink-0" id="mvBtn">نقل</button></div></div>` : ''}
-    <div class="grid ${can(3) ? 'grid-cols-2' : 'grid-cols-1'} gap-2 pb-2"><button class="btn btn-ghost" id="viewS">ملف الطالب</button>${can(3) ? '<button class="btn btn-danger" id="rmS">إزالة من البرنامج</button>' : ''}</div>`, sh => {
+    ${has('students_edit') ? `<div class="field mb-4"><label for="mvG">نقل إلى مجموعة</label><div class="flex gap-2"><select id="mvG" class="inp flex-1"><option value="">${NOGROUP}</option>${groups.map(g => `<option ${g === e.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select><button class="btn btn-navy shrink-0" id="mvBtn">نقل</button></div></div>` : ''}
+    <div class="grid ${has('students_edit') ? 'grid-cols-2' : 'grid-cols-1'} gap-2 pb-2"><button class="btn btn-ghost" id="viewS">ملف الطالب</button>${has('students_edit') ? '<button class="btn btn-danger" id="rmS">إزالة من البرنامج</button>' : ''}</div>`, sh => {
     $('#viewS', sh).onclick = () => openStudent(sid);
     if($('#mvBtn', sh)) $('#mvBtn', sh).onclick = async () => { try { await mutate('setGroups', {programId: p.id, assignments: [{studentId: sid, group: $('#mvG', sh).value}]}); closeSheet(); toast('تم النقل'); render(true); } catch(err){ toast(err.message, 'err'); } };
     if($('#rmS', sh)) $('#rmS', sh).onclick = async () => { try { await mutate('unenroll', {programId: p.id, studentIds: [sid]}); closeSheet(); toast('أُزيل من البرنامج', 'warn'); render(true); } catch(err){ toast(err.message, 'err'); } };
@@ -1285,19 +1342,25 @@ function renderMore(v){
       <div class="flex-1 min-w-0"><div class="font-extrabold truncate">${esc(state.me ? state.me.name || state.me.username : '')}</div><div class="muted text-sm">${state.mode === 'local' ? 'الوضع المحلي (بدون خادم)' : esc(jobTitle(state.me))}</div></div>
     </section>
     ${state.sheetUrl && state.mode === 'server' ? `<button id="openSheet" class="card menu-item mb-4"><span class="ic" style="background:var(--ok-bg);color:var(--ok)">${I('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/>')}</span><span class="flex-1"><span class="font-bold block">فتح ملف Google Sheet</span><span class="muted text-sm">الكشوفات المنسقة لكل فئة وبرنامج</span></span></button>` : ''}
+    ${state.mode === 'server' ? `<section class="card overflow-hidden mb-4">${item('daily', 'التقارير اليومية', has('daily_review') ? 'تقارير الموظفين اليومية ومراجعتها، وتقريري' : 'اكتب تقرير يومك وأرسله للإدارة', I('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'))}</section>` : ''}
     <section class="card overflow-hidden mb-4">
-      ${item('staff', 'دوام الموظفين', can(4) ? 'الحضور والانصراف والتقرير الشهري' : 'تسجيل حضوري وانصرافي', I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), state.mode === 'server')}
-      ${item('reports', 'تقارير الحضور الأسبوعية والشهرية', can(4) && state.mode === 'server' ? 'الطلاب حسب البرنامج والمجموعة، ودوام الموظفين' : 'حضور الطلاب حسب البرنامج والمجموعة', I('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M7 17h3M14 13h3"/>'))}
-      ${item('absence', 'تقرير الحضور والغياب', 'الطلاب كثيرو الغياب ومراسلة أولياء الأمور', I('<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>'))}
-      ${item('quality', 'مركز الجودة والإخوة', 'نواقص البيانات والمعالجة الفورية', I('<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>'))}
+      ${item('staff', 'دوام الموظفين', has('admin') ? 'الحضور والانصراف والتقرير الشهري' : 'تسجيل حضوري وانصرافي', I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), state.mode === 'server')}
+      ${item('reports', 'تقارير الحضور الشهرية والأسبوعية', 'حسب البرنامج والمجموعة والفئة العمرية' + (has('admin') && state.mode === 'server' ? '، ودوام الموظفين' : ''), I('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M7 17h3M14 13h3"/>'), has('reports'))}
+      ${item('absence', 'تقرير الحضور والغياب', 'الطلاب كثيرو الغياب ومراسلة أولياء الأمور', I('<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>'), has('reports'))}
+      ${item('quality', 'مركز الجودة والإخوة', 'نواقص البيانات والمعالجة الفورية', I('<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>'), has('students_edit') || has('students_add'))}
+      ${item('prospects', 'طلاب محتملون', 'المهتمون بالتسجيل من مساعد الاتصال — تسجيلهم بضغطة', I('<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20a6.5 6.5 0 0 1 11-4.7M18 14v6M15 17h6"/>'), state.mode === 'server' && (has('students_add') || has('students_edit')))}
     </section>
     <section class="card overflow-hidden mb-4">
-      ${item('sms', 'رسائل SMS لأولياء الأمور', 'إرسال جماعي لمجموعة أو برنامج عبر شريحة الهاتف', I('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/>'), can(3))}
-      ${item('import', 'استيراد ملف Excel', 'تفريغ ذكي وفرز حسب الفئة العمرية', I('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3"/>'), can(3))}
-      ${item('export', 'التصدير والنسخ الاحتياطي', 'كشف Excel منسّق لكل فئة وبرنامج', I('<path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/>'))}
-      ${item('users', 'الموظفون والصلاحيات', 'إضافة موظفين وتحديد صلاحية كل واحد', I('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M17 11l2 2 4-4"/>'), can(4) && state.mode === 'server')}
-      ${item('categories', 'الفئات العمرية', 'أسماء الفئات وحدود الأعمار', I('<path d="M4 6h16M4 12h10M4 18h6"/>'), can(4))}
-      ${item('account', 'حسابي والإعدادات', 'رمز الدخول، المظهر، تسجيل الخروج', I('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'))}
+      ${item('remind', 'تذكيرات واتساب لأولياء الأمور', 'موعد الجلسة، غياب اليوم، متابعة الغياب — بضغطة واحدة', I('<path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-1 .8a4 4 0 0 1-2.1-2.1l.8-1-1-2z"/>'), has('messages'))}
+      ${item('sms', 'رسائل SMS لأولياء الأمور', 'إرسال جماعي لمجموعة أو برنامج عبر شريحة الهاتف', I('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/>'), has('messages'))}
+      ${item('print', 'الشهادات وبطاقات الطلاب', 'شهادات مشاركة وتفوق وبطاقات تعريف بشعار سبارك — PDF', I('<circle cx="12" cy="9" r="5"/><path d="m8.5 13-1.5 8 5-3 5 3-1.5-8"/>'), has('print'))}
+    </section>
+    <section class="card overflow-hidden mb-4">
+      ${item('import', 'استيراد ملف Excel', 'تفريغ ذكي وفرز حسب الفئة العمرية', I('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3"/>'), has('import'))}
+      ${item('export', 'التصدير والنسخ الاحتياطي', has('admin') && state.mode === 'server' ? 'كشوفات Excel + نسخة أسبوعية تلقائية على Google Drive' : 'كشف Excel منسّق لكل فئة وبرنامج', I('<path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/>'), has('export') || has('admin'))}
+      ${item('users', 'المستخدمون والصلاحيات', 'إضافة الموظفين بأسمائهم وتوزيع صلاحيات كل واحد', I('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M17 11l2 2 4-4"/>'), has('admin') && state.mode === 'server')}
+      ${item('categories', 'الفئات العمرية', 'أسماء الفئات وحدود الأعمار', I('<path d="M4 6h16M4 12h10M4 18h6"/>'), has('admin'))}
+      ${item('account', 'حسابي والإعدادات', 'رمز الدخول، المظهر، تسجيل الخروج', I('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'))}
     </section>
     <p class="text-center muted text-xs pb-2">${ORG} · الإصدار ${APP_VERSION}</p>`;
   if($('#openSheet', v)) $('#openSheet', v).onclick = () => openExternal(state.sheetUrl);
@@ -1447,6 +1510,9 @@ function renderAttend(v){
       persist(); const abs = records.filter(r => r.status === 'غائب').length;
       toast(r && r.queued ? 'حُفظ التحضير على الجهاز وسيُرسل عند الاتصال' : 'تم حفظ التحضير' + (abs ? ' · ' + abs + ' غياب' : ''));
       ui.attDraft = null; render(true);
+      if(abs && has('messages')) openSheet(`<h3 class="text-lg font-extrabold mb-1">تم حفظ التحضير ✓</h3><p class="muted mb-4 leading-7">${abs} ${abs === 1 ? 'طالب غائب' : 'طلاب غائبون'} اليوم في «${esc(p.name)}». هل تريد إبلاغ أولياء أمورهم عبر واتساب؟</p><div class="grid grid-cols-2 gap-2 pb-2"><button class="btn btn-ghost" id="absLater">لاحقاً</button><button class="btn" style="background:#16A34A;color:#fff" id="absWa">💬 مراسلة الأهالي</button></div>`, sh => {
+        $('#absLater', sh).onclick = closeSheet;
+        $('#absWa', sh).onclick = () => { ui.rmTpl = 'absent'; ui.rmProg = p.id; ui.rmGroup = '__all'; ui.rmDate = ui.attDate; ui.rmText = null; closeSheet(); go('remind'); }; });
     } catch(e){ toast(e.message, 'err'); busy(btn, false); }
   };
 }
@@ -1751,6 +1817,8 @@ function renderReports(v){
         <div><div class="text-2xl font-extrabold num">${fmtNum(d.rows.length)}</div><div class="text-xs" style="color:#CBD5E1">طالب</div></div>
         <div><div class="text-2xl font-extrabold num" style="color:#FCA5A5">${fmtNum(d.overall.absent)}</div><div class="text-xs" style="color:#CBD5E1">غياب</div></div></div></section>
       ${d.groups.length ? `<section class="card p-4 mb-4"><div class="font-extrabold mb-1">حسب البرنامج والمجموعة</div>${d.groups.map(g => meter(g.p.name + (g.group ? ' · ' + g.group : ''), g.st, g.sessions.size + ' جلسة · ' + g.students.size + ' طالب')).join('')}</section>` : ''}
+      ${(() => { const cs = catAttendance(d.recs); return cs.length ? `<section class="card p-4 mb-4"><div class="font-extrabold mb-1">حسب الفئة العمرية</div>${cs.map(c => meter(c.k, c.st, c.students + ' طالب · غياب ' + c.st.absent)).join('')}</section>` : ''; })()}
+      ${ui.repKind === 'month' ? trendHtml(monthTrend(per.from, ui.repProg, ui.repGroup, 6)) : ''}
       <button class="btn btn-amber w-full mb-4" id="repX" ${d.recs.length ? '' : 'disabled'}>تصدير التقرير Excel منسّق</button>
       <section class="card overflow-hidden mb-6">${d.rows.length ? d.rows.map(x => `<div class="row-item" style="align-items:flex-start"><button class="flex-1 min-w-0 text-right flex flex-col gap-1" data-sid="${esc(x.s.id)}"><span class="font-bold truncate">${esc(x.s.name)}</span>
         <span class="flex flex-wrap gap-1.5 text-sm"><span class="tag ${flagCls(x.flag)}">${x.flag}</span><span class="tag">${esc(x.p.name)}${x.group ? ' · ' + esc(x.group) : ''}</span><span class="tag num">حضر ${x.st.present + x.st.late}/${x.st.total}</span>${x.st.absent ? `<span class="tag bad num">غياب ${x.st.absent}</span>` : ''}${x.st.late ? `<span class="tag warn num">تأخر ${x.st.late}</span>` : ''}${x.st.excused ? `<span class="tag num">بعذر ${x.st.excused}</span>` : ''}<span class="tag num">${rateTxt(x.st.rate)}</span></span></button></div>`).join('') : emptyState('لا يوجد تحضير في هذه الفترة', 'غيّر الفترة أو سجّل التحضير من صفحة البرنامج.')}</section>`;
@@ -1789,6 +1857,11 @@ function exportStudentPeriod(kind, per, pid, grp){
     d.rows.map((x, i) => [i + 1, x.s.name, x.p.name, x.group || '—', x.st.total, x.st.present, x.st.late, x.st.absent, x.st.excused, rateTxt(x.st.rate), x.flag, x.s.phone]), [1, 2]), safeSheetName('الملخص', used));
   XLSX.utils.book_append_sheet(wb, styledSheet('الالتزام حسب البرنامج والمجموعة — ' + label, ['م', 'البرنامج', 'المجموعة', 'عدد الجلسات', 'عدد الطلاب', 'حاضر', 'متأخر', 'غائب', 'بعذر', 'نسبة الالتزام'], [6, 26, 16, 12, 12, 9, 9, 9, 9, 13],
     d.groups.map((g, i) => [i + 1, g.p.name, g.group || '—', g.sessions.size, g.students.size, g.st.present, g.st.late, g.st.absent, g.st.excused, rateTxt(g.st.rate)]), [1]), safeSheetName('حسب البرنامج', used));
+  XLSX.utils.book_append_sheet(wb, styledSheet('الالتزام حسب الفئة العمرية — ' + label, ['م', 'الفئة العمرية', 'عدد الطلاب', 'تسجيلات الحضور', 'حاضر', 'متأخر', 'غائب', 'بعذر', 'نسبة الالتزام'], [6, 22, 12, 14, 9, 9, 9, 9, 13],
+    catAttendance(d.recs).map((c, i) => [i + 1, c.k, c.students, c.st.total, c.st.present, c.st.late, c.st.absent, c.st.excused, rateTxt(c.st.rate)]), [1]), safeSheetName('حسب الفئة', used));
+  if(kind === 'month'){ const tr = monthTrend(per.from, pid, grp, 6);
+    XLSX.utils.book_append_sheet(wb, styledSheet('الاتجاه الشهري (آخر 6 أشهر)' + (pid !== '__all' ? ' — ' + programById(pid).name : ''), ['م', 'الشهر', 'عدد الجلسات', 'تسجيلات الحضور', 'حاضر', 'متأخر', 'غائب', 'بعذر', 'نسبة الالتزام'], [6, 14, 12, 14, 9, 9, 9, 9, 13],
+      tr.map((t, i) => [i + 1, t.label, t.sessions, t.st.total, t.st.present, t.st.late, t.st.absent, t.st.excused, rateTxt(t.st.rate)]), [1]), safeSheetName('الاتجاه الشهري', used)); }
   // Attendance grid per program: students × session dates
   const progs = [...new Set(d.rows.map(x => x.p.id))];
   progs.forEach(id => {
@@ -1844,7 +1917,7 @@ function renderQuality(v){
   $$('[data-fix]', v).forEach(b => b.onclick = () => quickFix(shown[Number(b.dataset.fix)]));
   bindRows(v);
 }
-function canFix(i){ return i.k === 'noprog' ? can(2) && state.programs.length : i.k === 'dup' ? false : can(3); }
+function canFix(i){ return i.k === 'noprog' ? has('students_add') && state.programs.length : i.k === 'dup' ? false : has('students_edit'); }
 function quickFix(i){
   const s = i.s; const save = async (patch, msg) => { try { await mutate('updateStudent', {student: Object.assign({}, s, patch)}); closeSheet(); toast(msg || 'تم التصحيح'); render(true); } catch(e){ toast(e.message, 'err'); } };
   const head = `<div class="font-extrabold mb-1">${esc(s.name)}</div><div class="muted text-sm mb-4">${esc(QTYPES.find(t => t.k === i.k).l)}</div>`;
@@ -2002,7 +2075,7 @@ function renderAccount(v){
       ${hasOTA() ? '<button class="btn btn-amber" id="updBtn">فحص وتحديث التطبيق</button>' : ''}
     </section>
     ${lastErr ? `<section class="card p-4 mb-4 flex flex-col gap-2" id="errCard" style="border-color:var(--bad)"><h3 class="font-extrabold">آخر خطأ في التطبيق</h3><pre class="text-xs leading-5" style="white-space:pre-wrap;direction:ltr;text-align:left;max-height:180px;overflow:auto;user-select:all">${esc(lastErr)}</pre><div class="grid grid-cols-2 gap-2"><button class="btn btn-ghost" id="errCopy">نسخ</button><button class="btn btn-ghost" id="errClr">مسح</button></div><p class="muted text-xs">أرسل هذا النص للمطوّر ليحدد سبب الإغلاق.</p></section>` : ''}
-    ${can(2) ? aiSettingsCard() : ''}
+    ${has('notes') ? aiSettingsCard() : ''}
     <section class="card p-4 mb-4 flex flex-col gap-3">
       <div class="field"><label>المظهر</label><div class="seg" id="thSeg">${[['auto','حسب الجهاز'],['light','فاتح'],['dark','داكن']].map(([k,l]) => `<button type="button" data-v="${k}" aria-pressed="${state.settings.theme === k}">${l}</button>`).join('')}</div></div>
     </section>
@@ -2046,51 +2119,646 @@ function renderAccount(v){
 
 /* ============ Screen: Users (admin) ============ */
 function renderUsers(v){
-  const list = [...state.users].sort((a,b) => (ROLE_LV[b.role]||0) - (ROLE_LV[a.role]||0) || collator.compare(a.name, b.name));
+  ui.uFilter = ui.uFilter || '__all';
+  const all = [...state.users].sort((a,b) => (ROLE_LV[b.role]||0) - (ROLE_LV[a.role]||0) || collator.compare(a.name || '', b.name || ''));
+  const cnt = {}; all.forEach(u => cnt[u.role] = (cnt[u.role] || 0) + 1);
+  const list = all.filter(u => ui.uFilter === '__all' || u.role === ui.uFilter);
+  const oldServer = state.mode === 'server' && state.me && !Array.isArray(state.me.perms);
+  const progName = id => { const p = programById(id); return p ? p.name : ''; };
   v.innerHTML = `
-    <button id="newUser" class="btn btn-amber w-full mb-4" style="min-height:54px">+ إضافة موظف</button>
-    <section class="card p-4 mb-4"><h3 class="font-extrabold mb-2">الصلاحيات</h3><div class="flex flex-col gap-2 text-sm">${ROLES.map(r => `<div><b>${r.k}:</b> <span class="muted">${r.d}</span></div>`).join('')}</div></section>
-    <section class="card overflow-hidden">${list.map(u => `<button class="row-item w-full text-right" data-u="${esc(u.username)}">
+    ${oldServer ? `<div class="card p-3 mb-4 text-sm leading-6" style="background:var(--warn-bg);color:var(--warn)">لتفعيل الأدوار الجديدة (استقبال، مدرب) والصلاحيات التفصيلية: حدّث كود Code.gs في Google Sheet وانشر «نسخة جديدة». حتى ذلك الحين تعمل الأدوار القديمة فقط.</div>` : ''}
+    <section class="hero p-5 mb-4"><div class="relative z-10 grid grid-cols-4 gap-2 text-center">
+      ${[['مدير', '👑'], ['استقبال', '🗂️'], ['مدرب', '🎓'], ['مشاهد', '👁️']].map(([r, ic]) => `<div><div class="text-2xl font-extrabold num">${fmtNum(cnt[r] || 0)}</div><div class="text-xs" style="color:#CBD5E1">${ic} ${r}</div></div>`).join('')}
+    </div></section>
+    <button id="newUser" class="btn btn-amber w-full mb-4" style="min-height:54px">+ إضافة مستخدم جديد</button>
+    <div class="scroll-x flex gap-2 mb-3" id="uTabs">${[['__all', 'الكل', all.length], ...Object.keys(cnt).map(r => [r, r, cnt[r]])].map(([k, l, n]) => `<button class="chip" data-f="${esc(k)}" aria-pressed="${ui.uFilter === k}">${esc(l)}<span class="n">${fmtNum(n)}</span></button>`).join('')}</div>
+    <section class="card overflow-hidden mb-4">${list.map(u => { const pm = permsOfUser(u); const own = String(u.programs || '').split(/[,،\s]+/).filter(Boolean).map(progName).filter(Boolean);
+      return `<button class="row-item w-full text-right" data-u="${esc(u.username)}">
       <span class="avatar" style="${u.active === 'لا' ? 'opacity:.4' : ''}">${esc(clean(u.name || u.username).charAt(0))}</span>
-      <span class="flex-1 min-w-0"><span class="font-bold block truncate">${esc(u.name || u.username)}</span><span class="flex flex-wrap gap-1.5 text-sm">${u.title ? `<span class="tag amber">${esc(u.title)}</span>` : ''}<span class="tag ltr">${esc(u.username)}</span><span class="tag">صلاحية: ${esc(u.role)}</span>${u.active === 'لا' ? '<span class="tag bad">موقوف</span>' : ''}${u.lastLogin ? `<span class="muted text-xs">آخر دخول ${fmtDate(u.lastLogin)}</span>` : '<span class="muted text-xs">لم يدخل بعد</span>'}</span></span>
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--muted)" stroke-width="2"><path d="m15 6-6 6 6 6"/></svg></button>`).join('') || emptyState('لا يوجد موظفون', '')}</section>`;
+      <span class="flex-1 min-w-0"><span class="font-bold block truncate">${esc(u.name || u.username)}</span><span class="flex flex-wrap gap-1.5 text-sm"><span class="tag amber">${esc((ROLES.find(r => r.k === u.role) || {}).ic || '⚙️')} ${esc(u.role)}</span>${u.title ? `<span class="tag">${esc(u.title)}</span>` : ''}<span class="tag ltr">${esc(u.username)}</span><span class="tag num">${pm.includes('admin') ? 'كل الصلاحيات' : pm.length + ' صلاحية'}</span>${own.length ? `<span class="tag ok">${esc(own.slice(0, 2).join('، '))}${own.length > 2 ? ' +' + (own.length - 2) : ''}</span>` : ''}${u.active === 'لا' ? '<span class="tag bad">موقوف</span>' : ''}${u.lastLogin ? `<span class="muted text-xs">آخر دخول ${fmtDate(u.lastLogin)}</span>` : '<span class="muted text-xs">لم يدخل بعد</span>'}</span></span>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--muted)" stroke-width="2"><path d="m15 6-6 6 6 6"/></svg></button>`; }).join('') || emptyState('لا يوجد مستخدمون', '')}</section>
+    <section class="card p-4 mb-6"><h3 class="font-extrabold mb-2">الأدوار الجاهزة</h3><div class="flex flex-col gap-2 text-sm">${ROLES.map(r => `<div><b>${r.ic} ${r.k}:</b> <span class="muted">${r.d}</span></div>`).join('')}<div class="muted">يمكنك بعد اختيار الدور تشغيل أو إيقاف أي صلاحية لكل مستخدم على حدة.</div></div></section>`;
   $('#newUser', v).onclick = () => userForm(null);
+  $$('#uTabs .chip', v).forEach(c => c.onclick = () => { ui.uFilter = c.dataset.f; render(true); });
   $$('[data-u]', v).forEach(b => b.onclick = () => userForm(state.users.find(u => u.username === b.dataset.u)));
 }
 function userForm(u){
-  const isNew = !u; u = u || {username:'', name:'', role:'إضافة', active:'نعم'};
+  const isNew = !u; u = u || {username:'', name:'', role:'استقبال', active:'نعم'};
   const self = state.me && u.username === state.me.username;
-  let role = u.role, active = u.active !== 'لا';
-  openSheet(`<h3 class="text-lg font-extrabold mb-3">${isNew ? 'موظف جديد' : 'تعديل ' + esc(u.name || u.username)}</h3>
+  let role = ROLES.some(r => r.k === u.role) ? u.role : (u.role || 'استقبال'), active = u.active !== 'لا';
+  const perms = new Set(permsOfUser(u));
+  const progs = new Set(String(u.programs || '').split(/[,،\s]+/).filter(Boolean));
+  const groups = [...new Set(PERMS.map(p => p.g))];
+  const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+  openSheet(`<h3 class="text-lg font-extrabold mb-3">${isNew ? 'مستخدم جديد' : 'تعديل ' + esc(u.name || u.username)}</h3>
     <form id="uf" class="flex flex-col gap-4 pb-2" novalidate>
-      <div class="field"><label for="uName">اسم الموظف</label><input id="uName" class="inp" value="${esc(u.name)}" placeholder="مثال: أ. سارة"></div>
-      <div class="field"><label for="uTitle">المسمى الوظيفي</label><input id="uTitle" class="inp" list="titleList" maxlength="60" value="${esc(u.title || '')}" placeholder="مثال: منسقة برامج، مدرب روبوتيكس"><datalist id="titleList">${['المدير التنفيذي', 'مدير المؤسسة', 'منسق برامج', 'مشرف تعليمي', 'مدرب', 'مدرب روبوتيكس', 'سكرتير', 'محاسب', 'مسؤول تسجيل', 'متطوع'].map(t => `<option value="${t}">`).join('')}</datalist><div class="hint">يظهر بجانب اسم الموظف بدل نوع الصلاحية.</div></div>
-      <div class="field"><label for="uUser">اسم المستخدم (بالإنجليزية)</label><input id="uUser" class="inp ltr" style="text-align:right" autocapitalize="none" value="${esc(u.username)}" ${isNew ? '' : 'readonly'} placeholder="sara"></div>
-      <div class="field"><label for="uPin">${isNew ? 'رمز الدخول (4 أرقام أو أكثر)' : 'رمز دخول جديد (اتركه فارغاً للإبقاء)'}</label><input id="uPin" class="inp num ltr" style="text-align:right" inputmode="numeric" placeholder="••••"></div>
-      <div class="field"><label>الصلاحية</label><div class="flex flex-col gap-2" id="uRoles">${ROLES.map(r => `<button type="button" class="role-opt" data-r="${r.k}" aria-pressed="${role === r.k}" ${self && r.lv < 4 ? 'disabled style="opacity:.5"' : ''}><span class="check ${role === r.k ? 'on' : ''}" style="border-radius:999px"></span><span><b class="block">${r.k}</b><span class="muted text-sm">${r.d}</span></span></button>`).join('')}</div></div>
+      <div class="field"><label for="uName">الاسم الكامل <span class="req">*</span></label><input id="uName" class="inp" value="${esc(u.name)}" placeholder="مثال: أ. سارة أحمد"></div>
+      <div class="field"><label for="uTitle">المسمى الوظيفي</label><input id="uTitle" class="inp" list="titleList" maxlength="60" value="${esc(u.title || '')}" placeholder="مثال: موظفة استقبال، مدرب روبوتيكس"><datalist id="titleList">${['المدير التنفيذي', 'مدير المؤسسة', 'موظف استقبال', 'منسق برامج', 'مشرف تعليمي', 'مدرب', 'مدرب روبوتيكس', 'مدرب برمجة', 'سكرتير', 'مسؤول تسجيل', 'متطوع'].map(t => `<option value="${esc(t)}">`).join('')}</datalist></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="field"><label for="uUser">اسم الدخول (إنجليزي)</label><input id="uUser" class="inp ltr" style="text-align:right" autocapitalize="none" value="${esc(u.username)}" ${isNew ? '' : 'readonly'} placeholder="sara"></div>
+        <div class="field"><label for="uPin">${isNew ? 'رمز الدخول' : 'رمز جديد (اختياري)'}</label><input id="uPin" class="inp num ltr" style="text-align:right" inputmode="numeric" placeholder="4 أرقام+"></div>
+      </div>
+      <div class="field"><label>الدور</label><div class="grid grid-cols-2 gap-2" id="uRoles">${ROLES.map(r => `<button type="button" class="role-opt" style="flex-direction:column;gap:.25rem" data-r="${r.k}" aria-pressed="${role === r.k}" ${self && r.lv < 4 ? 'disabled style="opacity:.5"' : ''}><b>${r.ic} ${r.k}</b><span class="muted text-xs leading-5">${r.d}</span></button>`).join('')}</div>
+        <div class="hint" id="uRoleHint"></div></div>
+      <div class="field"><label>الصلاحيات التفصيلية</label><div class="card overflow-hidden" id="uPerms">${groups.map(g => `<div class="group-head"><span>${esc(g)}</span></div>` + PERMS.filter(p => p.g === g).map(p => `<button type="button" class="row-item w-full text-right" data-p="${p.k}" ${self && p.k === 'admin' ? 'disabled' : ''}><span class="check"></span><span class="flex-1 text-[.95rem]">${esc(p.l)}</span></button>`).join('')).join('')}</div></div>
+      <div class="field" id="uProgBox"><label>البرامج المسندة إليه</label><div class="hint mb-1">المدرب يرى ويحضّر هذه البرامج فقط.</div>
+        <div class="card overflow-hidden">${state.programs.length ? state.programs.map(p => `<button type="button" class="row-item w-full text-right" data-pg="${esc(p.id)}"><span class="check ${progs.has(p.id) ? 'on' : ''}"></span><span class="flex-1">${esc(p.name)}</span><span class="tag num">${fmtNum(enrolledIn(p.id).length)}</span></button>`).join('') : '<div class="p-3 muted text-sm">لا توجد برامج بعد.</div>'}</div></div>
       ${isNew || self ? '' : `<label class="flex items-center gap-3 min-h-[44px]"><input type="checkbox" id="uAct" class="w-5 h-5" ${active ? 'checked' : ''}><span class="font-bold">الحساب فعّال</span></label>`}
       <div class="hint" id="uHint"></div>
-      <div class="grid ${isNew || self ? 'grid-cols-1' : 'grid-cols-2'} gap-3"><button class="btn btn-amber" id="uSave">${isNew ? 'إضافة الموظف' : 'حفظ'}</button>${isNew || self ? '' : '<button type="button" class="btn btn-danger" id="uDel">حذف الموظف</button>'}</div>
+      <div class="grid ${isNew || self ? 'grid-cols-1' : 'grid-cols-2'} gap-3"><button class="btn btn-amber" id="uSave">${isNew ? 'إضافة المستخدم' : 'حفظ'}</button>${isNew || self ? '' : '<button type="button" class="btn btn-danger" id="uDel">حذف المستخدم</button>'}</div>
     </form>`, sh => {
-    $$('[data-r]', sh).forEach(b => b.onclick = () => { role = b.dataset.r; $$('[data-r]', sh).forEach(x => { x.setAttribute('aria-pressed', x === b); x.querySelector('.check').classList.toggle('on', x === b); }); });
+    const draw = () => {
+      $$('[data-r]', sh).forEach(x => x.setAttribute('aria-pressed', x.dataset.r === role));
+      $$('[data-p]', sh).forEach(x => x.querySelector('.check').classList.toggle('on', perms.has(x.dataset.p)));
+      const preset = ROLE_PERMS[role];
+      $('#uRoleHint', sh).textContent = preset && sameSet([...perms], preset) ? '' : 'صلاحيات مخصصة (معدّلة عن الدور «' + role + '»)';
+      $('#uProgBox', sh).hidden = !(perms.has('attendance_own') || perms.has('view_own'));
+    };
+    draw();
+    $$('[data-r]', sh).forEach(b => b.onclick = () => { role = b.dataset.r; perms.clear(); ROLE_PERMS[role].forEach(k => perms.add(k)); draw(); });
+    $$('[data-p]', sh).forEach(b => b.onclick = () => { const k = b.dataset.p; perms.has(k) ? perms.delete(k) : perms.add(k);
+      if(k === 'attendance' && perms.has(k)) perms.delete('attendance_own'); if(k === 'attendance_own' && perms.has(k)) perms.delete('attendance');
+      if(k === 'admin' && perms.has(k)) perms.delete('view_own'); if(k === 'view_own' && perms.has(k)) perms.delete('admin'); draw(); });
+    $$('[data-pg]', sh).forEach(b => b.onclick = () => { const id = b.dataset.pg; progs.has(id) ? progs.delete(id) : progs.add(id); b.querySelector('.check').classList.toggle('on', progs.has(id)); });
     $('#uf', sh).addEventListener('submit', async e => {
       e.preventDefault();
-      const payload = {username: clean($('#uUser', sh).value).toLowerCase(), name: clean($('#uName', sh).value), title: clean($('#uTitle', sh).value), pin: digits($('#uPin', sh).value), role, active: $('#uAct', sh) ? ($('#uAct', sh).checked ? 'نعم' : 'لا') : 'نعم'};
+      const payload = {username: clean($('#uUser', sh).value).toLowerCase(), name: clean($('#uName', sh).value), title: clean($('#uTitle', sh).value), pin: digits($('#uPin', sh).value), role, active: $('#uAct', sh) ? ($('#uAct', sh).checked ? 'نعم' : 'لا') : 'نعم',
+        perms: PERM_KEYS.filter(k => perms.has(k)), programs: (perms.has('attendance_own') || perms.has('view_own')) ? [...progs].filter(id => programById(id)) : []};
+      const hint = m => { $('#uHint', sh).textContent = m; $('#uHint', sh).className = 'hint err'; };
+      if(payload.name.length < 2) return hint('اكتب اسم المستخدم الكامل');
+      if(!/^[a-z0-9._-]{3,30}$/.test(payload.username)) return hint('اسم الدخول بالأحرف الإنجليزية أو الأرقام (3 أحرف على الأقل)');
+      if(isNew && payload.pin.length < 4) return hint('حدد رمز دخول من 4 أرقام على الأقل');
+      if(!payload.perms.length) return hint('اختر صلاحية واحدة على الأقل');
+      if(ROLE_PERMS[role] && !sameSet(payload.perms, ROLE_PERMS[role]) && !self) payload.role = ROLES.some(r => r.k === role) ? role : 'مخصص';
+      if(payload.perms.includes('attendance_own') && !payload.programs.length && !(await confirmBox({title:'لم تُسند برامج', text:'لن يتمكن ' + payload.name + ' من تحضير أي برنامج حتى تسند له برنامجاً. هل تحفظ الآن؟', okText:'حفظ'}))) return;
       const btn = $('#uSave', sh); busy(btn, true);
       try {
         const r = await mutate('saveUser', {user: payload}, {online:true});
         const i = state.users.findIndex(x => x.username === r.user.username); if(i >= 0) state.users[i] = r.user; else state.users.push(r.user);
         if(state.me && r.user.username === state.me.username) state.me.title = r.user.title || '';
-        persist(); closeSheet(); toast(isNew ? 'أضيف الموظف: ' + payload.username : 'تم حفظ الموظف'); render(true);
-        if(isNew) openSheet(`<h3 class="text-lg font-extrabold mb-2">بيانات دخول الموظف</h3><p class="muted mb-3">أرسلها للموظف ليدخل من التطبيق:</p><div class="note-block ltr" style="text-align:left">اسم المستخدم: ${esc(payload.username)}\nرمز الدخول: ${esc(payload.pin)}${state.server && !EMBEDDED_SERVER ? '\nرابط الخادم: ' + esc(state.server) : ''}</div><button class="btn btn-amber w-full mt-4 mb-2" id="cpU">نسخ البيانات</button>`, s2 => { $('#cpU', s2).onclick = () => { try { navigator.clipboard.writeText('اسم المستخدم: ' + payload.username + '\nرمز الدخول: ' + payload.pin + (state.server && !EMBEDDED_SERVER ? '\nرابط الخادم: ' + state.server : '')).then(() => toast('نُسخت البيانات')); } catch(e){} }; });
-      } catch(err){ $('#uHint', sh).textContent = err.message; $('#uHint', sh).className = 'hint err'; busy(btn, false); }
+        persist(); closeSheet(); toast(isNew ? 'أضيف المستخدم: ' + payload.name : 'تم حفظ المستخدم'); render(true);
+        if(isNew){ const txt = 'مرحباً ' + payload.name + '،\nبيانات دخولك لتطبيق ' + ORG + ':\nاسم الدخول: ' + payload.username + '\nرمز الدخول: ' + payload.pin + '\nالدور: ' + payload.role + (state.server && !EMBEDDED_SERVER ? '\nرابط الخادم: ' + state.server : '');
+          openSheet(`<h3 class="text-lg font-extrabold mb-2">بيانات دخول المستخدم</h3><p class="muted mb-3">أرسلها له ليدخل من التطبيق:</p><div class="note-block">${esc(txt)}</div><div class="grid grid-cols-2 gap-2 mt-4 mb-2"><button class="btn btn-ghost" id="cpU">نسخ</button><button class="btn" style="background:#16A34A;color:#fff" id="waU">واتساب</button></div>`, s2 => {
+            $('#cpU', s2).onclick = () => { try { navigator.clipboard.writeText(txt).then(() => toast('نُسخت البيانات')); } catch(e){} };
+            $('#waU', s2).onclick = () => openExternal('https://wa.me/?text=' + encodeURIComponent(txt)); }); }
+      } catch(err){ hint(err.message); busy(btn, false); }
     });
     if($('#uDel', sh)) $('#uDel', sh).onclick = async () => {
-      const ok = await confirmBox({title:'حذف الموظف؟', text:'لن يتمكن ' + (u.name || u.username) + ' من الدخول بعد الآن. الطلاب الذين سجّلهم يبقون.', okText:'حذف', danger:true});
+      const ok = await confirmBox({title:'حذف المستخدم؟', text:'لن يتمكن ' + (u.name || u.username) + ' من الدخول بعد الآن. الطلاب الذين سجّلهم يبقون.', okText:'حذف', danger:true});
       if(!ok) return;
-      try { await mutate('deleteUser', {username: u.username}, {online:true}); state.users = state.users.filter(x => x.username !== u.username); persist(); toast('حُذف الموظف', 'warn'); render(true); } catch(e){ toast(e.message, 'err'); }
+      try { await mutate('deleteUser', {username: u.username}, {online:true}); state.users = state.users.filter(x => x.username !== u.username); persist(); toast('حُذف المستخدم', 'warn'); render(true); } catch(e){ toast(e.message, 'err'); }
     };
   });
+}
+
+/* =====================================================================
+   v4.0 — WhatsApp reminders, certificates & ID cards (PDF), prospects,
+   weekly backup, monthly attendance by category
+   ===================================================================== */
+const GW = (s, m, f, x) => s && s.gender === 'أنثى' ? f : s && s.gender === 'ذكر' ? m : x; // gendered word
+const firstName = s => clean(s && s.name).split(' ')[0] || '';
+const shortName = s => clean(s && s.name).split(' ').slice(0, 2).join(' ');
+
+/* ---------- WhatsApp templates ---------- */
+const RM_TPLS = [
+  {k:'session', l:'⏰ موعد الجلسة', d:'تذكير الأهالي بموعد الجلسة القادمة',
+    t:'تحية طيبة من {المؤسسة} 🌟\nنذكّركم بموعد جلسة {الطالب} في برنامج «{البرنامج}»{المجموعة}:\n🗓️ {الموعد}\nننتظر {حضوره} في الموعد، وشكراً لتعاونكم.'},
+  {k:'absent', l:'❗ غياب اليوم', d:'الطلاب المسجّلون «غائب» في تاريخ محدد',
+    t:'تحية طيبة من {المؤسسة}،\nنودّ إعلامكم بأن {الطالب} {غاب} عن جلسة برنامج «{البرنامج}» بتاريخ {التاريخ}.\nنرجو إعلامنا بسبب الغياب، ونتمنى {له} دوام الصحة. شكراً لكم.'},
+  {k:'follow', l:'📉 غياب متكرر', d:'الطلاب الذين يحتاجون متابعة (3 غيابات أو أكثر)',
+    t:'تحية طيبة من {المؤسسة}،\nنودّ الاطمئنان على {الطالب}، فقد {غاب} عن {عدد_الغياب} من جلسات برنامج «{البرنامج}» (آخرها {آخر_غياب}).\nنرجو التواصل معنا لمتابعة انتظام {حضوره}. شكراً لتعاونكم.'},
+  {k:'custom', l:'✏️ رسالة مخصصة', d:'اكتب رسالتك لطلاب برنامج أو مجموعة',
+    t:'تحية طيبة من {المؤسسة}،\nبخصوص {الطالب} في برنامج «{البرنامج}»: '},
+];
+const RM_VARS = ['{الطالب}', '{الاسم}', '{البرنامج}', '{المجموعة}', '{الموعد}', '{التاريخ}', '{عدد_الغياب}'];
+const WA_TPL_LS = 'spark_wa_tpl_v1', WA_SENT_LS = 'spark_wa_sent_v1';
+function rmTplText(k){ const saved = lsJson(WA_TPL_LS, {}); return saved[k] || RM_TPLS.find(t => t.k === k).t; }
+/** fill a template for one or more students that share a guardian phone */
+function fillTpl(tpl, ctx){
+  const list = ctx.students; const one = list.length === 1 ? list[0] : null;
+  const allF = list.every(s => s.gender === 'أنثى');
+  const who = one ? GW(one, 'الطالب ', 'الطالبة ', 'الطالب/ة ') + one.name : (allF ? 'بناتكم ' : 'أبنائكم ') + list.map(firstName).join(' و');
+  const map = {
+    '{المؤسسة}': ORG, '{الطالب}': who, '{الاسم}': one ? firstName(one) : list.map(firstName).join(' و'),
+    '{البرنامج}': ctx.prog ? ctx.prog.name : '', '{المجموعة}': ctx.group ? ' (' + ctx.group + ')' : '',
+    '{الموعد}': ctx.when || 'سنبلغكم بالموعد قريباً', '{التاريخ}': ctx.date ? dayName(ctx.date) + ' ' + fmtDate(ctx.date) : fmtDate(todayISO()),
+    '{عدد_الغياب}': ctx.st ? String(ctx.st.absent) : '', '{آخر_غياب}': ctx.st && ctx.st.lastAbsent ? fmtDate(ctx.st.lastAbsent) : '—',
+    '{غاب}': one ? GW(one, 'تغيّب', 'تغيّبت', 'تغيّب/ت') : (allF ? 'تغيّبن' : 'تغيّبوا'),
+    '{له}': one ? GW(one, 'له', 'لها', 'له/ا') : (allF ? 'لهن' : 'لهم'),
+    '{حضوره}': one ? GW(one, 'حضوره', 'حضورها', 'الحضور') : (allF ? 'حضورهن' : 'حضورهم'),
+  };
+  return tpl.replace(/\{[^}]+\}/g, m => map[m] != null ? map[m] : m);
+}
+function waSentStore(){ const o = lsJson(WA_SENT_LS, {}); const cut = Date.now() - 3 * 86400000; Object.keys(o).forEach(k => { if(o[k] < cut) delete o[k]; }); return o; }
+function logWa(rows, prog, text){
+  if(!has('messages')) return;
+  state.smsLog = state.smsLog || []; const ts = new Date().toISOString(), batch = 'wa-' + todayISO();
+  rows.forEach(r => state.smsLog.push({id: uid(), batch, ts, name: r.students.map(s => s.name).join(' + '), phone: digits(r.phone), prog: prog ? prog.name : '', group: r.group || '', text, status: 'whatsapp', err: '', by: state.me ? state.me.name : '', synced: state.mode === 'server' ? false : undefined}));
+  persist(); smsFlush();
+}
+/** Build recipient rows for the reminder screen */
+function rmRows(tplK, pid, grp, date, merge){
+  const items = []; // {s, prog, group, st}
+  const inGrp = g => grp === '__all' || (g || NOGROUP) === grp;
+  if(tplK === 'absent'){
+    state.attendance.forEach(a => { if(a.status !== 'غائب' || dkey(a.date) !== date || (pid !== '__all' && a.programId !== pid)) return;
+      const s = studentById(a.studentId), p = programById(a.programId); if(!s || !p) return;
+      const e = state.enrollments.find(x => x.programId === p.id && x.studentId === s.id); if(!inGrp(e ? e.group : '')) return;
+      items.push({s, prog: p, group: e ? e.group : ''}); });
+  } else if(tplK === 'follow'){
+    absenceRows(pid).forEach(x => { if(x.flag !== 'يحتاج متابعة' || !inGrp(x.group)) return; items.push({s: x.s, prog: x.p, group: x.group, st: x.st}); });
+  } else {
+    const progs = pid === '__all' ? state.programs.filter(p => p.status !== 'منتهي') : [programById(pid)].filter(Boolean);
+    progs.forEach(p => enrolledIn(p.id).forEach(x => { if(inGrp(x.e.group)) items.push({s: x.s, prog: p, group: x.e.group}); }));
+  }
+  const rows = []; const byKey = new Map();
+  items.sort((a, b) => collator.compare(a.prog.name, b.prog.name) || byName(a.s, b.s)).forEach(it => {
+    const ph = digits(it.s.phone); const ok = validPhone(ph);
+    const key = merge && ok ? it.prog.id + '|' + ph : it.prog.id + '|' + it.s.id;
+    if(byKey.has(key)){ const r = byKey.get(key); if(!r.students.includes(it.s)) r.students.push(it.s); return; }
+    const r = {key, phone: ph, ok, prog: it.prog, group: it.group, st: it.st, students: [it.s]}; byKey.set(key, r); rows.push(r);
+  });
+  return rows;
+}
+function renderRemind(v){
+  ui.rmTpl = ui.rmTpl || 'session'; ui.rmProg = ui.rmProg || '__all'; ui.rmGroup = ui.rmGroup || '__all'; ui.rmDate = ui.rmDate || todayISO();
+  if(ui.rmMerge == null) ui.rmMerge = true;
+  if(ui.rmProg !== '__all' && !programById(ui.rmProg)) ui.rmProg = '__all';
+  const prog = programById(ui.rmProg); const groups = prog ? splitGroups(prog.groups) : [];
+  if(ui.rmGroup !== '__all' && !groups.includes(ui.rmGroup) && ui.rmGroup !== NOGROUP) ui.rmGroup = '__all';
+  if(ui.rmWhenFor !== ui.rmProg){ ui.rmWhen = prog ? (prog.schedule || '') : ''; ui.rmWhenFor = ui.rmProg; }
+  const tplText = ui.rmText != null && ui.rmTextFor === ui.rmTpl ? ui.rmText : rmTplText(ui.rmTpl);
+  const rows = rmRows(ui.rmTpl, ui.rmProg, ui.rmGroup, ui.rmDate, ui.rmMerge);
+  const sent = waSentStore(); const sk = r => todayISO() + '|' + ui.rmTpl + '|' + r.key;
+  const done = rows.filter(r => sent[sk(r)]).length, sendable = rows.filter(r => r.ok);
+  const ctxOf = r => ({students: r.students, prog: r.prog, group: r.group, st: r.st, date: ui.rmDate, when: ui.rmProg === '__all' ? (r.prog.schedule || ui.rmWhen) : ui.rmWhen});
+  v.innerHTML = `
+    <section class="card p-4 mb-3 flex flex-col gap-3">
+      <div class="grid grid-cols-2 gap-2" id="rmTpls">${RM_TPLS.map(t => `<button class="chip justify-center" style="min-height:48px" data-t="${t.k}" aria-pressed="${ui.rmTpl === t.k}">${t.l}</button>`).join('')}</div>
+      <div class="muted text-sm">${esc(RM_TPLS.find(t => t.k === ui.rmTpl).d)}</div>
+      <select id="rmProg" class="inp"><option value="__all">كل البرامج النشطة</option>${state.programs.map(p => `<option value="${esc(p.id)}" ${ui.rmProg === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+      ${groups.length ? `<div class="scroll-x flex gap-2" id="rmGroups">${[['__all', 'كل المجموعات'], ...groups.map(g => [g, g])].map(([k, l]) => `<button class="chip" data-g="${esc(k)}" aria-pressed="${ui.rmGroup === k}">${esc(l)}</button>`).join('')}</div>` : ''}
+      ${ui.rmTpl === 'absent' ? `<div class="field"><label for="rmDate">تاريخ الغياب</label><input type="date" id="rmDate" class="inp num" value="${esc(ui.rmDate)}" max="${todayISO()}"></div>` : ''}
+      ${ui.rmTpl === 'session' ? `<div class="field"><label for="rmWhen">موعد الجلسة</label><input id="rmWhen" class="inp" value="${esc(ui.rmWhen)}" placeholder="مثال: غداً السبت الساعة 4:00 مساءً"><div class="hint">${prog ? (prog.schedule ? 'من موعد البرنامج المحفوظ — عدّله إن لزم.' : 'أضف «موعد الجلسات» في تعديل البرنامج ليظهر تلقائياً.') : 'لكل برنامج موعده المحفوظ؛ وإن لم يوجد يُستخدم هذا النص.'}</div></div>` : ''}
+      <div class="field"><label for="rmText">نص الرسالة</label><textarea id="rmText" class="inp" style="min-height:130px;line-height:1.7">${esc(tplText)}</textarea>
+        <div class="flex flex-wrap gap-1.5 mt-1" id="rmVars">${RM_VARS.map(x => `<button type="button" class="tag" data-var="${esc(x)}">${esc(x)}</button>`).join('')}<button type="button" class="tag amber" id="rmSaveTpl">حفظ كقالب</button><button type="button" class="tag" id="rmReset">استعادة الأصل</button></div></div>
+      <label class="flex items-center gap-3 min-h-[40px]"><input type="checkbox" id="rmMerge" class="w-5 h-5" ${ui.rmMerge ? 'checked' : ''}><span class="text-sm font-bold">رسالة واحدة للإخوة (نفس رقم ولي الأمر)</span></label>
+    </section>
+    <section class="hero p-4 mb-3"><div class="relative z-10 flex items-center gap-3">
+      <div class="flex-1"><div class="text-2xl font-extrabold num">${fmtNum(done)} <span class="text-base">من</span> ${fmtNum(sendable.length)}</div><div class="text-xs" style="color:#CBD5E1">رسالة أُرسلت اليوم${rows.length - sendable.length ? ' · ' + (rows.length - sendable.length) + ' بدون رقم صالح' : ''}</div></div>
+      <button class="btn" style="background:#22C55E;color:#04210F;min-height:52px" id="rmNext" ${sendable.length && done < sendable.length ? '' : 'disabled'}>💬 إرسال التالي</button>
+    </div></section>
+    <p class="muted text-xs mb-2 leading-5">يفتح كل زر محادثة واتساب جاهزة بالنص؛ اضغط «إرسال» في واتساب ثم ارجع للتطبيق للتالي. الرقم 059/056 يُحوّل تلقائياً إلى ‎+970.</p>
+    <section class="card overflow-hidden mb-6" id="rmList">${rows.length ? rows.map((r, i) => `<div class="row-item" data-ri="${i}">
+      <button class="flex-1 min-w-0 text-right flex flex-col gap-1" data-prev="${i}"><span class="font-bold truncate">${esc(r.students.map(s => r.students.length > 1 ? shortName(s) : s.name).join(' + '))}</span>
+      <span class="flex flex-wrap gap-1.5 text-xs"><span class="tag">${esc(r.prog.name)}${r.group ? ' · ' + esc(r.group) : ''}</span>${r.ok ? `<span class="tag num ltr">${esc(r.phone)}</span>` : '<span class="tag bad">لا يوجد رقم صالح</span>'}${r.students.length > 1 ? `<span class="tag amber">${r.students.length} إخوة</span>` : ''}${r.st ? `<span class="tag bad num">غياب ${r.st.absent}</span>` : ''}</span></button>
+      ${r.ok ? `<button class="btn shrink-0" style="min-height:44px;padding:0 1rem;${sent[sk(r)] ? 'background:var(--ok-bg);color:var(--ok)' : 'background:#16A34A;color:#fff'}" data-send="${i}">${sent[sk(r)] ? '✓ أُرسلت' : 'إرسال'}</button>` : ''}</div>`).join('')
+      : emptyState(ui.rmTpl === 'absent' ? 'لا يوجد غياب مسجّل في هذا التاريخ' : ui.rmTpl === 'follow' ? 'لا يوجد طلاب يحتاجون متابعة' : 'لا يوجد طلاب', ui.rmTpl === 'absent' ? 'سجّل التحضير أولاً أو غيّر التاريخ.' : 'غيّر البرنامج أو المجموعة.')}</section>`;
+  const text = () => $('#rmText', v).value;
+  const send = i => { const r = rows[i]; if(!r || !r.ok) return; const msg = fillTpl(text(), ctxOf(r));
+    openExternal(waLink(r.phone, msg)); const st = waSentStore(); st[sk(r)] = Date.now(); lsPut(WA_SENT_LS, st); logWa([r], r.prog, msg);
+    const b = $(`[data-send="${i}"]`, v); if(b){ b.textContent = '✓ أُرسلت'; b.style.background = 'var(--ok-bg)'; b.style.color = 'var(--ok)'; }
+    setTimeout(() => render(true), 400); };
+  $$('#rmTpls .chip', v).forEach(c => c.onclick = () => { ui.rmTpl = c.dataset.t; ui.rmText = null; render(true); });
+  $('#rmProg', v).onchange = e => { ui.rmProg = e.target.value; ui.rmGroup = '__all'; render(true); };
+  $$('#rmGroups .chip', v).forEach(c => c.onclick = () => { ui.rmGroup = c.dataset.g; render(true); });
+  if($('#rmDate', v)) $('#rmDate', v).onchange = e => { ui.rmDate = e.target.value || todayISO(); render(true); };
+  if($('#rmWhen', v)) $('#rmWhen', v).oninput = e => { ui.rmWhen = e.target.value; };
+  $('#rmText', v).oninput = e => { ui.rmText = e.target.value; ui.rmTextFor = ui.rmTpl; };
+  $$('[data-var]', v).forEach(b => b.onclick = () => { const ta = $('#rmText', v); const p = ta.selectionStart || ta.value.length; ta.value = ta.value.slice(0, p) + b.dataset.var + ta.value.slice(p); ui.rmText = ta.value; ui.rmTextFor = ui.rmTpl; ta.focus(); });
+  $('#rmSaveTpl', v).onclick = () => { const o = lsJson(WA_TPL_LS, {}); o[ui.rmTpl] = text(); lsPut(WA_TPL_LS, o); toast('حُفظ القالب على هذا الجهاز'); };
+  $('#rmReset', v).onclick = () => { const o = lsJson(WA_TPL_LS, {}); delete o[ui.rmTpl]; lsPut(WA_TPL_LS, o); ui.rmText = null; render(true); };
+  $('#rmMerge', v).onchange = e => { ui.rmMerge = e.target.checked; render(true); };
+  $$('[data-send]', v).forEach(b => b.onclick = () => send(+b.dataset.send));
+  $('#rmNext', v).onclick = () => { const st = waSentStore(); const i = rows.findIndex(r => r.ok && !st[sk(r)]); if(i >= 0) send(i); };
+  $$('[data-prev]', v).forEach(b => b.onclick = () => { const i = +b.dataset.prev, r = rows[i];
+    openSheet(`<div class="font-extrabold mb-2">معاينة الرسالة</div><div class="note-block leading-7 mb-3">${esc(fillTpl(text(), ctxOf(r)))}</div>
+      <div class="grid grid-cols-2 gap-2 pb-2"><button class="btn btn-ghost" id="pvS">ملف الطالب</button>${r.ok ? '<button class="btn" style="background:#16A34A;color:#fff" id="pvW">💬 إرسال</button>' : '<span></span>'}</div>`, sh => {
+      $('#pvS', sh).onclick = () => openStudent(r.students[0].id);
+      if($('#pvW', sh)) $('#pvW', sh).onclick = () => { closeSheet(); send(i); }; }); });
+}
+/** quick WhatsApp from a student file */
+function openWaQuick(s){
+  const ens = enrollOf(s.id).map(e => ({e, p: programById(e.programId)})).filter(x => x.p);
+  let k = 'session', idx = 0;
+  const ctx = () => { const x = ens[idx]; const st = x ? attStats(state.attendance.filter(a => a.studentId === s.id && a.programId === x.p.id)) : null;
+    return {students: [s], prog: x ? x.p : null, group: x ? x.e.group : '', st, when: x ? x.p.schedule : '', date: st && st.lastAbsent ? st.lastAbsent : todayISO()}; };
+  openSheet(`<h3 class="text-lg font-extrabold mb-1">💬 واتساب لولي أمر ${esc(shortName(s))}</h3><div class="muted text-sm mb-3 num ltr" style="text-align:right">${esc(s.phone)}</div>
+    ${ens.length > 1 ? `<select id="wqP" class="inp mb-2">${ens.map((x, i) => `<option value="${i}">${esc(x.p.name)}</option>`).join('')}</select>` : ''}
+    <div class="grid grid-cols-2 gap-2 mb-3" id="wqT">${RM_TPLS.map(t => `<button class="chip justify-center" data-t="${t.k}" aria-pressed="${t.k === k}">${t.l}</button>`).join('')}</div>
+    <textarea id="wqX" class="inp mb-3" style="min-height:150px;line-height:1.7"></textarea>
+    <button class="btn w-full mb-2" style="background:#16A34A;color:#fff;min-height:54px" id="wqGo">💬 فتح واتساب وإرسال</button>`, sh => {
+    const draw = () => { $('#wqX', sh).value = fillTpl(rmTplText(k), ctx()); $$('#wqT .chip', sh).forEach(c => c.setAttribute('aria-pressed', c.dataset.t === k)); };
+    draw();
+    $$('#wqT .chip', sh).forEach(c => c.onclick = () => { k = c.dataset.t; draw(); });
+    if($('#wqP', sh)) $('#wqP', sh).onchange = e => { idx = +e.target.value; draw(); };
+    $('#wqGo', sh).onclick = () => { const msg = $('#wqX', sh).value; openExternal(waLink(s.phone, msg)); logWa([{students: [s], phone: s.phone, group: ctx().group}], ctx().prog, msg); closeSheet(); };
+  });
+}
+
+/* ---------- Canvas → PDF (no external library; Arabic shaped by the browser) ---------- */
+const LOGO_IMG = new Image(); LOGO_IMG.src = LOGO_FULL_URL;
+async function ensureFonts(){ try { await Promise.all(['400', '500', '700', '800'].map(w => document.fonts.load(w + ' 40px Tajawal', 'سبارك'))); } catch(e){} try { if(!LOGO_IMG.complete) await new Promise(r => { LOGO_IMG.onload = r; LOGO_IMG.onerror = r; }); } catch(e){} }
+const F = (w, px) => w + ' ' + Math.round(px) + 'px Tajawal, "Segoe UI", Tahoma, sans-serif';
+function fitFont(ctx, text, weight, start, maxW, min){ let px = start; ctx.font = F(weight, px); while(px > (min || 12) && ctx.measureText(text).width > maxW){ px -= 2; ctx.font = F(weight, px); } return px; }
+function rtlText(ctx, text, x, y, align){ ctx.direction = 'rtl'; ctx.textAlign = align || 'center'; ctx.fillText(text, x, y); }
+function rrect(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function drawLogo(ctx, x, y, w){ if(LOGO_IMG.naturalWidth){ const h = w * LOGO_IMG.naturalHeight / LOGO_IMG.naturalWidth; ctx.drawImage(LOGO_IMG, x, y, w, h); return h; } return 0; }
+function b64ToBytes(b64){ const bin = atob(b64); const u = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+function canvasJpeg(c, q){ return b64ToBytes(c.toDataURL('image/jpeg', q || 0.88).split(',')[1]); }
+/** pages: [{jpg:Uint8Array, w, h (pixels), pw, ph (points)}] → Blob(application/pdf) */
+function buildPdf(pages){
+  const enc = new TextEncoder(); const parts = []; let len = 0; const offs = [];
+  const push = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (id, head, stream) => { offs[id] = len; push(id + ' 0 obj\n' + head); if(stream){ push('\nstream\n'); push(stream); push('\nendstream'); } push('\nendobj\n'); };
+  push('%PDF-1.4\n'); push(new Uint8Array([37, 226, 227, 207, 211, 10]));
+  const n = pages.length; const kids = pages.map((_, i) => (3 + i * 3) + ' 0 R').join(' ');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>'); obj(2, '<< /Type /Pages /Kids [' + kids + '] /Count ' + n + ' >>');
+  pages.forEach((p, i) => { const pid = 3 + i * 3, cid = pid + 1, iid = pid + 2; const pw = p.pw.toFixed(2), ph = p.ph.toFixed(2);
+    obj(pid, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pw + ' ' + ph + '] /Resources << /XObject << /Im0 ' + iid + ' 0 R >> >> /Contents ' + cid + ' 0 R >>');
+    const cs = enc.encode('q ' + pw + ' 0 0 ' + ph + ' 0 0 cm /Im0 Do Q'); obj(cid, '<< /Length ' + cs.length + ' >>', cs);
+    obj(iid, '<< /Type /XObject /Subtype /Image /Width ' + p.w + ' /Height ' + p.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + p.jpg.length + ' >>', p.jpg); });
+  const total = 3 + n * 3; const xref = len;
+  let x = 'xref\n0 ' + total + '\n0000000000 65535 f \n'; for(let i = 1; i < total; i++) x += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+  push(x + 'trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+  return new Blob(parts, {type: 'application/pdf'});
+}
+const A4 = {pw: 595.28, ph: 841.89};
+
+/* ---------- Certificates ---------- */
+const CERT_TYPES = [
+  {k:'participation', l:'شهادة مشاركة', line:'تقديراً {لمشاركته} المتميزة في برنامج «{البرنامج}»'},
+  {k:'completion', l:'شهادة إتمام', line:'{لإتمامه} بنجاح برنامج «{البرنامج}»'},
+  {k:'excellence', l:'شهادة تفوّق', line:'تقديراً {لتفوقه} والتزامه المميز في برنامج «{البرنامج}»'},
+  {k:'appreciation', l:'شهادة شكر وتقدير', line:'تقديراً {لجهوده} وحسن انضباطه في برنامج «{البرنامج}»'},
+];
+const PRINT_LS = 'spark_print_cfg_v1';
+function printCfg(){ return Object.assign({type:'participation', date: todayISO(), sign1:'المدرب', sign2:'المدير التنفيذي', extra:'', year: ''}, lsJson(PRINT_LS, {})); }
+function certLine(tpl, s, progName){
+  const f = s.gender === 'أنثى';
+  return tpl.replace('{لمشاركته}', f ? 'لمشاركتها' : 'لمشاركته').replace('{لإتمامه}', f ? 'لإتمامها' : 'لإتمامه').replace('{لتفوقه}', f ? 'لتفوقها' : 'لتفوقه').replace('{لجهوده}', f ? 'لجهودها' : 'لجهوده')
+    .replace('والتزامه', f ? 'والتزامها' : 'والتزامه').replace('انضباطه', f ? 'انضباطها' : 'انضباطه').replace('{البرنامج}', progName || 'برامج المؤسسة');
+}
+function drawCertificate(s, prog, cfg){
+  const W = 1754, H = 1240; const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const navy = '#0F172A', amber = '#F59E0B';
+  x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, H);
+  // frame
+  x.fillStyle = navy; x.fillRect(0, 0, W, 26); x.fillRect(0, H - 26, W, 26); x.fillRect(0, 0, 26, H); x.fillRect(W - 26, 0, 26, H);
+  x.strokeStyle = amber; x.lineWidth = 6; x.strokeRect(50, 50, W - 100, H - 100);
+  x.strokeStyle = '#E2E8F0'; x.lineWidth = 2; x.strokeRect(66, 66, W - 132, H - 132);
+  // corner accents
+  [[50, 50, 1, 1], [W - 50, 50, -1, 1], [50, H - 50, 1, -1], [W - 50, H - 50, -1, -1]].forEach(([cx, cy, dx, dy]) => { x.fillStyle = amber; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + 110 * dx, cy); x.lineTo(cx, cy + 110 * dy); x.closePath(); x.fill(); });
+  // dots like the logo
+  [['#2B4C9B', 1540, 150, 16], ['#F59E0B', 1590, 190, 22], ['#4CB648', 1500, 205, 12], ['#EF8A33', 214, 1050, 20], ['#4CB648', 170, 1010, 12], ['#2B4C9B', 260, 1095, 14]].forEach(([col, cx, cy, r]) => { x.fillStyle = col; x.globalAlpha = .85; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.globalAlpha = 1; });
+  // logo + org
+  drawLogo(x, W / 2 - 150, 92, 300);
+  x.fillStyle = '#475569'; x.font = F(500, 30); rtlText(x, ORG, W / 2, 316);
+  // title
+  const type = CERT_TYPES.find(t => t.k === cfg.type) || CERT_TYPES[0];
+  x.fillStyle = navy; fitFont(x, type.l, 800, 92, 1200); rtlText(x, type.l, W / 2, 430);
+  x.fillStyle = amber; x.fillRect(W / 2 - 120, 458, 240, 7);
+  x.fillStyle = '#334155'; x.font = F(500, 38); rtlText(x, 'تمنح ' + ORG + ' هذه الشهادة ' + (s.gender === 'أنثى' ? 'للطالبة' : s.gender === 'ذكر' ? 'للطالب' : 'إلى'), W / 2, 545);
+  // name
+  x.fillStyle = navy; fitFont(x, s.name, 800, 96, 1350, 40); rtlText(x, s.name, W / 2, 680);
+  x.strokeStyle = '#CBD5E1'; x.lineWidth = 2; x.beginPath(); x.moveTo(W / 2 - 520, 712); x.lineTo(W / 2 + 520, 712); x.stroke();
+  // reason
+  const line = certLine(type.line, s, prog ? prog.name : '');
+  x.fillStyle = '#1E293B'; fitFont(x, line, 700, 44, 1400, 24); rtlText(x, line, W / 2, 795);
+  if(cfg.extra){ x.fillStyle = '#475569'; fitFont(x, cfg.extra, 500, 34, 1400, 20); rtlText(x, cfg.extra, W / 2, 860); }
+  x.fillStyle = '#475569'; x.font = F(500, 32); rtlText(x, 'متمنين ' + (s.gender === 'أنثى' ? 'لها' : 'له') + ' دوام التميز والإبداع', W / 2, cfg.extra ? 920 : 870);
+  // footer: signatures + date
+  const fy = 1050; x.strokeStyle = '#94A3B8'; x.lineWidth = 2;
+  [[W - 420, cfg.sign1 + (prog && prog.trainer && cfg.sign1 === 'المدرب' ? ': ' + prog.trainer : '')], [420, cfg.sign2]].forEach(([cx, label]) => { x.beginPath(); x.moveTo(cx - 190, fy); x.lineTo(cx + 190, fy); x.stroke(); x.fillStyle = navy; fitFont(x, label, 700, 32, 380, 18); rtlText(x, label, cx, fy + 48); });
+  x.fillStyle = navy; x.font = F(700, 30); rtlText(x, 'التاريخ: ' + fmtDate(cfg.date || todayISO()), W / 2, fy + 10);
+  x.fillStyle = '#94A3B8'; x.font = F(400, 22); rtlText(x, 'رقم الشهادة: ' + String(s.id).slice(-6).toUpperCase() + '-' + String(cfg.date || todayISO()).replace(/-/g, '').slice(2), W / 2, fy + 52);
+  return c;
+}
+/* ---------- Student ID cards (CR80 85.6×54mm, 10 per A4 page) ---------- */
+function drawCard(x, s, prog, group, ox, oy, cfg){
+  const W = 506, H = 319, navy = '#0F172A', amber = '#F59E0B';
+  x.save(); x.translate(ox, oy);
+  rrect(x, 0, 0, W, H, 22); x.fillStyle = '#FFFFFF'; x.fill(); x.save(); x.clip();
+  x.fillStyle = navy; x.fillRect(0, H - 92, W, 92); x.fillStyle = amber; x.fillRect(0, H - 98, W, 6);
+  // header
+  drawLogo(x, 18, 14, 118);
+  x.fillStyle = navy; x.font = F(800, 22); rtlText(x, 'بطاقة طالب', W - 20, 42, 'right');
+  x.fillStyle = '#64748B'; x.font = F(500, 15); rtlText(x, ORG, W - 20, 66, 'right');
+  // avatar
+  const ax = W - 70, ay = 130; x.fillStyle = s.gender === 'أنثى' ? '#FCE7F3' : '#DBEAFE'; x.beginPath(); x.arc(ax, ay, 44, 0, 7); x.fill();
+  x.fillStyle = s.gender === 'أنثى' ? '#BE185D' : '#1D4ED8'; x.font = F(800, 44); rtlText(x, clean(s.name).charAt(0), ax, ay + 16);
+  // info lines
+  const rows = [['البرنامج', prog ? prog.name + (group ? ' · ' + group : '') : (s.category || '—')], ['الفئة', (s.category || '—') + (studentAge(s) != null ? ' · ' + studentAge(s) + ' سنة' : '')], ['ولي الأمر', s.phone || '—']];
+  let y = 112; rows.forEach(([k, v]) => { x.fillStyle = '#64748B'; x.font = F(500, 16); rtlText(x, k + ':', W - 132, y, 'right'); x.fillStyle = navy; fitFont(x, String(v), 700, 19, 260, 12); rtlText(x, String(v), W - 210, y, 'right'); y += 32; });
+  // name band
+  x.fillStyle = '#FFFFFF'; fitFont(x, s.name, 800, 28, W - 40, 14); rtlText(x, s.name, W / 2, H - 50);
+  x.fillStyle = amber; x.font = F(700, 16); rtlText(x, 'رقم الطالب: ' + String(s.id).slice(-6).toUpperCase() + (cfg.year ? '   ·   العام ' + cfg.year : ''), W / 2, H - 20);
+  x.restore();
+  x.strokeStyle = '#CBD5E1'; x.lineWidth = 2; rrect(x, 0, 0, W, H, 22); x.stroke();
+  x.restore();
+}
+function drawCardPages(items, cfg){
+  const W = 1240, H = 1754, cw = 506, ch = 319, gx = 40, gy = 18; const cols = 2, rows = 5;
+  const left = (W - cols * cw - gx) / 2, top = (H - rows * ch - (rows - 1) * gy) / 2;
+  const pages = [];
+  for(let i = 0; i < items.length; i += cols * rows){
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, H);
+    items.slice(i, i + cols * rows).forEach((it, j) => { const col = j % cols, row = Math.floor(j / cols); drawCard(x, it.s, it.prog, it.group, W - left - (col + 1) * cw - col * gx, top + row * (ch + gy), cfg); });
+    x.fillStyle = '#94A3B8'; x.font = F(400, 16); rtlText(x, 'قصّ على حدود البطاقة · ' + ORG, W / 2, H - 20);
+    pages.push(c);
+  }
+  return pages;
+}
+function printItems(){
+  const pid = ui.prProg, grp = ui.prGroup || '__all';
+  if(pid === '__sel') return (ui.prSel || []).map(id => studentById(id)).filter(Boolean).map(s => { const e = enrollOf(s.id)[0]; return {s, prog: e ? programById(e.programId) : null, group: e ? e.group : ''}; });
+  if(pid === '__all') return [...state.students].sort(byName).map(s => { const e = enrollOf(s.id)[0]; return {s, prog: e ? programById(e.programId) : null, group: e ? e.group : ''}; });
+  const p = programById(pid); if(!p) return [];
+  return enrolledIn(p.id).filter(x => grp === '__all' || (x.e.group || NOGROUP) === grp).sort((a, b) => byName(a.s, b.s)).map(x => ({s: x.s, prog: p, group: x.e.group}));
+}
+function renderPrint(v){
+  ui.prKind = ui.prKind || 'cert'; ui.prProg = ui.prProg || (state.programs[0] ? state.programs[0].id : '__all'); ui.prGroup = ui.prGroup || '__all'; ui.prMin = ui.prMin || 0;
+  if(ui.prProg !== '__all' && ui.prProg !== '__sel' && !programById(ui.prProg)) ui.prProg = '__all';
+  const cfg = printCfg(); const prog = programById(ui.prProg); const groups = prog ? splitGroups(prog.groups) : [];
+  const all = printItems().map(it => Object.assign(it, {st: it.prog ? attStats(state.attendance.filter(a => a.studentId === it.s.id && a.programId === it.prog.id)) : null}));
+  const elig = all.filter(it => ui.prKind !== 'cert' || !ui.prMin || (it.st && it.st.rate != null && it.st.rate >= ui.prMin));
+  const key = ui.prKind + '|' + ui.prProg + '|' + ui.prGroup + '|' + ui.prMin;
+  if(ui.prPickKey !== key){ ui.prPick = new Set(elig.map(it => it.s.id)); ui.prPickKey = key; }
+  const chosen = elig.filter(it => ui.prPick.has(it.s.id));
+  v.innerHTML = `
+    <div class="grid grid-cols-2 gap-2 mb-3" id="prKinds"><button class="chip justify-center" style="min-height:50px" data-k="cert" aria-pressed="${ui.prKind === 'cert'}">🏅 الشهادات</button><button class="chip justify-center" style="min-height:50px" data-k="card" aria-pressed="${ui.prKind === 'card'}">🪪 بطاقات الطلاب</button></div>
+    <section class="card p-4 mb-3 flex flex-col gap-3">
+      <select id="prProg" class="inp">${ui.prProg === '__sel' ? '<option value="__sel" selected>الطلاب المختارون</option>' : ''}<option value="__all" ${ui.prProg === '__all' ? 'selected' : ''}>كل الطلاب (${fmtNum(state.students.length)})</option>${state.programs.map(p => `<option value="${esc(p.id)}" ${ui.prProg === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+      ${groups.length ? `<div class="scroll-x flex gap-2" id="prGroups">${[['__all', 'كل المجموعات'], ...groups.map(g => [g, g])].map(([k, l]) => `<button class="chip" data-g="${esc(k)}" aria-pressed="${ui.prGroup === k}">${esc(l)}</button>`).join('')}</div>` : ''}
+      ${ui.prKind === 'cert' ? `
+        <div class="field"><label>نوع الشهادة</label><div class="grid grid-cols-2 gap-2" id="prType">${CERT_TYPES.map(t => `<button type="button" class="chip justify-center" data-t="${t.k}" aria-pressed="${cfg.type === t.k}">${t.l}</button>`).join('')}</div></div>
+        ${ui.prProg !== '__all' && ui.prProg !== '__sel' ? `<div class="field"><label>حسب نسبة الحضور</label><div class="flex flex-wrap gap-2" id="prMin">${[[0, 'الكل'], [50, '50% فأكثر'], [75, '75% فأكثر'], [90, '90% فأكثر']].map(([n, l]) => `<button type="button" class="chip" data-m="${n}" aria-pressed="${ui.prMin === n}">${l}</button>`).join('')}</div></div>` : ''}
+        <div class="field"><label for="prExtra">سطر إضافي (اختياري)</label><input id="prExtra" class="inp" maxlength="90" value="${esc(cfg.extra)}" placeholder="مثال: خلال الفصل الأول 2026 بواقع 24 ساعة تدريبية"></div>
+        <div class="grid grid-cols-2 gap-2"><div class="field"><label for="prS1">التوقيع الأيمن</label><input id="prS1" class="inp" value="${esc(cfg.sign1)}"></div><div class="field"><label for="prS2">التوقيع الأيسر</label><input id="prS2" class="inp" value="${esc(cfg.sign2)}"></div></div>
+        <div class="field"><label for="prDate">تاريخ الشهادة</label><input id="prDate" type="date" class="inp num" value="${esc(cfg.date)}"></div>`
+      : `<div class="field"><label for="prYear">العام / الدورة (اختياري)</label><input id="prYear" class="inp" maxlength="20" value="${esc(cfg.year)}" placeholder="مثال: 2026/2027"></div><div class="muted text-sm">10 بطاقات في كل صفحة A4 بمقاس البطاقة البنكية (85.6×54 مم)، جاهزة للطباعة والقص.</div>`}
+    </section>
+    <section class="card p-3 mb-3"><div class="font-bold mb-2 text-sm">معاينة</div><img id="prPrev" alt="معاينة" style="width:100%;border-radius:12px;border:1px solid var(--line);background:#fff;min-height:120px"></section>
+    <button class="btn btn-amber w-full text-lg mb-3" style="min-height:56px" id="prGo" ${chosen.length ? '' : 'disabled'}>⬇ تصدير PDF (${fmtNum(chosen.length)} ${ui.prKind === 'cert' ? 'شهادة' : 'بطاقة'})</button>
+    <div class="flex items-center justify-between mb-2"><div class="font-bold">الطلاب <span class="muted text-sm num">${fmtNum(chosen.length)} / ${fmtNum(elig.length)}</span></div><button class="text-sm font-bold" style="color:var(--amber-ink)" id="prAll">${chosen.length === elig.length ? 'إلغاء الكل' : 'تحديد الكل'}</button></div>
+    <section class="card overflow-hidden mb-6">${elig.length ? elig.map(it => `<button class="row-item w-full text-right" data-pk="${esc(it.s.id)}"><span class="check ${ui.prPick.has(it.s.id) ? 'on' : ''}"></span><span class="flex-1 min-w-0"><span class="font-bold block truncate">${esc(it.s.name)}</span><span class="muted text-xs">${esc(it.prog ? it.prog.name + (it.group ? ' · ' + it.group : '') : (it.s.category || ''))}</span></span>${it.st && it.st.total ? `<span class="tag ${flagCls(attFlag(it.st))} num">${rateTxt(it.st.rate)}</span>` : ''}</button>`).join('') : emptyState('لا يوجد طلاب', ui.prMin ? 'خفّض شرط نسبة الحضور.' : 'اختر برنامجاً آخر.')}</section>`;
+  const save = patch => lsPut(PRINT_LS, Object.assign(printCfg(), patch));
+  const preview = async () => { await ensureFonts(); const it = chosen[0] || elig[0] || {s: {id: 'demo00', name: 'اسم الطالب الرباعي', gender: 'ذكر', category: 'الناشئين', phone: '0590000000'}, prog: prog, group: ''};
+    const c = ui.prKind === 'cert' ? drawCertificate(it.s, it.prog, printCfg()) : drawCardPages([it], printCfg())[0];
+    const img = $('#prPrev', v); if(img) img.src = c.toDataURL('image/jpeg', .7); };
+  let pt; const later = () => { clearTimeout(pt); pt = setTimeout(preview, 350); };
+  preview();
+  $$('#prKinds .chip', v).forEach(c => c.onclick = () => { ui.prKind = c.dataset.k; render(true); });
+  $('#prProg', v).onchange = e => { ui.prProg = e.target.value; ui.prGroup = '__all'; render(true); };
+  $$('#prGroups .chip', v).forEach(c => c.onclick = () => { ui.prGroup = c.dataset.g; render(true); });
+  $$('#prType .chip', v).forEach(c => c.onclick = () => { save({type: c.dataset.t}); render(true); });
+  $$('#prMin .chip', v).forEach(c => c.onclick = () => { ui.prMin = +c.dataset.m; render(true); });
+  [['prExtra', 'extra'], ['prS1', 'sign1'], ['prS2', 'sign2'], ['prDate', 'date'], ['prYear', 'year']].forEach(([id, k]) => { const el = $('#' + id, v); if(el) el.oninput = () => { save({[k]: el.value}); later(); }; });
+  $$('[data-pk]', v).forEach(b => b.onclick = () => { const id = b.dataset.pk; ui.prPick.has(id) ? ui.prPick.delete(id) : ui.prPick.add(id); render(true); });
+  $('#prAll', v).onclick = () => { if(chosen.length === elig.length) ui.prPick.clear(); else elig.forEach(it => ui.prPick.add(it.s.id)); render(true); };
+  $('#prGo', v).onclick = async () => {
+    const btn = $('#prGo', v); busy(btn, true, 'جارٍ تجهيز PDF…');
+    try {
+      await ensureFonts(); const conf = printCfg(); const pages = [];
+      if(ui.prKind === 'cert'){ for(let i = 0; i < chosen.length; i++){ const c = drawCertificate(chosen[i].s, chosen[i].prog, conf); pages.push({jpg: canvasJpeg(c, .85), w: c.width, h: c.height, pw: A4.ph, ph: A4.pw}); if(i % 5 === 4) await new Promise(r => setTimeout(r, 0)); } }
+      else drawCardPages(chosen, conf).forEach(c => pages.push({jpg: canvasJpeg(c, .9), w: c.width, h: c.height, pw: A4.pw, ph: A4.ph}));
+      const name = (ui.prKind === 'cert' ? 'شهادات' : 'بطاقات') + '_' + (prog ? prog.name : chosen.length === 1 ? chosen[0].s.name.split(' ').slice(0, 2).join('_') : 'سبارك') + '_' + todayISO() + '.pdf';
+      await saveFile(name.replace(/[\\/:*?"<>|\s]+/g, '_'), buildPdf(pages), 'application/pdf');
+    } catch(e){ toast('تعذّر إنشاء الملف: ' + e.message, 'err'); }
+    busy(btn, false);
+  };
+}
+
+/* ---------- Prospective students (from the AI call assistant) ---------- */
+const PROSPECT_ST = ['جديد', 'تمت المتابعة', 'سُجّل', 'غير مهتم'];
+function renderProspects(v){
+  ui.psFilter = ui.psFilter || 'جديد';
+  const list = (state.prospects || []).filter(p => ui.psFilter === '__all' || (p.status || 'جديد') === ui.psFilter).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const cnt = {}; (state.prospects || []).forEach(p => { const k = p.status || 'جديد'; cnt[k] = (cnt[k] || 0) + 1; });
+  v.innerHTML = `
+    <div class="flex items-center justify-between mb-3"><div class="muted text-sm leading-6">أولياء أمور سجّلهم مساعد الاتصال أو الموظفون كمهتمين بالتسجيل.</div><button class="btn btn-ghost shrink-0" style="min-height:42px" id="psRef">تحديث</button></div>
+    <div class="scroll-x flex gap-2 mb-3" id="psTabs">${[...PROSPECT_ST, '__all'].map(k => `<button class="chip" data-f="${esc(k)}" aria-pressed="${ui.psFilter === k}">${k === '__all' ? 'الكل' : esc(k)}<span class="n">${fmtNum(k === '__all' ? (state.prospects || []).length : cnt[k] || 0)}</span></button>`).join('')}</div>
+    <section class="card overflow-hidden mb-6">${state.prospects == null ? '<div class="p-6 text-center muted">جارٍ التحميل…</div>' : list.length ? list.map(p => `<button class="row-item w-full text-right" data-ps="${esc(p.id)}" style="align-items:flex-start">
+      <span class="flex-1 min-w-0 flex flex-col gap-1"><span class="font-bold truncate">${esc(p.childName || 'بدون اسم')}${p.childAge ? ` <span class="muted text-sm num">· ${esc(p.childAge)} سنة</span>` : ''}</span>
+      <span class="flex flex-wrap gap-1.5 text-xs">${p.interest ? `<span class="tag ${p.interest === 'مهتم جداً' ? 'ok' : p.interest === 'غير مهتم' ? 'bad' : 'warn'}">${esc(p.interest)}</span>` : ''}${p.program ? `<span class="tag amber">${esc(p.program)}</span>` : ''}<span class="tag num ltr">${esc(p.phone)}</span>${p.guardianName ? `<span class="tag">${esc(p.guardianName)}</span>` : ''}<span class="muted num">${fmtDate(p.createdAt)}</span></span>
+      ${p.summary ? `<span class="muted text-xs truncate">${esc(p.summary)}</span>` : ''}</span></button>`).join('') : emptyState('لا يوجد طلاب محتملون هنا', '')}</section>`;
+  const load = async () => { try { const r = await api('listProspects'); state.prospects = r.prospects || []; render(true); } catch(e){ if(state.prospects == null){ state.prospects = []; render(true); } toast(e.code === 'BAD' ? 'حدّث كود الخادم (Code.gs) لتفعيل الطلاب المحتملين' : e.message, 'err'); } };
+  if(state.prospects == null || !ui.psLoaded){ ui.psLoaded = true; load(); }
+  $('#psRef', v).onclick = load;
+  $$('#psTabs .chip', v).forEach(c => c.onclick = () => { ui.psFilter = c.dataset.f; render(true); });
+  $$('[data-ps]', v).forEach(b => b.onclick = () => prospectSheet((state.prospects || []).find(p => p.id === b.dataset.ps)));
+}
+function prospectSheet(p){
+  if(!p) return;
+  const row = (l, val) => val ? `<div class="flex justify-between gap-4 py-2" style="border-bottom:1px solid var(--line)"><span class="muted shrink-0">${l}</span><span class="font-bold" style="text-align:left">${esc(val)}</span></div>` : '';
+  const ok = validPhone(digits(p.phone));
+  openSheet(`<h3 class="text-lg font-extrabold mb-2">${esc(p.childName || 'طالب محتمل')}</h3>
+    <div class="mb-3 text-[.95rem]">${row('ولي الأمر', p.guardianName)}${row('الجوال', p.phone)}${row('العمر', p.childAge ? p.childAge + ' سنة' : '')}${row('الجنس', p.gender)}${row('البرنامج المطلوب', p.program)}${row('المنطقة', p.area)}${row('أفضل وقت للتواصل', p.bestTime)}${row('الاهتمام', p.interest)}${row('الحالة', p.status || 'جديد')}</div>
+    ${p.summary ? `<div class="note-block mb-3">${esc(p.summary)}</div>` : ''}
+    ${p.studentId && studentById(p.studentId) ? `<button class="btn btn-ghost w-full mb-2" id="psOpen">فتح ملف الطالب المسجّل</button>` : ''}
+    <div class="grid grid-cols-2 gap-2 mb-2">${ok ? `<button class="btn" style="background:#16A34A;color:#fff" id="psWa">💬 واتساب</button><button class="btn btn-navy" id="psTel">📞 اتصال</button>` : ''}</div>
+    ${has('students_edit') ? `<div class="field mb-2"><label>تغيير الحالة</label><div class="flex flex-wrap gap-2" id="psSt">${PROSPECT_ST.filter(s => s !== 'سُجّل').map(s => `<button class="chip" data-s="${esc(s)}" aria-pressed="${(p.status || 'جديد') === s}">${esc(s)}</button>`).join('')}</div></div>` : ''}
+    ${has('students_add') && p.status !== 'سُجّل' ? `<button class="btn btn-amber w-full mb-2" style="min-height:54px" id="psConv">✓ تسجيله كطالب الآن</button>` : ''}`, sh => {
+    if($('#psOpen', sh)) $('#psOpen', sh).onclick = () => openStudent(p.studentId);
+    if($('#psWa', sh)) $('#psWa', sh).onclick = () => openExternal(waLink(p.phone, 'تحية طيبة من ' + ORG + (p.guardianName ? '،\nالأستاذ/ة ' + p.guardianName : '') + '،\nبخصوص تسجيل ' + (p.childName || 'ابنكم') + (p.program ? ' في برنامج «' + p.program + '»' : '') + ': '));
+    if($('#psTel', sh)) $('#psTel', sh).onclick = () => openExternal('tel:' + digits(p.phone));
+    $$('#psSt .chip', sh).forEach(c => c.onclick = async () => { try { const r = await api('updateProspect', {prospect: {id: p.id, status: c.dataset.s}}); Object.assign(p, r.prospect); closeSheet(); toast('تم تحديث الحالة'); render(true); } catch(e){ toast(e.message, 'err'); } });
+    if($('#psConv', sh)) $('#psConv', sh).onclick = async e => {
+      const b = e.currentTarget; busy(b, true);
+      const age = Number(p.childAge) || null; const student = {category: categoryForAge(age) || ''};
+      const go2 = async force => { const r = await api('convertProspect', {id: p.id, student, force}); if(r.student && !studentById(r.student.id)) state.students.push(r.student); Object.assign(p, r.prospect); persist(); closeSheet(); toast('تم تسجيل ' + (r.student ? r.student.name : 'الطالب')); render(true); if(r.student) setTimeout(() => openStudent(r.student.id), 300); };
+      try { await go2(false); }
+      catch(err){ if(err.code === 'DUP' && /مسجل|موجود/.test(err.message) && await confirmBox({title:'قد يكون مسجلاً', text: err.message + ' — هل تسجله رغم ذلك؟', okText:'تسجيل'})) { try { await go2(true); } catch(e2){ toast(e2.message, 'err'); } } else toast(err.message, 'err'); busy(b, false); }
+    };
+  });
+}
+
+/* ---------- Monthly attendance by category + 6-month trend ---------- */
+function catAttendance(recs){
+  const m = new Map(); state.categories.forEach(c => m.set(c.name, []));
+  recs.forEach(a => { const s = studentById(a.studentId); if(!s) return; const k = s.category || UNCAT; if(!m.has(k)) m.set(k, []); m.get(k).push(a); });
+  return [...m.entries()].filter(([, l]) => l.length).map(([k, l]) => ({k, st: attStats(l), students: new Set(l.map(a => a.studentId)).size}));
+}
+function monthTrend(anchor, pid, grp, n){
+  const out = []; const d = parseISO(anchor);
+  for(let i = n - 1; i >= 0; i--){ const a = isoOf(new Date(d.getFullYear(), d.getMonth() - i, 1)); const per = periodOf('month', a); const x = studentPeriodData(per, pid, grp); out.push({label: String(parseISO(a).getMonth() + 1).padStart(2, '0') + '/' + String(parseISO(a).getFullYear()).slice(2), per, st: x.overall, sessions: x.dates.length}); }
+  return out;
+}
+function trendHtml(tr){
+  if(!tr.some(t => t.st.total)) return '';
+  return `<section class="card p-4 mb-4"><div class="font-extrabold mb-3">الاتجاه الشهري لنسبة الالتزام</div><div class="flex items-end gap-2" style="height:150px">${tr.map(t => `<div class="flex-1 flex flex-col items-center justify-end gap-1 h-full"><span class="num text-xs font-bold">${t.st.rate == null ? '—' : t.st.rate + '%'}</span><div style="width:100%;max-width:38px;border-radius:8px 8px 3px 3px;height:${t.st.rate || 2}%;background:${t.st.rate == null ? 'var(--line)' : t.st.rate >= 85 ? 'var(--ok)' : t.st.rate >= 75 ? 'var(--amber)' : 'var(--bad)'}"></div><span class="num text-[.7rem] muted">${t.label}</span></div>`).join('')}</div><div class="muted text-xs mt-2">كل عمود = شهر؛ النسبة = (حاضر + متأخر) ÷ الجلسات بدون الأعذار.</div></section>`;
+}
+
+/* ---------- Backups ---------- */
+const SNAP_KEY = 'autoSnaps';
+async function autoLocalSnapshot(){
+  try {
+    const list = (await idbGet(SNAP_KEY)) || [];
+    if(list.length && Date.now() - new Date(list[0].at).getTime() < 7 * 86400000) return;
+    if(!state.students.length) return;
+    const data = {app:'spark-students', version: 4, exportedAt: new Date().toISOString(), students: state.students, programs: state.programs, enrollments: state.enrollments, categories: state.categories, attendance: state.attendance};
+    list.unshift({at: data.exportedAt, n: state.students.length, data}); await idbSet(SNAP_KEY, list.slice(0, 4));
+  } catch(e){}
+}
+function backupCardHtml(){
+  const local = `<div class="flex items-center justify-between gap-2"><span class="text-sm"><b>نسخة أسبوعية على هذا الجهاز</b><span class="muted block text-xs">تُحفظ تلقائياً كل 7 أيام (آخر 4 نسخ)</span></span><button class="btn btn-ghost shrink-0" style="min-height:42px" id="snapList">عرض</button></div>`;
+  if(state.mode !== 'server' || !has('admin')) return `<section class="card p-4 mb-4 flex flex-col gap-3"><h3 class="font-extrabold">النسخ الاحتياطي التلقائي</h3>${local}</section>`;
+  const b = state.backup;
+  return `<section class="card p-4 mb-4 flex flex-col gap-3"><h3 class="font-extrabold">النسخ الاحتياطي الأسبوعي (Google Drive)</h3>
+    ${b ? `<div class="flex flex-wrap gap-1.5 text-sm"><span class="tag ${b.auto ? 'ok' : 'warn'}">${b.auto ? '✓ تلقائي كل جمعة 11 مساءً' : 'التلقائي غير مفعّل'}</span>${b.last ? `<span class="tag num">آخر نسخة: ${fmtDate(b.last.at)} ${fmtTime(b.last.at)}</span>` : '<span class="tag warn">لا توجد نسخ بعد</span>'}<span class="tag num">يُحتفظ بآخر ${b.keep || 8} نسخ</span></div>`
+      : '<div class="muted text-sm leading-6">يحتاج تحديث كود الخادم (Code.gs) ونشر نسخة جديدة لتفعيل النسخ الأسبوعي على Google Drive.</div>'}
+    <div class="grid grid-cols-2 gap-2"><button class="btn btn-amber" id="bkNow">نسخة الآن وتفعيل التلقائي</button>${b && b.folderUrl ? '<button class="btn btn-ghost" id="bkOpen">فتح مجلد النسخ</button>' : '<span></span>'}</div>${local}</section>`;
+}
+function bindBackupCard(v){
+  if($('#bkNow', v)) $('#bkNow', v).onclick = async e => { const b = e.currentTarget; busy(b, true, 'جارٍ النسخ…'); try { state.backup = await api('backupNow'); persist(); toast('تم حفظ نسخة كاملة في Google Drive'); render(true); } catch(err){ toast(err.code === 'BAD' ? 'حدّث كود الخادم Code.gs أولاً' : err.message, 'err'); busy(b, false); } };
+  if($('#bkOpen', v)) $('#bkOpen', v).onclick = () => openExternal(state.backup.folderUrl);
+  if($('#snapList', v)) $('#snapList', v).onclick = async () => {
+    const list = (await idbGet(SNAP_KEY)) || [];
+    openSheet(`<h3 class="text-lg font-extrabold mb-3">النسخ الأسبوعية على الجهاز</h3>${list.length ? list.map((s, i) => `<div class="row-item"><span class="flex-1"><b class="num">${fmtDate(s.at)} ${fmtTime(s.at)}</b><span class="muted text-sm block num">${fmtNum(s.n)} طالب</span></span><button class="btn btn-ghost" style="min-height:42px" data-sn="${i}">حفظ ملف</button></div>`).join('') : '<p class="muted mb-4">لا توجد نسخ بعد؛ تُنشأ أول نسخة تلقائياً.</p>'}<div class="pb-2"></div>`, sh => {
+      $$('[data-sn]', sh).forEach(b => b.onclick = () => { const s = list[+b.dataset.sn]; saveFile('نسخة احتياطية سبارك ' + dkey(s.at) + '.json', new Blob([JSON.stringify(s.data, null, 1)], {type:'application/json'}), 'application/json'); });
+    });
+  };
+}
+
+
+/* ---------- Daily staff reports (التقارير اليومية) ---------- */
+const DAILY_FIELDS = [
+  {k:'done', ic:'✅', l:'المهام المنجزة اليوم', ph:'كل مهمة في سطر، مثال:\nاستقبال 4 أولياء أمور وتسجيل طالبين\nتجهيز قاعة الروبوتيكس', req:true, rows:5},
+  {k:'programs', ic:'🎓', l:'البرامج والجلسات المنفّذة', ph:'البرنامج، المجموعة، وما قُدّم في الجلسة', rows:3},
+  {k:'stats', ic:'📊', l:'أرقام اليوم', ph:'تُملأ تلقائياً من عملك في التطبيق، ويمكنك تعديلها', rows:3},
+  {k:'issues', ic:'⚠️', l:'التحديات والمشكلات', ph:'ما الذي واجهك اليوم؟', rows:2},
+  {k:'needs', ic:'📦', l:'الاحتياجات والطلبات من الإدارة', ph:'أدوات، صلاحيات، دعم…', rows:2},
+  {k:'tomorrow', ic:'🗓️', l:'خطة الغد', ph:'أهم ما ستعمله غداً', rows:2},
+  {k:'notes', ic:'📝', l:'ملاحظات أخرى', ph:'', rows:2},
+];
+const DAILY_DRAFT = 'spark_daily_draft_v1';
+const lines = t => String(t || '').split('\n').map(x => x.replace(/^[\s•\-*–·]+/, '').trim()).filter(Boolean);
+/** auto-filled facts from what this user did in the app on that date */
+function dailyAuto(date){
+  const me = state.me || {}; const u = me.username, nm = me.name;
+  const att = state.attendance.filter(a => a.by === u && dkey(a.date) === date);
+  const byProg = new Map(); att.forEach(a => { const k = a.programId + '|' + (a.group || ''); if(!byProg.has(k)) byProg.set(k, {name: a.programName || (programById(a.programId) || {}).name || '', group: a.group, list: []}); byProg.get(k).list.push(a); });
+  const progLines = [...byProg.values()].map(x => { const st = attStats(x.list); return x.name + (x.group ? ' (' + x.group + ')' : '') + ': حضر ' + (st.present + st.late) + ' من ' + st.total + (st.absent ? '، غياب ' + st.absent : ''); });
+  const reg = state.students.filter(s => s.createdBy === u && dkey(s.createdAt) === date).length;
+  const msgs = (state.smsLog || []).filter(e => (e.by === nm || e.by === u) && dkey(e.ts) === date);
+  const wa = msgs.filter(e => e.status === 'whatsapp').length, sms = msgs.length - wa;
+  const sh = state.shifts.filter(x => x.username === u && dkey(x.date) === date)[0];
+  const st = [];
+  if(sh) st.push('الدوام: ' + (sh.inTime || '—') + ' – ' + (sh.outTime || 'لم أسجّل الانصراف بعد') + (sh.hours ? ' (' + sh.hours + ' ساعة)' : ''));
+  if(reg) st.push('طلاب جدد سجّلتهم: ' + reg);
+  if(att.length) st.push('طلاب حضّرتهم: ' + att.length + ' في ' + byProg.size + ' ' + (byProg.size === 1 ? 'جلسة' : 'جلسات'));
+  if(wa) st.push('رسائل واتساب لأولياء الأمور: ' + wa);
+  if(sms) st.push('رسائل SMS: ' + sms);
+  return {programs: progLines.join('\n'), stats: st.join('\n')};
+}
+function dailyText(r){
+  let t = '📋 التقرير اليومي — ' + r.name + (r.title ? ' (' + r.title + ')' : '') + '\n🗓️ ' + dayName(dkey(r.date)) + ' ' + fmtDate(dkey(r.date)) + '\n';
+  DAILY_FIELDS.forEach(f => { const ls = lines(r[f.k]); if(ls.length) t += '\n' + f.ic + ' ' + f.l + ':\n' + ls.map(x => '• ' + x).join('\n') + '\n'; });
+  if(r.reviewNote) t += '\n💬 ملاحظة الإدارة (' + (r.reviewedBy || '') + '): ' + r.reviewNote + '\n';
+  return t + '\n— ' + ORG;
+}
+function dailyCardHtml(r){
+  return `<div class="flex items-center gap-3 mb-3"><span class="avatar" style="background:var(--amber);color:var(--on-amber)">${esc(clean(r.name).charAt(0))}</span><div class="flex-1 min-w-0"><div class="font-extrabold truncate">${esc(r.name)}</div><div class="muted text-sm">${esc(r.title || r.role || '')}</div></div>
+    <div class="text-left"><div class="font-bold num text-sm">${esc(dayName(dkey(r.date)))} ${fmtDate(dkey(r.date))}</div><span class="tag ${r.status === 'تمت المراجعة' ? 'ok' : 'amber'}">${esc(r.status || 'مُرسل')}</span></div></div>
+    ${DAILY_FIELDS.map(f => { const ls = lines(r[f.k]); return ls.length ? `<div class="mb-3"><div class="font-bold text-sm mb-1" style="color:var(--amber-ink)">${f.ic} ${esc(f.l)}</div><ul class="text-[.95rem] leading-7" style="list-style:disc;padding-right:1.2rem">${ls.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''; }).join('')}
+    ${r.reviewNote || r.status === 'تمت المراجعة' ? `<div class="card p-3 mb-3" style="background:var(--ok-bg)"><div class="font-bold text-sm" style="color:var(--ok)">💬 ملاحظة الإدارة${r.reviewedBy ? ' — ' + esc(r.reviewedBy) : ''}</div><div class="text-sm leading-6">${esc(r.reviewNote || 'تمت المراجعة')}</div></div>` : ''}
+    <div class="muted text-xs mb-2 num">أُرسل ${r.submittedAt ? fmtDate(r.submittedAt) + ' ' + fmtTime(r.submittedAt) : ''}</div>`;
+}
+async function loadDaily(force){
+  if(state.mode !== 'server') return;
+  if(!force && ui.dlData && Date.now() - ui.dlData.t < 60000) return;
+  try { const r = await api('listDailyReports', {}); ui.dlData = Object.assign(r, {t: Date.now()}); state.dailyCache = r; persist(); render(true); }
+  catch(e){ ui.dlData = ui.dlData || {reports: [], t: Date.now(), err: true}; toast(e.code === 'BAD' ? 'حدّث كود الخادم (Code.gs) لتفعيل التقارير اليومية' : e.message, 'err'); render(true); }
+}
+function openDailyReport(r){
+  openSheet(`<div class="pt-1">${dailyCardHtml(r)}</div>
+    ${has('daily_review') && r.username !== (state.me && state.me.username) ? `<div class="field mb-2"><label for="dlRev">ملاحظة الإدارة للموظف</label><textarea id="dlRev" class="inp" style="min-height:80px" placeholder="شكر، توجيه، أو رد على طلب…">${esc(r.reviewNote || '')}</textarea></div><button class="btn btn-amber w-full mb-2" id="dlRevOk">${r.status === 'تمت المراجعة' ? 'تحديث ملاحظة الإدارة' : '✓ تمت المراجعة'}</button>` : ''}
+    <div class="grid grid-cols-2 gap-2 pb-2"><button class="btn btn-ghost" id="dlCopy">نسخ التقرير</button><button class="btn" style="background:#16A34A;color:#fff" id="dlWa">💬 مشاركة</button></div>`, sh => {
+    $('#dlCopy', sh).onclick = () => { try { navigator.clipboard.writeText(dailyText(r)).then(() => toast('نُسخ التقرير')); } catch(e){} };
+    $('#dlWa', sh).onclick = () => openExternal('https://wa.me/?text=' + encodeURIComponent(dailyText(r)));
+    if($('#dlRevOk', sh)) $('#dlRevOk', sh).onclick = async e => { const b = e.currentTarget; busy(b, true);
+      try { const x = await api('reviewDailyReport', {id: r.id, note: $('#dlRev', sh).value}); Object.assign(r, x.report); closeSheet(); toast('تمت مراجعة تقرير ' + r.name.split(' ')[0]); render(true); } catch(err){ toast(err.message, 'err'); busy(b, false); } };
+  });
+}
+function exportDaily(list, label){
+  if(!list.length) return toast('لا توجد تقارير للتصدير', 'warn');
+  const wb = XLSX.utils.book_new(); const used = new Set();
+  const sorted = [...list].sort((a, b) => String(b.date).localeCompare(String(a.date)) || collator.compare(a.name || '', b.name || ''));
+  const ws = styledSheet('التقارير اليومية للموظفين — ' + label, ['م', 'الموظف', 'المسمى', 'اليوم', 'التاريخ', 'المهام المنجزة', 'البرامج والجلسات', 'أرقام اليوم', 'التحديات', 'الاحتياجات', 'خطة الغد', 'ملاحظات', 'الحالة', 'ملاحظة الإدارة'],
+    [5, 20, 16, 9, 11, 46, 34, 30, 30, 28, 30, 24, 13, 30],
+    sorted.map((r, i) => [i + 1, r.name, r.title || r.role || '', dayName(dkey(r.date)), fmtDate(dkey(r.date)), ...['done', 'programs', 'stats', 'issues', 'needs', 'tomorrow', 'notes'].map(k => lines(r[k]).map(x => '• ' + x).join('\n')), r.status || '', r.reviewNote || '']), [1, 2, 5, 6, 7, 8, 9, 10, 11, 13]);
+  for(let r = 4; r < sorted.length + 4; r++) for(let c = 0; c < 14; c++){ const a = XLSX.utils.encode_cell({r, c}); if(ws[a] && ws[a].s) ws[a].s.alignment = Object.assign({}, ws[a].s.alignment, {vertical: 'top'}); }
+  XLSX.utils.book_append_sheet(wb, ws, safeSheetName('التقارير', used));
+  setRTL(wb); writeWb(wb, 'التقارير_اليومية_' + label.replace(/[\/\s–]+/g, '_') + '.xlsx');
+}
+function renderDaily(v){
+  const isRev = has('daily_review');
+  ui.dlTab = ui.dlTab === 'team' && isRev ? 'team' : (ui.dlTab || (isRev ? 'team' : 'mine')); if(!isRev) ui.dlTab = 'mine';
+  ui.dlDate = ui.dlDate || todayISO();
+  const data = ui.dlData || state.dailyCache || null; const reports = data ? data.reports || [] : [];
+  if(!ui.dlData || Date.now() - ui.dlData.t > 60000) setTimeout(() => loadDaily(false), 0);
+  const me = state.me ? state.me.username : '';
+  const tabs = isRev ? `<div class="grid grid-cols-2 gap-2 mb-3" id="dlTabs"><button class="chip justify-center" style="min-height:48px" data-t="team" aria-pressed="${ui.dlTab === 'team'}">📥 تقارير الموظفين</button><button class="chip justify-center" style="min-height:48px" data-t="mine" aria-pressed="${ui.dlTab === 'mine'}">✍️ تقريري</button></div>` : '';
+  const dateNav = `<div class="flex items-center gap-2 mb-3"><button class="btn btn-ghost" style="min-height:44px;padding:0 .9rem" id="dlPrev" aria-label="اليوم السابق">→</button><div class="flex-1 text-center"><div class="font-extrabold">${esc(dayName(ui.dlDate))}</div><div class="num muted text-sm">${fmtDate(ui.dlDate)}${ui.dlDate === todayISO() ? ' · اليوم' : ''}</div></div><button class="btn btn-ghost" style="min-height:44px;padding:0 .9rem" id="dlNext" aria-label="اليوم التالي" ${ui.dlDate >= todayISO() ? 'disabled' : ''}>←</button></div>`;
+  if(ui.dlTab === 'team'){
+    const day = reports.filter(r => dkey(r.date) === ui.dlDate);
+    const staff = (data && data.staff) || (state.users || []).filter(u => u.active !== 'لا');
+    const byU = new Map(day.map(r => [String(r.username).toLowerCase(), r]));
+    const rows = staff.map(u => ({u, r: byU.get(String(u.username).toLowerCase())})).sort((a, b) => (a.r ? 0 : 1) - (b.r ? 0 : 1) || collator.compare(a.u.name || '', b.u.name || ''));
+    day.forEach(r => { if(!staff.some(u => String(u.username).toLowerCase() === String(r.username).toLowerCase())) rows.push({u: {username: r.username, name: r.name, title: r.title}, r}); });
+    const sent = day.length, rev = day.filter(r => r.status === 'تمت المراجعة').length;
+    const needs = day.filter(r => lines(r.needs).length || lines(r.issues).length);
+    v.innerHTML = tabs + dateNav + `
+      <section class="hero p-5 mb-4"><div class="relative z-10 grid grid-cols-3 gap-2 text-center">
+        <div><div class="text-2xl font-extrabold num">${fmtNum(sent)} <span class="text-base">من</span> ${fmtNum(staff.length)}</div><div class="text-xs" style="color:#CBD5E1">أرسلوا التقرير</div></div>
+        <div><div class="text-2xl font-extrabold num">${fmtNum(rev)}</div><div class="text-xs" style="color:#CBD5E1">تمت مراجعته</div></div>
+        <div><div class="text-2xl font-extrabold num" style="color:#FCD34D">${fmtNum(needs.length)}</div><div class="text-xs" style="color:#CBD5E1">فيه طلب أو مشكلة</div></div></div></section>
+      <div class="grid grid-cols-2 gap-2 mb-3"><button class="btn btn-amber" id="dlXd" ${sent ? '' : 'disabled'}>تصدير اليوم Excel</button><button class="btn btn-ghost" id="dlXw">تصدير آخر 7 أيام</button></div>
+      <section class="card overflow-hidden mb-6">${!data ? '<div class="p-6 text-center muted">جارٍ التحميل…</div>' : rows.length ? rows.map(({u, r}) => `<button class="row-item w-full text-right" ${r ? `data-dl="${esc(r.id)}"` : 'disabled style="opacity:.75"'}>
+        <span class="avatar" style="${r ? '' : 'opacity:.5'}">${esc(clean(u.name || u.username).charAt(0))}</span>
+        <span class="flex-1 min-w-0"><span class="font-bold block truncate">${esc(u.name || u.username)}</span><span class="flex flex-wrap gap-1.5 text-xs">${u.title ? `<span class="tag">${esc(u.title)}</span>` : ''}${r ? `<span class="tag ${r.status === 'تمت المراجعة' ? 'ok' : 'amber'}">${esc(r.status || 'مُرسل')}</span><span class="muted num">${fmtTime(r.submittedAt)}</span>${lines(r.needs).length ? '<span class="tag warn">📦 طلب</span>' : ''}${lines(r.issues).length ? '<span class="tag bad">⚠️ مشكلة</span>' : ''}` : '<span class="tag">لم يُرسل بعد</span>'}</span>
+        ${r ? `<span class="muted text-xs block truncate mt-1">${esc(lines(r.done).slice(0, 2).join(' · '))}</span>` : ''}</span></button>`).join('') : emptyState('لا يوجد موظفون', '')}</section>`;
+    $$('[data-dl]', v).forEach(b => b.onclick = () => openDailyReport(reports.find(r => r.id === b.dataset.dl)));
+    $('#dlXd', v).onclick = () => exportDaily(day, fmtDate(ui.dlDate));
+    $('#dlXw', v).onclick = () => { const from = addDays(ui.dlDate, -6); exportDaily(reports.filter(r => dkey(r.date) >= from && dkey(r.date) <= ui.dlDate), fmtDate(from) + ' – ' + fmtDate(ui.dlDate)); };
+  } else {
+    const mine = reports.filter(r => String(r.username).toLowerCase() === String(me).toLowerCase());
+    const cur = mine.find(r => dkey(r.date) === ui.dlDate);
+    const locked = cur && cur.status === 'تمت المراجعة';
+    const drafts = lsJson(DAILY_DRAFT, {}); const auto = dailyAuto(ui.dlDate);
+    const val = k => { const d = drafts[ui.dlDate]; if(d && d[k] != null) return d[k]; if(cur) return cur[k] || ''; return auto[k] || ''; };
+    v.innerHTML = tabs + dateNav + (locked ? `<section class="card p-4 mb-4">${dailyCardHtml(cur)}</section>` : `
+      ${cur ? `<div class="card p-3 mb-3 text-sm" style="background:var(--ok-bg);color:var(--ok)">✓ أرسلت تقرير هذا اليوم ${fmtTime(cur.submittedAt)}. يمكنك تعديله وإعادة إرساله حتى تراجعه الإدارة.</div>` : ''}
+      <form id="dlForm" class="card p-4 mb-3 flex flex-col gap-4" novalidate>
+        ${DAILY_FIELDS.map(f => `<div class="field"><label for="dl_${f.k}">${f.ic} ${esc(f.l)}${f.req ? ' <span class="req">*</span>' : ''}</label><textarea id="dl_${f.k}" data-f="${f.k}" class="inp" style="min-height:${f.rows * 30 + 30}px;line-height:1.7" placeholder="${esc(f.ph)}">${esc(val(f.k))}</textarea>${f.k === 'stats' || f.k === 'programs' ? '<div class="hint">مُعبّأ تلقائياً من التطبيق — عدّل ما تريد.</div>' : ''}</div>`).join('')}
+        <div class="hint" id="dlHint"></div>
+        <div class="grid grid-cols-3 gap-2"><button type="button" class="btn btn-ghost" id="dlPrev2">معاينة</button><button class="btn btn-amber col-span-2" style="min-height:54px" id="dlSend">📤 ${cur ? 'تحديث التقرير' : 'إرسال التقرير للإدارة'}</button></div>
+      </form>`) + `
+      ${mine.filter(r => r !== cur).length ? `<div class="font-bold mb-2 mt-2">تقاريري السابقة</div><section class="card overflow-hidden mb-6">${mine.filter(r => r !== cur).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 20).map(r => `<button class="row-item w-full text-right" data-dl="${esc(r.id)}"><span class="flex-1 min-w-0"><span class="font-bold block num">${esc(dayName(dkey(r.date)))} ${fmtDate(dkey(r.date))}</span><span class="muted text-xs block truncate">${esc(lines(r.done).slice(0, 2).join(' · '))}</span></span><span class="tag ${r.status === 'تمت المراجعة' ? 'ok' : 'amber'}">${esc(r.status || 'مُرسل')}</span></button>`).join('')}</section>` : '<div class="mb-6"></div>'}`;
+    $$('[data-dl]', v).forEach(b => b.onclick = () => openDailyReport(reports.find(r => r.id === b.dataset.dl)));
+    const form = $('#dlForm', v);
+    if(form){
+      const collect = () => { const o = {date: ui.dlDate}; $$('[data-f]', form).forEach(t => o[t.dataset.f] = t.value); return o; };
+      $$('[data-f]', form).forEach(t => t.oninput = () => { const d = lsJson(DAILY_DRAFT, {}); d[ui.dlDate] = collect(); Object.keys(d).forEach(k => { if(k < addDays(todayISO(), -10)) delete d[k]; }); lsPut(DAILY_DRAFT, d); });
+      $('#dlPrev2', v).onclick = () => openSheet(`<div class="pt-1">${dailyCardHtml(Object.assign({name: state.me ? state.me.name : '', title: jobTitle(state.me), status: 'مسودة'}, collect()))}</div><button class="btn btn-ghost w-full mb-2" onclick="this.closest('#overlay').innerHTML=''">إغلاق</button>`);
+      form.addEventListener('submit', async e => {
+        e.preventDefault(); const rep = collect();
+        if(!lines(rep.done).length){ $('#dlHint', v).textContent = 'اكتب مهمة واحدة على الأقل مما أنجزته اليوم'; $('#dlHint', v).className = 'hint err'; $('#dl_done', v).focus(); return; }
+        if(state.mode !== 'server'){ toast('التقارير اليومية تحتاج الاتصال بالخادم', 'warn'); return; }
+        const btn = $('#dlSend', v); busy(btn, true, 'جارٍ الإرسال…');
+        try { const r = await api('saveDailyReport', {report: rep});
+          const list = (ui.dlData || {reports: []}).reports || []; const i = list.findIndex(x => x.id === r.report.id); if(i >= 0) list[i] = r.report; else list.push(r.report);
+          ui.dlData = Object.assign(ui.dlData || {}, {reports: list, t: Date.now()}); state.dailyCache = ui.dlData;
+          const d = lsJson(DAILY_DRAFT, {}); delete d[ui.dlDate]; lsPut(DAILY_DRAFT, d); persist();
+          toast(r.updated ? 'تم تحديث تقريرك' : 'وصل تقريرك للإدارة ✓'); render(true);
+        } catch(err){ toast(err.code === 'BAD' && /غير معروفة/.test(err.message) ? 'حدّث كود الخادم (Code.gs) لتفعيل التقارير اليومية' : err.message, 'err'); busy(btn, false); }
+      });
+    }
+  }
+  $$('#dlTabs .chip', v).forEach(c => c.onclick = () => { ui.dlTab = c.dataset.t; render(true); });
+  $('#dlPrev', v).onclick = () => { ui.dlDate = addDays(ui.dlDate, -1); render(true); };
+  $('#dlNext', v).onclick = () => { if(ui.dlDate < todayISO()){ ui.dlDate = addDays(ui.dlDate, 1); render(true); } };
 }
 
 /* ============ Screen: Categories (admin) ============ */
@@ -2444,7 +3112,7 @@ async function commitImport(btn){
         added += r.added; updated += r.updated; skipped += r.skipped;
         btn.textContent = 'تم إرسال ' + Math.min(i + 150, list.length) + ' من ' + list.length + '…';
       }
-      if(newCats.length && can(4)) await api('saveCategories', {categories: state.categories.concat(newCats.map(c => ({name:c, min:'', max:''}))).map(c => ({name:c.name, min:c.min ?? '', max:c.max ?? ''}))});
+      if(newCats.length && has('admin')) await api('saveCategories', {categories: state.categories.concat(newCats.map(c => ({name:c, min:'', max:''}))).map(c => ({name:c.name, min:c.min ?? '', max:c.max ?? ''}))});
       toast('تم استيراد ' + fmtNum(added) + ' طالب إلى Google Sheet' + (updated ? ' وتحديث ' + fmtNum(updated) : '') + (skipped ? ' · تُخطّي ' + fmtNum(skipped) : ''));
       await refresh(true);
     }
@@ -2575,7 +3243,9 @@ function renderExport(v){
         ${state.mode === 'local' ? '<label class="btn btn-ghost" for="restoreIn">استعادة نسخة</label><input id="restoreIn" type="file" accept=".json,application/json" hidden>' : '<button id="tpl2" class="btn btn-ghost">قالب Excel فارغ</button>'}
       </div>
       ${state.mode === 'local' ? '<button id="tpl" class="btn btn-ghost">تحميل قالب Excel فارغ للاستيراد</button>' : ''}
-    </section>`;
+    </section>
+    ${backupCardHtml()}`;
+  bindBackupCard(v);
   $('#expAll', v).onclick = exportAll;
   if($('#openSheet', v)) $('#openSheet', v).onclick = () => openExternal(state.sheetUrl);
   $('#expOne', v).onclick = () => { const [k, id] = $('#oneSel', v).value.split('|'); exportOne(k, id); };
@@ -2603,7 +3273,7 @@ loadLocal().then(() => {
   applyTheme();
   if(state.mode === 'server' && !state.token) state.mode = null;
   route();
-  if(state.mode === 'server') refresh(true);
+  if(state.mode === 'server') refresh(true); else if(state.mode === 'local') setTimeout(autoLocalSnapshot, 3000);
 }).catch(err => { console.error(err); applyTheme(); route(); });
 })();
 </script>
