@@ -75,7 +75,7 @@
 document.documentElement.lang = 'ar';
 document.documentElement.dir = 'rtl';
 const EMBEDDED_SERVER = /*SERVER_URL*/'';
-const APP_VERSION = '4.1.1';
+const APP_VERSION = '4.2';
 const REG_PAGE_DEFAULT = 'https://engmohannd.github.io/spark-students/register/';
 
 /* ============ PWA: inline manifest + icon ============ */
@@ -2641,13 +2641,14 @@ function publishCardHtml(){
     <div class="px-4 pb-2 muted text-sm leading-6">اضغط الزر لإظهار البرنامج أو إخفائه فوراً، واضغط اسم البرنامج لتعديله. البرامج «المنتهية» تختفي تلقائياً، و«المتوقفة» تظهر بدون تسجيل.</div>
     ${list.map(p => { const s = seats[p.id]; const pub = p.isPublic === 'نعم';
       return `<div class="row-item" style="align-items:center"><button class="flex-1 min-w-0 text-right" data-ped="${esc(p.id)}"><span class="font-bold block truncate">${esc(p.name)}</span><span class="muted text-xs num">${p.capacity !== '' && p.capacity != null ? (s ? fmtNum(s.enrolled + s.pending) : fmtNum(enrolledIn(p.id).length)) + ' / ' + fmtNum(p.capacity) + ' مقعد' : 'بدون حد مقاعد'}${(p.status || 'نشط') !== 'نشط' ? ' · ' + esc(p.status) : ''} · تعديل ✎</span></button>
-        <button class="chip shrink-0" style="min-height:40px;${pub ? 'background:var(--ok-bg);color:var(--ok);border-color:var(--ok)' : ''}" data-pub="${esc(p.id)}" aria-pressed="${pub}">${pub ? '🌐 ظاهر' : '🙈 مخفي'}</button></div>`; }).join('') || emptyState('لا توجد برامج', '')}</details>`;
+        ${pub ? `<button class="chip shrink-0" style="min-height:40px" data-plink="${esc(p.id)}" aria-label="رابط و QR">🔗</button>` : ''}<button class="chip shrink-0" style="min-height:40px;${pub ? 'background:var(--ok-bg);color:var(--ok);border-color:var(--ok)' : ''}" data-pub="${esc(p.id)}" aria-pressed="${pub}">${pub ? '🌐 ظاهر' : '🙈 مخفي'}</button></div>`; }).join('') || emptyState('لا توجد برامج', '')}</details>`;
 }
 function bindPublishCard(v){
   const d = $('#pubCard', v); if(!d) return;
   d.addEventListener('toggle', () => { ui.pubOpen = d.open; });
   $$('[data-pub]', d).forEach(b => b.onclick = () => { const p = programById(b.dataset.pub); if(p) setProgramPublic(p, p.isPublic !== 'نعم', b); });
   $$('[data-ped]', d).forEach(b => b.onclick = () => { const p = programById(b.dataset.ped); if(p) programForm(p); });
+  $$('[data-plink]', d).forEach(b => b.onclick = () => { const p = programById(b.dataset.plink); if(p) qrSheet(p); });
 }
 
 /* ---------- التسجيل الإلكتروني للأهالي (v4.1): طلبات، قائمة انتظار، رابط و QR ---------- */
@@ -2703,12 +2704,15 @@ function renderRequests(v){
       return first ? `<div class="flex items-center justify-between gap-2 py-2" style="border-top:1px solid rgba(21,128,61,.2)"><span class="text-sm"><b>${esc(p.name)}</b><span class="muted block">${s.left == null ? 'بدون حد مقاعد' : fmtNum(s.left) + ' مقعد شاغر'} · الأول بالانتظار: ${esc(first.childName.split(' ').slice(0, 2).join(' '))}${first.notifiedAt ? ' · أُبلغ ' + fmtDate(first.notifiedAt) : ''}</span></span><button class="btn btn-ghost shrink-0" style="min-height:40px" data-rq="${esc(first.id)}">فتح</button></div>` : ''; }).join('')}</section>` : ''}
     <div class="scroll-x flex gap-2 mb-3" id="rqTabs">${[...REQ_ST, '__all'].map(k => `<button class="chip" data-f="${esc(k)}" aria-pressed="${ui.rqF === k}">${k === '__all' ? 'الكل' : esc(k)}<span class="n">${fmtNum(k === '__all' ? (all || []).length : cnt[k] || 0)}</span></button>`).join('')}</div>
     <div class="flex gap-2 mb-3"><input id="rqQ" class="inp flex-1" placeholder="بحث بالاسم أو الجوال أو رقم الطلب" value="${esc(ui.rqQ || '')}"><select id="rqP" class="inp" style="max-width:42%"><option value="__all">كل البرامج</option>${progsWithReq.map(p => `<option value="${esc(p.id)}"${ui.rqP === p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
+    ${all && list.length ? `<div class="flex gap-2 mb-3">${has('export') || has('admin') ? '<button class="btn btn-ghost flex-1" style="min-height:44px" id="rqXls">⬇ تصدير المعروض Excel</button>' : ''}${has('students_add') && list.some(r => r.status === 'بانتظار المراجعة') ? `<button class="btn btn-amber flex-1" style="min-height:44px" id="rqBulk">✓ قبول المعروض (${fmtNum(list.filter(r => r.status === 'بانتظار المراجعة').length)})</button>` : ''}</div>` : ''}
     <section class="card overflow-hidden mb-6">${all == null ? '<div class="p-6 text-center muted">جارٍ التحميل…</div>' : list.length ? list.map(r => `<button class="row-item w-full text-right" data-rq="${esc(r.id)}" style="align-items:flex-start">
       <span class="avatar" style="background:${r.gender === 'أنثى' ? '#FCE7F3;color:#BE185D' : '#DBEAFE;color:#1D4ED8'}">${esc(clean(r.childName).charAt(0))}</span>
       <span class="flex-1 min-w-0 flex flex-col gap-1"><span class="font-bold truncate">${esc(r.childName)}${r.age !== '' ? ` <span class="muted text-sm num">· ${esc(r.age)} سنة</span>` : ''}</span>
       <span class="flex flex-wrap gap-1.5 text-xs"><span class="tag ${reqTag(r.status)}">${esc(r.status)}${r.status === 'قائمة الانتظار' && r.waitPos ? ' · ' + fmtNum(r.waitPos) : ''}</span><span class="tag">${esc(r.programName)}</span><span class="tag num ltr">${esc(r.ref)}</span>${Number(r.siblings) > 1 ? `<span class="tag">👨‍👧‍👦 ${fmtNum(r.siblings)} إخوة</span>` : ''}${r.existing ? '<span class="tag warn">مسجّل سابقاً</span>' : ''}${r.health ? '<span class="tag bad">⚕️ صحية</span>' : ''}</span>
       <span class="muted text-xs">${esc(r.guardianName)} · <span class="num">${fmtDate(r.createdAt)} ${fmtTime(r.createdAt)}</span></span></span></button>`).join('') : emptyState(ui.rqF === 'بانتظار المراجعة' ? 'لا توجد طلبات بانتظار المراجعة' : 'لا توجد طلبات هنا', 'شارك رابط صفحة التسجيل أو رمز QR مع الأهالي.')}</section>`;
   bindPublishCard(v);
+  if($('#rqXls', v)) $('#rqXls', v).onclick = () => exportRequests(list, ui.rqF === '__all' ? 'كل الطلبات' : ui.rqF);
+  if($('#rqBulk', v)) $('#rqBulk', v).onclick = e => bulkAccept(list.filter(r => r.status === 'بانتظار المراجعة'), e.currentTarget);
   $('#rqQr', v).onclick = () => qrSheet(null);
   $('#rqCopy', v).onclick = () => { try { navigator.clipboard.writeText(regPageUrl()).then(() => toast('نُسخ رابط صفحة التسجيل')); } catch(e){ toast(regPageUrl(), 'warn'); } };
   $('#rqOpen', v).onclick = () => openExternal(regPageUrl());
@@ -2734,6 +2738,7 @@ function requestSheet(r){
       ${row('ولي الأمر', r.guardianName + (r.relation ? ' (' + r.relation + ')' : ''))}${row('الجوال', r.phone + (r.phone2 ? ' / ' + r.phone2 : ''), 'num ltr')}${row('هوية ولي الأمر', r.guardianNid, 'num')}${row('العنوان', r.address)}${row('كيف عرفوا عنا', r.heardFrom)}${row('المصدر', r.source)}${row('موافقة التصوير', r.photoConsent)}${row('الموقّع', r.signer)}${row('تاريخ الطلب', fmtDate(r.createdAt) + ' ' + fmtTime(r.createdAt), 'num')}
       ${r.reviewedBy ? row('آخر قرار', r.reviewedBy + ' · ' + fmtDate(r.reviewedAt)) : ''}${row('ملاحظة الإدارة', r.reviewNote)}${r.notifiedAt ? row('آخر إشعار لولي الأمر', fmtDate(r.notifiedAt) + ' ' + fmtTime(r.notifiedAt), 'num') : ''}</div>
     ${sibs.length ? `<div class="text-sm mb-3">👨‍👧‍👦 في نفس الطلب: ${sibs.map(x => `<button class="chip" style="min-height:34px;margin:2px" data-sib="${esc(x.id)}">${esc(x.childName.split(' ')[0])} · ${esc(x.status)}</button>`).join('')}</div>` : ''}
+    ${r.consentText ? `<details class="card p-3 mb-3 text-sm"><summary class="font-bold cursor-pointer">📝 نص الإقرار الذي وقّعه ولي الأمر${r.consentVersion ? ' (نسخة ' + esc(r.consentVersion) + ')' : ''}</summary><div class="leading-7 mt-2" style="white-space:pre-wrap">${esc(r.consentText)}</div></details>` : ''}
     <div id="rqDoc" class="mb-3"><button class="btn btn-ghost w-full" id="rqDocBtn">✍️ عرض التوقيع ونسخة الإقرار (PDF)</button></div>
     <div class="grid grid-cols-2 gap-2 mb-2"><button class="btn" style="background:#16A34A;color:#fff" id="rqWa">💬 واتساب</button><button class="btn btn-navy" id="rqTel">📞 اتصال</button></div>
     ${r.status === 'قائمة الانتظار' ? '<button class="btn w-full mb-2" style="background:var(--ok-bg);color:var(--ok);border:1.5px solid var(--ok)" id="rqSeat">🔔 إبلاغ ولي الأمر بتوفر مقعد</button>' : ''}
@@ -2779,6 +2784,69 @@ function requestSheet(r){
     if($('#rqStu', sh)) $('#rqStu', sh).onclick = () => openStudent(r.studentId);
   });
 }
+/* ---------- admin: edit the declaration and photo-consent options shown to parents ---------- */
+const PHOTO_LABELS = {all: 'سبارك والشركاء', ours: 'صفحات سبارك فقط', noface: 'بدون إظهار الوجه', none: 'غير موافق'};
+function consentEditor(set){
+  const c = set.consent;
+  if(!c){ toast('حدّث كود الخادم (Code.gs) لتفعيل تعديل البنود', 'err'); return; }
+  openSheet(`<h3 class="text-lg font-extrabold mb-1">بنود الإقرار وموافقة التصوير</h3>
+    <div class="muted text-sm mb-3 leading-6">ما تكتبه هنا يظهر للأهالي فوراً. كل طلب يحفظ نص البنود الذي وقّع عليه ولي الأمر، فتعديلها لا يغيّر الطلبات السابقة. النسخة الحالية: <b class="num">${esc(c.version)}</b></div>
+    <form id="ceF" class="flex flex-col gap-4 pb-2" novalidate>
+      <div class="field"><label for="ceTerms">بنود الإقرار (كل بند في سطر)</label><textarea id="ceTerms" class="inp" style="min-height:260px;line-height:1.8">${esc(c.terms.join('\n'))}</textarea><div class="hint">مثال لبند جديد: «أوافق على مشاركة اسم الطالب مع مؤسسة … لأغراض شهادة البرنامج».</div></div>
+      <div class="field"><label for="ceIntro">مقدمة موافقة التصوير</label><textarea id="ceIntro" class="inp" style="min-height:70px">${esc(c.photoIntro)}</textarea></div>
+      ${c.photo.map(o => `<div class="card p-3 flex flex-col gap-2" data-ph="${o.k}" style="background:var(--bg)">
+        <div class="flex items-center justify-between gap-2"><b class="text-sm">خيار: ${PHOTO_LABELS[o.k]}</b><div class="seg" style="max-width:170px" data-on>${[['1', 'ظاهر'], ['0', 'مخفي']].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${(o.on !== false ? '1' : '0') === k}">${l}</button>`).join('')}</div></div>
+        <input class="inp" data-t value="${esc(o.t)}" placeholder="نص الخيار">
+        <textarea class="inp" data-d style="min-height:64px" placeholder="شرح أو شرط (اختياري)">${esc(o.d)}</textarea></div>`).join('')}
+      <div class="hint">أسماء الشركاء تُكتب في «إعدادات صفحة التسجيل» وتظهر تحت خيار «سبارك والشركاء».</div>
+      <button class="btn btn-amber" id="ceSave">حفظ ونشر البنود</button>
+      <button type="button" class="btn btn-ghost" id="ceReset">استعادة النص الافتراضي</button>
+    </form>`, sh => {
+    $$('[data-on] button', sh).forEach(b => b.onclick = () => { $$('button', b.parentElement).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    const save = async (settings, btn, msg) => { busy(btn, true);
+      try { const r = await api('savePublicSettings', {settings}); if(ui.rq) ui.rq.settings = r.settings; state.regSettings = r.settings; persist(); closeSheet(); toast(msg); render(true); }
+      catch(err){ toast(err.message, 'err'); busy(btn, false); } };
+    $('#ceF', sh).addEventListener('submit', e => { e.preventDefault();
+      const terms = $('#ceTerms', sh).value.split('\n').map(x => x.trim()).filter(Boolean);
+      if(!terms.length) return toast('اكتب بنداً واحداً على الأقل', 'warn');
+      const photo = {}; $$('[data-ph]', sh).forEach(card => { photo[card.dataset.ph] = {t: clean($('[data-t]', card).value), d: $('[data-d]', card).value.trim(), on: $('[data-on] [aria-pressed=true]', card).dataset.v === '1'}; });
+      if(!Object.values(photo).some(o => o.on)) return toast('أبقِ خياراً واحداً على الأقل ظاهراً', 'warn');
+      if(Object.values(photo).some(o => o.on && !o.t)) return toast('اكتب نص كل خيار ظاهر', 'warn');
+      save({terms, photoIntro: $('#ceIntro', sh).value, photo}, $('#ceSave', sh), 'نُشرت البنود الجديدة في صفحة التسجيل');
+    });
+    $('#ceReset', sh).onclick = async e => { if(await confirmBox({title: 'استعادة النص الافتراضي؟', text: 'تُحذف تعديلاتك على البنود والخيارات.', okText: 'استعادة'})) save({resetConsent: true}, e.currentTarget, 'عادت البنود الافتراضية'); };
+  });
+}
+function exportRequests(list, label){
+  if(!list.length) return toast('لا توجد طلبات للتصدير', 'warn');
+  const wb = XLSX.utils.book_new(); setRTL(wb); const used = new Set();
+  const heads = ['م', 'رقم الطلب', 'تاريخ الطلب', 'الحالة', 'ترتيب الانتظار', 'البرنامج', 'اسم الطالب', 'رقم الهوية', 'تاريخ الميلاد', 'العمر', 'الجنس', 'الصف', 'المدرسة', 'ملاحظات صحية', 'ولي الأمر', 'الصلة', 'الجوال', 'جوال إضافي', 'العنوان', 'كيف عرفوا عنا', 'موافقة التصوير', 'مسجّل سابقاً', 'ملاحظة الإدارة', 'المصدر'];
+  const widths = [5, 12, 16, 15, 8, 24, 28, 12, 12, 6, 7, 10, 18, 24, 24, 8, 13, 13, 20, 14, 24, 18, 24, 12];
+  const rowOf = (r, i) => [i + 1, r.ref, fmtDate(r.createdAt) + ' ' + fmtTime(r.createdAt), r.status, r.status === 'قائمة الانتظار' ? r.waitPos || '' : '', r.programName, r.childName, r.nid, r.dob, r.age, r.gender, r.grade, r.school, r.health, r.guardianName, r.relation, r.phone, r.phone2, r.address, r.heardFrom, r.photoConsent, r.existing ? 'نعم' : '', r.reviewNote, r.source];
+  const sorted = [...list].sort((a, b) => collator.compare(a.programName || '', b.programName || '') || String(a.createdAt).localeCompare(String(b.createdAt)));
+  XLSX.utils.book_append_sheet(wb, styledSheet('طلبات التسجيل الإلكتروني — ' + label, heads, widths, sorted.map(rowOf), [5, 6, 12, 13, 14, 18, 20, 22]), safeSheetName('كل الطلبات', used));
+  [...new Set(sorted.map(r => r.programName))].forEach(pn => { const l = sorted.filter(r => r.programName === pn);
+    XLSX.utils.book_append_sheet(wb, styledSheet('طلبات برنامج: ' + pn, heads, widths, l.map(rowOf), [5, 6, 12, 13, 14, 18, 20, 22]), safeSheetName(pn, used)); });
+  writeWb(wb, 'طلبات التسجيل ' + label.replace(/[\/\\]/g, '-') + ' ' + todayISO() + '.xlsx');
+}
+async function bulkAccept(list, btn){
+  const seats = (ui.rq && ui.rq.seats) || {};
+  const over = [...new Set(list.map(r => r.programId))].filter(pid => { const s = seats[pid]; return s && s.capacity != null && s.enrolled + list.filter(r => r.programId === pid).length > s.capacity; });
+  if(!(await confirmBox({title: 'قبول ' + list.length + ' طلب؟', text: 'يُسجَّل كل طالب في برنامجه (بدون مجموعة).' + (over.length ? ' تنبيه: ' + over.length + ' برنامج سيتجاوز عدد مقاعده.' : '') + ' رسائل واتساب تُرسل لاحقاً من كل طلب.', okText: 'قبول الكل'}))) return;
+  busy(btn, true, 'جارٍ القبول…'); let ok = 0; const fails = [];
+  for(const r of list){
+    try { const x = await api('reviewRequest', {id: r.id, decision: 'accept'}); Object.assign(r, x.request); ok++;
+      if(x.student){ const ex = studentById(x.student.id); if(ex) Object.assign(ex, x.student); else state.students.push(x.student); }
+      if(x.enrollments) state.enrollments = state.enrollments.filter(e => e.programId !== r.programId).concat(x.enrollments);
+      btn.textContent = 'قُبل ' + ok + ' من ' + list.length + '…'; }
+    catch(e){ fails.push(r.childName.split(' ')[0] + ': ' + e.message); }
+  }
+  persist(); state.regPending = Math.max(0, (state.regPending || 0) - ok);
+  toast('قُبل ' + ok + ' طلب' + (fails.length ? '، وتعذّر ' + fails.length : ''), fails.length ? 'warn' : 'ok');
+  if(fails.length) openSheet(`<h3 class="text-lg font-extrabold mb-3">طلبات لم تُقبل</h3><div class="text-sm leading-7 mb-3">${fails.map(esc).join('<br>')}</div><div class="pb-2"></div>`);
+  loadRequests(true);
+}
+
 function regSettingsSheet(set){
   openSheet(`<h3 class="text-lg font-extrabold mb-3">إعدادات صفحة التسجيل</h3>
     <form id="rsF" class="flex flex-col gap-4 pb-2" novalidate>
@@ -2789,7 +2857,9 @@ function regSettingsSheet(set){
       <div class="field"><label for="rsMax">أقصى عدد أبناء في الطلب الواحد</label><input id="rsMax" class="inp num" inputmode="numeric" value="${esc(set.maxChildren || 5)}"></div>
       <div class="field"><label for="rsUrl">رابط الصفحة (متقدم)</label><input id="rsUrl" class="inp ltr" style="font-size:.8rem;text-align:left" placeholder="${REG_PAGE_DEFAULT}" value="${esc(set.pageUrl || '')}"><div class="hint">اتركه فارغاً لاستخدام الرابط الافتراضي.</div></div>
       <button class="btn btn-amber" id="rsSave">حفظ الإعدادات</button>
+      <button type="button" class="btn btn-navy" id="rsConsent">📝 تعديل بنود الإقرار وموافقة التصوير</button>
     </form>`, sh => {
+    $('#rsConsent', sh).onclick = () => { closeSheet(); setTimeout(() => consentEditor(set), 250); };
     let open = set.open !== false;
     $$('#rsOpen button', sh).forEach(b => b.onclick = () => { open = b.dataset.v === '1'; $$('#rsOpen button', sh).forEach(x => x.setAttribute('aria-pressed', x === b)); });
     $('#rsF', sh).addEventListener('submit', async e => { e.preventDefault(); const b = $('#rsSave', sh); busy(b, true);
@@ -2829,7 +2899,9 @@ function qrSheet(p){
     <div class="card p-3 mb-3 flex justify-center" id="qrBox"></div>
     <div class="ltr text-xs muted mb-3" style="word-break:break-all;text-align:left">${esc(plain)}</div>
     <div class="grid grid-cols-2 gap-2 mb-2"><button class="btn btn-amber" id="qrPoster">🖼️ ملصق للطباعة</button><button class="btn btn-ghost" id="qrPng">⬇ رمز QR فقط</button></div>
-    <div class="grid grid-cols-2 gap-2 pb-2"><button class="btn" style="background:#16A34A;color:#fff" id="qrWa">💬 مشاركة واتساب</button><button class="btn btn-navy" id="qrCopy">نسخ الرابط</button></div>`, sh => {
+    <div class="grid grid-cols-2 gap-2 mb-2"><button class="btn" style="background:#16A34A;color:#fff" id="qrWa">💬 مشاركة واتساب</button><button class="btn btn-navy" id="qrCopy">نسخ الرابط</button></div>
+    <button class="btn btn-ghost w-full mb-2" id="qrOpen">👁️ معاينة كما يراها الأهالي</button><div class="pb-2"></div>`, sh => {
+    $('#qrOpen', sh).onclick = () => openExternal(plain);
     const qc = qrCanvas(url, 520); qc.style.width = '240px'; qc.style.height = '240px'; $('#qrBox', sh).appendChild(qc);
     const name = p ? p.name : 'سبارك';
     $('#qrPng', sh).onclick = () => qc.toBlob(b => saveFile('QR تسجيل ' + name + '.png', b, 'image/png'), 'image/png');

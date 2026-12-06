@@ -1286,11 +1286,11 @@ SH.requests = 'طلبات التسجيل الإلكتروني';
 SCHEMA.requests = {
   keys: ['id', 'ref', 'createdAt', 'status', 'programId', 'programName', 'childName', 'nid', 'dob', 'age', 'gender', 'grade', 'school', 'health',
     'guardianName', 'relation', 'guardianNid', 'phone', 'phone2', 'address', 'heardFrom', 'photoConsent', 'consentVersion', 'signer',
-    'signatureUrl', 'pdfUrl', 'batch', 'siblings', 'waitPos', 'studentId', 'existing', 'reviewedBy', 'reviewedAt', 'reviewNote', 'notifiedAt', 'source'],
+    'signatureUrl', 'pdfUrl', 'batch', 'siblings', 'waitPos', 'studentId', 'existing', 'reviewedBy', 'reviewedAt', 'reviewNote', 'notifiedAt', 'source', 'consentText'],
   heads: ['المعرف', 'رقم الطلب', 'تاريخ الطلب', 'الحالة', 'معرف البرنامج', 'البرنامج المطلوب', 'اسم الطالب', 'رقم الهوية', 'تاريخ الميلاد', 'العمر', 'الجنس', 'الصف الدراسي', 'المدرسة', 'ملاحظات صحية',
     'اسم ولي الأمر', 'صلة القرابة', 'هوية ولي الأمر', 'جوال ولي الأمر', 'جوال إضافي', 'العنوان / المنطقة', 'كيف عرفتم عنا', 'موافقة التصوير', 'نسخة الإقرار', 'الموقّع',
-    'التوقيع (Drive)', 'الإقرار PDF (Drive)', 'رقم الدفعة', 'عدد الإخوة في الطلب', 'ترتيب الانتظار', 'معرف الطالب بعد القبول', 'مسجّل سابقاً', 'راجعه', 'تاريخ المراجعة', 'ملاحظة الإدارة', 'آخر إشعار لولي الأمر', 'المصدر'],
-  widths: [10, 95, 135, 115, 10, 170, 210, 105, 100, 55, 65, 100, 140, 200, 170, 90, 105, 115, 115, 150, 120, 210, 80, 150, 160, 160, 95, 80, 80, 110, 160, 110, 135, 220, 135, 110],
+    'التوقيع (Drive)', 'الإقرار PDF (Drive)', 'رقم الدفعة', 'عدد الإخوة في الطلب', 'ترتيب الانتظار', 'معرف الطالب بعد القبول', 'مسجّل سابقاً', 'راجعه', 'تاريخ المراجعة', 'ملاحظة الإدارة', 'آخر إشعار لولي الأمر', 'المصدر', 'نص الإقرار الموقّع'],
+  widths: [10, 95, 135, 115, 10, 170, 210, 105, 100, 55, 65, 100, 140, 200, 170, 90, 105, 115, 115, 150, 120, 210, 80, 150, 160, 160, 95, 80, 80, 110, 160, 110, 135, 220, 135, 110, 360],
   text: ['id', 'ref', 'programId', 'nid', 'dob', 'guardianNid', 'phone', 'phone2', 'batch', 'studentId']
 };
 var REQ_ST = { pending: 'بانتظار المراجعة', wait: 'قائمة الانتظار', ok: 'مقبول', no: 'مرفوض', cancel: 'ملغى' };
@@ -1301,6 +1301,36 @@ var PHOTO_CONSENT = {
   none: 'غير موافق على التصوير'
 };
 var CONSENT_VERSION = '2026.1';
+/* Default declaration clauses and photo-consent options. Admins can edit both from the app
+   (savePublicSettings: terms, photoIntro, photo); every request stores the exact text the parent signed. */
+var DEFAULT_TERMS = [
+  'أقرّ بأن جميع البيانات المدخلة صحيحة، وأنني ولي أمر الطالب/الطلاب المذكورين أو المخوّل قانونياً بتسجيلهم.',
+  'أوافق على التزام الطالب بأنظمة المؤسسة وآدابها ومواعيد الجلسات، وأعلم أن الغياب المتكرر دون عذر قد يؤدي إلى منح المقعد لطالب على قائمة الانتظار.',
+  'أتحمّل مسؤولية توصيل الطالب واستلامه في المواعيد المحددة، وأُبلغ المؤسسة مسبقاً بأي شخص آخر مخوّل باستلامه.',
+  'أقرّ بأنني أفصحت عن أي حالة صحية أو حساسية تستدعي الانتباه، وأوافق على تقديم الإسعافات الأولية للطالب عند الحاجة مع إبلاغي فوراً.',
+  'أعلم أن برامج المؤسسة وخدماتها مجانية، وأن قبول الطلب يخضع لتوفر المقاعد ومناسبة البرنامج لعمر الطالب، وأن الطلب لا يُعد تسجيلاً نهائياً حتى يصلني تأكيد من المؤسسة.',
+  'أوافق على استخدام بياناتي وبيانات الطالب لأغراض التسجيل والمتابعة والتواصل فقط، دون مشاركتها مع أي جهة خارجية إلا بما تسمح به موافقة التصوير أدناه.',
+  'أقرّ بأن توقيعي الإلكتروني على هذا الطلب يُعادل توقيعي الخطي، وأنه يمكنني تعديل موافقة التصوير أو سحبها في أي وقت بالتواصل مع المؤسسة.'
+];
+var DEFAULT_PHOTO_INTRO = 'نوثّق أنشطة الطلاب ونشارك إنجازاتهم في المواد الإعلامية والإعلانية. اختر ما يناسبك:';
+var PHOTO_KEYS = ['all', 'ours', 'noface', 'none'];
+var DEFAULT_PHOTO = {
+  all: { t: 'أوافق على التصوير والنشر على صفحات سبارك وشركائها', d: 'الصور والفيديوهات من الأنشطة تُنشر على صفحات المؤسسة ومنصاتها، ومنصات الشركاء والجهات الداعمة للبرامج.', on: true },
+  ours: { t: 'أوافق على النشر على صفحات سبارك فقط', d: 'تُنشر على صفحات المؤسسة ومنصاتها الرسمية فقط، ولا تُشارك مع الشركاء.', on: true },
+  noface: { t: 'أوافق على التصوير دون إظهار وجه الطالب', d: 'يُسمح بصور الأعمال والأنشطة من الخلف أو مع إخفاء الوجه.', on: true },
+  none: { t: 'لا أوافق على تصوير الطالب أو نشر صوره', d: 'لن يظهر الطالب في أي مواد إعلامية أو إعلانية.', on: true }
+};
+/** the declaration currently offered to parents (admin edits, or the defaults) */
+function consentOf_(set) {
+  set = set || publicSettings_();
+  var terms = Array.isArray(set.terms) && set.terms.filter(String).length ? set.terms.filter(String) : DEFAULT_TERMS;
+  var photo = PHOTO_KEYS.map(function (k) {
+    var c = (set.photo && set.photo[k]) || {}, d = DEFAULT_PHOTO[k];
+    return { k: k, t: clean_(c.t) || d.t, d: c.d === undefined ? d.d : String(c.d || '').trim(), on: c.on === undefined ? true : c.on !== false };
+  });
+  if (!photo.some(function (o) { return o.on; })) photo.forEach(function (o) { o.on = true; });
+  return { terms: terms, photoIntro: set.photoIntro === undefined ? DEFAULT_PHOTO_INTRO : String(set.photoIntro || ''), photo: photo, version: set.consentVersion || CONSENT_VERSION };
+}
 var PUB_DEFAULTS = { open: true, notice: '', whatsapp: '972593233308', partners: '', pageUrl: '', maxChildren: 5 };
 
 function publicSettings_() {
@@ -1349,7 +1379,7 @@ function pubInfo_() {
   var set = publicSettings_();
   var out = {
     org: ORG_NAME, open: set.open !== false, notice: set.notice || '', whatsapp: set.whatsapp || '', partners: set.partners || '',
-    maxChildren: Number(set.maxChildren) || 5, consentVersion: CONSENT_VERSION,
+    maxChildren: Number(set.maxChildren) || 5, consentVersion: consentOf_(set).version, consent: consentOf_(set),
     categories: readAll_('cats').filter(function (c) { return c.name; }).map(function (c) { return { name: c.name, min: c.min, max: c.max }; }),
     programs: programs.map(function (x) {
       var s = seats[x.id];
@@ -1404,7 +1434,12 @@ function pubSubmit_(p) {
   if (!kids.length) throw err_('BAD', 'أضف طالباً واحداً على الأقل');
   if (kids.length > (Number(set.maxChildren) || 5)) throw err_('BAD', 'عدد الطلاب في الطلب الواحد أكبر من المسموح');
   if (c.agree !== true) throw err_('BAD', 'يجب الموافقة على الإقرار');
-  if (!PHOTO_CONSENT[c.photo]) throw err_('BAD', 'اختر موافقة التصوير');
+  var CONS = consentOf_(set), photoOpt = CONS.photo.filter(function (o) { return o.k === c.photo && o.on; })[0];
+  if (!photoOpt) throw err_('BAD', 'اختر موافقة التصوير');
+  if (c.version && String(c.version) !== String(CONS.version)) throw err_('CHANGED', 'تم تحديث نص الإقرار للتو. أعد تحميل الصفحة وراجع البنود ثم وقّع من جديد.');
+  var consentText = 'نسخة الإقرار ' + CONS.version + '\n' + CONS.terms.map(function (t, i) { return (i + 1) + '. ' + t; }).join('\n') +
+    '\nموافقة التصوير: ' + photoOpt.t + (photoOpt.d ? ' — ' + photoOpt.d : '') + (c.photo === 'all' && set.partners ? '\nالشركاء: ' + set.partners : '') +
+    (c.method === 'voice' ? '\nطريقة التوقيع: موافقة صوتية عبر المساعد الصوتي للتسجيل (تمت قراءة البنود صوتياً على ولي الأمر وأكّد موافقته، والتوقيع مولّد من اسمه)' : '');
   var signer = clean_(c.signer).slice(0, 120);
   if (signer.length < 5) throw err_('BAD', 'اكتب اسم الموقّع');
   if (!/^data:image\/png;base64,/.test(String(p.signature || '')) || String(p.signature).length < 1500) throw err_('BAD', 'التوقيع مطلوب');
@@ -1451,8 +1486,8 @@ function pubSubmit_(p) {
       id: uid_(), ref: rows.length > 1 ? ref + '-' + (i + 1) : ref, createdAt: now, status: o.status, programId: o.programId, programName: o.programName,
       childName: o.childName, nid: o.nid, dob: o.dob, age: o.age, gender: o.gender, grade: o.grade, school: o.school, health: o.health,
       guardianName: guardian.name, relation: guardian.relation, guardianNid: guardian.nid, phone: guardian.phone, phone2: guardian.phone2, address: guardian.address, heardFrom: guardian.heardFrom,
-      photoConsent: PHOTO_CONSENT[c.photo], consentVersion: CONSENT_VERSION, signer: signer, signatureUrl: sigUrl, pdfUrl: '', batch: batch, siblings: rows.length,
-      waitPos: o.waitPos || '', studentId: '', existing: o.existing, reviewedBy: '', reviewedAt: '', reviewNote: '', notifiedAt: '', source: clean_(p.src).slice(0, 40) || 'صفحة التسجيل'
+      photoConsent: PHOTO_CONSENT[c.photo], consentVersion: CONS.version, signer: signer, signatureUrl: sigUrl, pdfUrl: '', batch: batch, siblings: rows.length,
+      waitPos: o.waitPos || '', studentId: '', existing: o.existing, reviewedBy: '', reviewedAt: '', reviewNote: '', notifiedAt: '', source: clean_(p.src).slice(0, 40) || 'صفحة التسجيل', consentText: consentText.slice(0, 20000)
     };
     return r;
   });
@@ -1505,7 +1540,8 @@ function listRequests_() {
     .forEach(function (r) { waits[r.programId] = (waits[r.programId] || 0) + 1; r.waitPos = waits[r.programId]; });
   var programs = readAll_('programs');
   var seats = seatMap_(programs, readAll_('enroll'), list);
-  return { requests: list, seats: seats, settings: publicSettings_(), consent: PHOTO_CONSENT };
+  var set = publicSettings_(); set.consent = consentOf_(set);
+  return { requests: list, seats: seats, settings: set, consent: PHOTO_CONSENT };
 }
 function driveIdOf_(url) { var m = String(url || '').match(/[-\w]{25,}/); return m ? m[0] : ''; }
 function requestDoc_(id) {
@@ -1571,7 +1607,18 @@ function savePublicSettings_(user, s) {
   if (s.whatsapp !== undefined) { var w = digits_(s.whatsapp); cur.whatsapp = w.length >= 9 ? w : ''; }
   if (s.pageUrl !== undefined) cur.pageUrl = /^https:\/\/\S+$/.test(String(s.pageUrl || '').trim()) ? String(s.pageUrl).trim() : '';
   if (s.maxChildren !== undefined) cur.maxChildren = Math.min(8, Math.max(1, Number(s.maxChildren) || 5));
+  var before = JSON.stringify([cur.terms, cur.photo, cur.photoIntro]);
+  if (s.terms !== undefined) cur.terms = (Array.isArray(s.terms) ? s.terms : String(s.terms || '').split('\n')).map(function (t) { return String(t || '').replace(/^\s*\d+[.)\-]\s*/, '').trim().slice(0, 1200); }).filter(String).slice(0, 25);
+  if (s.photoIntro !== undefined) cur.photoIntro = String(s.photoIntro || '').trim().slice(0, 600);
+  if (s.photo !== undefined) {
+    var ph = {};
+    PHOTO_KEYS.forEach(function (k) { var o = (s.photo || {})[k]; if (o) ph[k] = { t: clean_(o.t).slice(0, 200), d: String(o.d || '').trim().slice(0, 600), on: o.on !== false }; });
+    cur.photo = ph;
+  }
+  if (s.resetConsent === true) { delete cur.terms; delete cur.photo; delete cur.photoIntro; }
+  if (JSON.stringify([cur.terms, cur.photo, cur.photoIntro]) !== before) cur.consentVersion = tz_(new Date(), 'yyyy.MM.dd-HHmm');
   PropertiesService.getScriptProperties().setProperty('publicSettings', JSON.stringify(cur));
+  cur.consent = consentOf_(cur);
   try { CacheService.getScriptCache().remove('pubInfo'); } catch (e) {}
   log_(user.username, 'إعدادات صفحة التسجيل', cur.open ? 'مفتوح' : 'مغلق');
   return { settings: cur };
