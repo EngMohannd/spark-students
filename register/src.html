@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>التسجيل في برامج مؤسسة سبارك للابتكار والإبداع</title>
+<meta name="description" content="سجّل طفلك في برامج سبارك المجانية للابتكار والإبداع: اختر البرنامج، املأ البيانات، ووقّع إلكترونياً خلال دقائق.">
+<meta name="theme-color" content="#0F172A">
+<meta property="og:title" content="التسجيل في برامج مؤسسة سبارك للابتكار والإبداع">
+<meta property="og:description" content="برامج مجانية للأطفال واليافعين — سجّل إلكترونياً ووقّع الإقرار من جوالك.">
+<link rel="icon" href="/*ICON_PNG*/">
+<style>
+/*FONTS*/
+:root{--navy:#0F172A;--navy2:#1E293B;--amber:#F59E0B;--amber-d:#B45309;--amber-l:#FEF3C7;--bg:#F1F5F9;--card:#fff;--ink:#0F172A;--muted:#64748B;--line:#E2E8F0;--ok:#15803D;--ok-bg:#DCFCE7;--bad:#B91C1C;--bad-bg:#FEE2E2;--warn:#B45309;--warn-bg:#FEF3C7;--r:18px;--sh:0 1px 2px rgba(15,23,42,.06),0 6px 20px rgba(15,23,42,.06)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Tajawal,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+img{max-width:100%;display:block}
+.num{font-variant-numeric:tabular-nums}
+.ltr{direction:ltr;unicode-bidi:plaintext}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+.muted{color:var(--muted)}
+.hidden{display:none!important}
+/* header */
+.top{background:var(--navy);color:#fff;position:sticky;top:0;z-index:30;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.top .wrap{display:flex;align-items:center;gap:12px;min-height:64px}
+.top .mark{width:44px;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center;flex:none;overflow:hidden}
+.top .mark img{width:38px;height:38px;object-fit:contain}
+.top .t1{font-weight:800;font-size:.98rem;line-height:1.3}
+.top .t2{font-size:.8rem;color:#CBD5E1}
+.top .act{margin-inline-start:auto;display:flex;gap:8px}
+.tbtn{white-space:nowrap;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:12px;padding:8px 12px;font-weight:700;font-size:.85rem;min-height:42px}
+/* hero */
+.hero{background:radial-gradient(900px 300px at 85% -10%,rgba(245,158,11,.35),transparent 60%),linear-gradient(160deg,#0F172A,#1E293B 70%);color:#fff;padding:34px 0 64px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;inset:auto -40px -60px auto;width:260px;height:260px;border-radius:50%;border:38px solid rgba(245,158,11,.12)}
+.hero h1{font-size:clamp(1.6rem,5.4vw,2.5rem);line-height:1.3;margin:10px 0 8px;font-weight:800}
+.hero h1 b{color:var(--amber)}
+.hero p{color:#CBD5E1;max-width:640px;margin:0 0 18px}
+.pill{display:inline-flex;align-items:center;gap:6px;background:rgba(245,158,11,.16);color:#FCD34D;border:1px solid rgba(245,158,11,.35);border-radius:999px;padding:4px 12px;font-weight:700;font-size:.85rem}
+.hero .stats{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 22px}
+.hero .stat{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px 14px;min-width:110px}
+.hero .stat b{display:block;font-size:1.5rem;font-weight:800;color:#fff}
+.hero .stat span{font-size:.8rem;color:#CBD5E1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:12px 18px;font-weight:800;min-height:52px;transition:transform .08s,box-shadow .2s,background .2s}
+.btn:active{transform:scale(.98)}
+.btn-amber{background:var(--amber);color:#1F1300;box-shadow:0 6px 18px rgba(245,158,11,.35)}
+.btn-amber:hover{background:#FBBF24}
+.btn-navy{background:var(--navy);color:#fff}
+.btn-ghost{background:#fff;color:var(--navy);border:1.5px solid var(--line)}
+.btn-wa{background:#16A34A;color:#fff}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.btn-sm{min-height:42px;padding:8px 14px;border-radius:12px;font-size:.9rem}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+/* main */
+main{margin-top:-38px;position:relative;z-index:2}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);border:1px solid rgba(226,232,240,.7)}
+.notice{padding:14px 16px;border-radius:14px;background:var(--amber-l);color:#78350F;border:1px solid #FCD34D;font-weight:500;margin-bottom:14px;display:flex;gap:10px}
+.notice.bad{background:var(--bad-bg);color:var(--bad);border-color:#FCA5A5}
+.sec-h{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:28px 0 12px}
+.sec-h h2{margin:0;font-size:1.35rem;font-weight:800}
+.agebar{padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.agebar label{font-weight:800}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:999px;min-width:44px;min-height:40px;padding:4px 12px;font-weight:700}
+.chip[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+/* programs */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+.prog{display:flex;flex-direction:column;overflow:hidden;transition:transform .15s,box-shadow .2s}
+.prog:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(15,23,42,.12)}
+.prog.dim{opacity:.55}
+.prog .img{position:relative;aspect-ratio:16/9;background:#1E293B;overflow:hidden}
+.prog .img img{width:100%;height:100%;object-fit:cover}
+.badge{position:absolute;top:12px;inset-inline-start:12px;border-radius:999px;padding:4px 10px;font-size:.8rem;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.b-open{background:#DCFCE7;color:#166534}.b-full{background:#FEF3C7;color:#92400E}.b-closed{background:#E2E8F0;color:#334155}
+.fit{position:absolute;bottom:10px;inset-inline-end:10px;background:var(--amber);color:#1F1300;border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:800}
+.prog .body{padding:16px;display:flex;flex-direction:column;gap:10px;flex:1}
+.prog h3{margin:0;font-size:1.2rem;font-weight:800;line-height:1.35}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{display:inline-flex;align-items:center;gap:4px;background:#F1F5F9;border-radius:10px;padding:3px 9px;font-size:.82rem;font-weight:700;color:#334155}
+.desc{color:#334155;font-size:.95rem;white-space:pre-line}
+.desc.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.more{background:none;border:0;color:var(--amber-d);font-weight:800;padding:0;align-self:flex-start;min-height:32px}
+.seats{display:flex;flex-direction:column;gap:6px}
+.bar{height:8px;border-radius:99px;background:#E2E8F0;overflow:hidden}
+.bar span{display:block;height:100%;border-radius:99px;background:var(--amber)}
+.seats .l{display:flex;justify-content:space-between;font-size:.85rem;font-weight:700}
+.prog .foot{display:flex;gap:8px;margin-top:auto}
+.prog .foot .btn{flex:1}
+.empty{padding:36px 18px;text-align:center}
+/* steps */
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.how .s{padding:16px;display:flex;gap:12px;align-items:flex-start}
+.how .n{width:38px;height:38px;border-radius:12px;background:var(--amber-l);color:var(--amber-d);display:grid;place-items:center;font-weight:800;flex:none}
+/* form */
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:50;overflow-y:auto;display:none}
+.sheet.on{display:block;animation:up .25s ease}
+@keyframes up{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+.fhead{position:sticky;top:0;background:var(--navy);color:#fff;z-index:5}
+.fhead .wrap{display:flex;align-items:center;gap:10px;min-height:60px}
+.fhead h2{margin:0;font-size:1.05rem;font-weight:800;flex:1}
+.close{width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:1.4rem;line-height:1}
+.steps{display:flex;gap:6px;padding:12px 0 4px}
+.steps div{flex:1;text-align:center;font-size:.78rem;white-space:nowrap;font-weight:700;color:#94A3B8}
+.steps div i{display:block;height:5px;border-radius:9px;background:rgba(255,255,255,.15);margin-bottom:6px}
+.steps div.on{color:#FCD34D}.steps div.on i{background:var(--amber)}
+.steps div.done i{background:#FCD34D}
+.fbody{max-width:720px;margin:0 auto;padding:16px 16px 120px}
+.fcard{padding:16px;margin-bottom:14px}
+.fcard h3{margin:0 0 12px;font-size:1.1rem;font-weight:800;display:flex;align-items:center;gap:8px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field>label,.lbl{font-weight:700;font-size:.95rem}
+.req{color:var(--bad)}
+.inp{width:100%;border:1.5px solid #CBD5E1;border-radius:12px;padding:12px 14px;min-height:52px;background:#fff;font-size:1rem;outline:none;transition:border .15s,box-shadow .15s}
+.inp:focus{border-color:var(--amber);box-shadow:0 0 0 4px rgba(245,158,11,.18)}
+.inp.err{border-color:var(--bad);box-shadow:0 0 0 3px rgba(185,28,28,.12)}
+textarea.inp{min-height:84px;resize:vertical}
+.hint{font-size:.82rem;color:var(--muted)}
+.hint.err{color:var(--bad);font-weight:700}
+.hint.ok{color:var(--ok);font-weight:700}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media(max-width:520px){.g2{grid-template-columns:1fr}}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;min-height:50px;border-radius:12px;border:1.5px solid #CBD5E1;background:#fff;font-weight:800}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.kid{border-inline-start:5px solid var(--amber)}
+.kid .kh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.kid .kh b{font-size:1.05rem}
+.rm{background:var(--bad-bg);color:var(--bad);border:0;border-radius:10px;padding:6px 12px;font-weight:800;min-height:38px}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.sugg button{border:1.5px dashed var(--amber);background:var(--amber-l);color:#78350F;border-radius:999px;padding:4px 12px;font-weight:700;font-size:.85rem;min-height:36px}
+.pstate{border-radius:12px;padding:10px 12px;font-size:.9rem;font-weight:700}
+.pstate.open{background:var(--ok-bg);color:var(--ok)}.pstate.full{background:var(--warn-bg);color:var(--warn)}.pstate.age{background:#E0F2FE;color:#075985}
+.addkid{width:100%;border:2px dashed #CBD5E1;background:#fff;border-radius:16px;min-height:58px;font-weight:800;color:var(--navy)}
+.terms{max-height:300px;overflow:auto;background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:.92rem}
+.terms ol{margin:0;padding-inline-start:20px}
+.terms li{margin-bottom:8px}
+.check{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-weight:700;cursor:pointer}
+.check input{width:24px;height:24px;flex:none;accent-color:var(--amber);margin-top:2px}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:#fff;cursor:pointer;margin-bottom:8px;transition:border .15s,background .15s}
+.opt input{width:22px;height:22px;accent-color:var(--navy);flex:none;margin-top:3px}
+.opt b{display:block}
+.opt span{font-size:.85rem;color:var(--muted)}
+.opt:has(input:checked){border-color:var(--navy);background:#F8FAFC;box-shadow:0 0 0 3px rgba(15,23,42,.06)}
+.sigwrap{position:relative;border:2px dashed #94A3B8;border-radius:14px;background:#fff;touch-action:none;overflow:hidden}
+.sigwrap canvas{display:block;width:100%;height:200px;touch-action:none}
+.sigwrap .ph{position:absolute;inset:0;display:grid;place-items:center;color:#94A3B8;font-weight:700;pointer-events:none}
+.sigwrap .base{position:absolute;bottom:42px;inset-inline:22px;border-bottom:1.5px solid #CBD5E1;pointer-events:none}
+.sum{width:100%;border-collapse:collapse;font-size:.92rem}
+.sum td,.sum th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+.sum th{color:var(--muted);font-weight:700;font-size:.82rem}
+.fnav{position:fixed;bottom:0;inset-inline:0;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);z-index:6;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.fnav .in{max-width:720px;margin:0 auto;display:flex;gap:10px}
+.fnav .btn{flex:1}
+.fnav .btn.back{flex:0 0 34%}
+.errbox{background:var(--bad-bg);color:var(--bad);border-radius:12px;padding:12px 14px;font-weight:700;margin-bottom:12px}
+/* done */
+.done{text-align:center;padding:26px 18px}
+.done .ic{width:86px;height:86px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center;margin:0 auto 12px;font-size:2.6rem}
+.ref{display:inline-block;background:var(--navy);color:#fff;border-radius:14px;padding:10px 22px;font-size:1.7rem;font-weight:800;letter-spacing:.06em;margin:8px 0 4px}
+.st{display:inline-block;border-radius:999px;padding:3px 10px;font-size:.82rem;font-weight:800}
+.st-p{background:#E0F2FE;color:#075985}.st-w{background:var(--warn-bg);color:var(--warn)}.st-o{background:var(--ok-bg);color:var(--ok)}.st-n{background:var(--bad-bg);color:var(--bad)}.st-c{background:#E2E8F0;color:#334155}
+.list{display:flex;flex-direction:column;gap:8px;text-align:start;margin:16px 0}
+.li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;background:#F8FAFC;border:1px solid var(--line)}
+footer{padding:36px 0 40px;color:var(--muted);font-size:.88rem;text-align:center}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;z-index:90;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:92vw;text-align:center}
+.skel{background:linear-gradient(90deg,#E2E8F0,#F1F5F9,#E2E8F0);background-size:200% 100%;animation:sk 1.2s infinite;border-radius:var(--r);height:330px}
+@keyframes sk{to{background-position:-200% 0}}
+.spin{width:20px;height:20px;border:3px solid rgba(0,0,0,.15);border-top-color:currentColor;border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;opacity:0}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="mark"><img src="/*LOGO_MARK*/" alt=""></div>
+    <div><div class="t1">مؤسسة سبارك للابتكار والإبداع</div><div class="t2">بوابة التسجيل الإلكتروني</div></div>
+    <div class="act"><button class="tbtn" id="trackBtn">تتبّع طلبي</button></div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <span class="pill">✦ جميع برامجنا مجانية</span>
+    <h1>سجّل طفلك في برامج <b>سبارك</b><br>للابتكار والإبداع</h1>
+    <p>اختر البرنامج المناسب لعمر طفلك، واملأ الطلب ووقّع الإقرار من جوالك خلال دقائق. يمكنك تسجيل أكثر من أخ في نفس الطلب، وإن اكتملت المقاعد نضيفكم إلى قائمة الانتظار ونتواصل معكم فور توفر مقعد.</p>
+    <div class="stats" id="heroStats"></div>
+    <div class="row">
+      <button class="btn btn-amber" id="startBtn">ابدأ التسجيل الآن</button>
+      <a class="btn btn-ghost" href="#programs" style="text-decoration:none">تصفّح البرامج</a>
+    </div>
+  </div>
+</section>
+
+<main class="wrap">
+  <div id="notices"></div>
+  <div class="card agebar">
+    <label for="ageIn">كم عمر طفلك؟</label>
+    <div class="chips" id="ageChips" role="group" aria-label="اختر العمر"></div>
+    <span class="muted" style="font-size:.85rem">نُظهر لك البرامج المناسبة لعمره أولاً</span>
+  </div>
+
+  <div class="sec-h" id="programs"><h2>البرامج المتاحة للتسجيل</h2><span class="muted num" id="progCount"></span></div>
+  <div class="grid" id="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+
+  <div class="sec-h"><h2>كيف يتم التسجيل؟</h2></div>
+  <div class="how">
+    <div class="card s"><span class="n">1</span><div><b>اختر البرنامج</b><div class="muted" style="font-size:.9rem">حسب عمر طفلك واهتمامه، ويمكنك إضافة إخوته في نفس الطلب.</div></div></div>
+    <div class="card s"><span class="n">2</span><div><b>املأ البيانات ووقّع</b><div class="muted" style="font-size:.9rem">بيانات الطالب وولي الأمر، ثم الإقرار وموافقة التصوير بتوقيعك الإلكتروني.</div></div></div>
+    <div class="card s"><span class="n">3</span><div><b>احتفظ برقم الطلب</b><div class="muted" style="font-size:.9rem">نراجع الطلب ونتواصل معك لتأكيد التسجيل، وتتابع حالته من «تتبّع طلبي».</div></div></div>
+  </div>
+</main>
+
+<footer class="wrap">
+  <div style="font-weight:800;color:var(--navy)">مؤسسة سبارك للابتكار والإبداع</div>
+  <div>بياناتكم تُستخدم للتسجيل والتواصل فقط، ولا تُشارك مع أي جهة دون إذنكم.</div>
+  <div id="footContact" style="margin-top:6px"></div>
+</footer>
+
+<!-- Registration wizard -->
+<div class="sheet" id="form" role="dialog" aria-modal="true" aria-labelledby="fTitle">
+  <div class="fhead"><div class="wrap" style="max-width:720px">
+    <button class="close" id="fClose" aria-label="إغلاق">×</button>
+    <h2 id="fTitle">طلب تسجيل جديد</h2>
+  </div>
+  <div class="wrap" style="max-width:720px"><div class="steps" id="steps"><div data-s="1"><i></i>الطلاب</div><div data-s="2"><i></i>ولي الأمر</div><div data-s="3"><i></i>التوقيع</div></div></div></div>
+  <form class="fbody" id="fBody" novalidate autocomplete="on"></form>
+  <div class="fnav" id="fNav"><div class="in"><button type="button" class="btn btn-ghost back" id="fBack">السابق</button><button type="button" class="btn btn-amber" id="fNext">التالي</button></div></div>
+</div>
+
+<!-- Track -->
+<div class="sheet" id="track" role="dialog" aria-modal="true" aria-labelledby="tTitle">
+  <div class="fhead"><div class="wrap" style="max-width:720px"><button class="close" data-close="track" aria-label="إغلاق">×</button><h2 id="tTitle">تتبّع طلب التسجيل</h2></div></div>
+  <div class="fbody" id="tBody"></div>
+</div>
+
+<script>
+
+(function(){
+'use strict';
+const SERVER = (function(){ const q = new URLSearchParams(location.search).get('server'); if(q && /^(https:\/\/script\.google\.com\/|http:\/\/(localhost|127\.0\.0\.1)[:\/])/.test(q)) return q; return /*SERVER_URL*/''; })();
+const LOGO_FULL = '/*LOGO_FULL*/';
+const ORG = 'مؤسسة سبارك للابتكار والإبداع';
+const DRAFT = 'spark_reg_draft_v1', MINE = 'spark_reg_mine_v1';
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const digits = s => String(s == null ? '' : s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g, '');
+const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+const fmtN = n => Number(n).toLocaleString('ar-EG');
+const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch(e){ return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+function toast(msg, ms){ const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms || 3200); }
+function nidValid(n){ n = digits(n); if(n.length !== 9) return false; let s = 0; for(let i = 0; i < 9; i++){ let d = +n[i] * (i % 2 + 1); s += d > 9 ? d - 9 : d; } return s % 10 === 0; }
+const phoneValid = p => /^05[69]\d{7}$/.test(digits(p));
+function ageFrom(dob){ const d = new Date(dob); if(!dob || isNaN(d)) return null; const n = new Date(); let a = n.getFullYear() - d.getFullYear(); const m = n.getMonth() - d.getMonth(); if(m < 0 || (m === 0 && n.getDate() < d.getDate())) a--; return a >= 0 && a < 120 ? a : null; }
+const fitsAge = (p, a) => a != null && (p.minAge === '' || p.minAge == null || a >= +p.minAge) && (p.maxAge === '' || p.maxAge == null || a <= +p.maxAge);
+const ageText = p => p.minAge !== '' && p.minAge != null ? (+p.maxAge >= 99 || p.maxAge === '' ? fmtN(p.minAge) + '+ سنة' : fmtN(p.minAge) + '–' + fmtN(p.maxAge) + ' سنة') : 'كل الأعمار';
+const fmtDate = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('ar-EG', {day:'numeric', month:'long', year:'numeric'}); };
+
+async function api(action, payload){
+  if(!SERVER) throw new Error('الصفحة غير مربوطة بالخادم بعد.');
+  let text;
+  try {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 45000);
+    const r = await fetch(SERVER, {method:'POST', body: JSON.stringify(Object.assign({action}, payload || {})), headers:{'Content-Type':'text/plain;charset=utf-8'}, redirect:'follow', signal: ctl.signal});
+    clearTimeout(tm); text = await r.text();
+  } catch(e){ throw new Error('تعذّر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.'); }
+  let r; try { r = JSON.parse(text); } catch(e){ throw new Error('الخدمة غير متاحة الآن، حاول بعد قليل.'); }
+  if(!r.ok){ const e = new Error(r.error || 'حدث خطأ'); e.code = r.code; throw e; }
+  return r.data;
+}
+
+/* ---------- program pictures: real photo, or a branded illustration ---------- */
+const ICONS = [[/روبوت|robot/i,'🤖'],[/برمج|كود|سكراتش|code|python/i,'💻'],[/علوم|تجارب|كيمياء|فيزياء/i,'🔬'],[/ريادي|ريادة|أعمال|مشاريع/i,'💡'],[/فن|رسم|تصميم|إبداع/i,'🎨'],[/هندس|إلكترون|دوائر|أردوينو/i,'⚙️'],[/رياضيات|حساب/i,'🧮'],[/لغة|انجليزي|إنجليزي|قراءة/i,'📚'],[/فلك|فضاء/i,'🚀'],[/ذكاء|ai/i,'🧠']];
+function artFor(p){
+  const ic = (ICONS.find(([re]) => re.test(p.name + ' ' + (p.description || ''))) || [0, '✨'])[1];
+  let h = 0; for(const c of p.id + p.name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const hues = [[15,23,42],[30,41,59],[23,37,84],[49,46,129],[12,74,110]][h % 5];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgb(${hues})"/><stop offset="1" stop-color="#0F172A"/></linearGradient></defs><rect width="640" height="360" fill="url(#g)"/><g fill="none" stroke="#F59E0B" stroke-opacity=".28" stroke-width="18"><circle cx="${520 - h % 80}" cy="${70 + h % 60}" r="120"/><circle cx="${90 + h % 50}" cy="330" r="80"/></g><g fill="#F59E0B" fill-opacity=".5">${Array.from({length:14}, (_, i) => `<circle cx="${(h >> i) % 640}" cy="${(h * (i + 3)) % 360}" r="${3 + i % 4}"/>`).join('')}</g><text x="320" y="225" font-size="140" text-anchor="middle">${ic}</text></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+/* ---------- state ---------- */
+let INFO = null, AGE = null, STEP = 1, SUBMITTING = false, LAST = null;
+const blankKid = pid => ({name:'', nid:'', dob:'', gender:'', grade:'', school:'', health:'', programId: pid || ''});
+let F = lsGet(DRAFT, null) || {kids:[blankKid()], g:{name:'', relation:'', nid:'', phone:'', phone2:'', address:'', heardFrom:''}, photo:'', agree:false, signer:''};
+const T0 = Date.now();
+const saveDraft = () => lsSet(DRAFT, F);
+const progById = id => INFO && INFO.programs.find(p => p.id === id);
+
+/* ---------- landing ---------- */
+async function load(){
+  try { INFO = await api('pubInfo'); }
+  catch(e){ $('#grid').innerHTML = `<div class="card empty" style="grid-column:1/-1"><b>تعذّر تحميل البرامج</b><div class="muted">${esc(e.message)}</div><button class="btn btn-navy btn-sm" style="margin-top:12px" id="retry">إعادة المحاولة</button></div>`; $('#retry').onclick = () => { $('#grid').innerHTML = '<div class="skel"></div><div class="skel"></div>'; load(); }; return; }
+  // drop draft programs that are not offered anymore
+  F.kids.forEach(k => { if(k.programId && !progById(k.programId)) k.programId = ''; });
+  renderLanding();
+  const deep = new URLSearchParams(location.search).get('p');
+  if(deep && progById(deep)){ setTimeout(() => { const el = document.querySelector(`[data-pid="${CSS.escape(deep)}"]`); if(el){ el.scrollIntoView({behavior:'smooth', block:'center'}); el.style.boxShadow = '0 0 0 4px #F59E0B'; } }, 300); }
+}
+function renderLanding(){
+  const P = INFO.programs;
+  const openN = P.filter(p => p.state === 'open').length, seats = P.reduce((a, p) => a + (p.left || 0), 0), anyUnlimited = P.some(p => p.state === 'open' && p.left == null);
+  $('#heroStats').innerHTML = `<div class="stat"><b class="num">${fmtN(P.length)}</b><span>برنامج مطروح</span></div><div class="stat"><b class="num">${fmtN(openN)}</b><span>متاح للتسجيل الآن</span></div>${!anyUnlimited ? `<div class="stat"><b class="num">${fmtN(seats)}</b><span>مقعد متبقٍ</span></div>` : ''}`;
+  let n = '';
+  if(!INFO.open) n += `<div class="notice bad"><span>⛔</span><div><b>التسجيل الإلكتروني مغلق حالياً.</b> يمكنكم تتبّع طلباتكم السابقة${INFO.whatsapp ? ' أو التواصل معنا عبر واتساب' : ''}.</div></div>`;
+  if(INFO.notice) n += `<div class="notice"><span>📣</span><div style="white-space:pre-line">${esc(INFO.notice)}</div></div>`;
+  $('#notices').innerHTML = n;
+  $('#startBtn').disabled = !INFO.open;
+  $('#footContact').innerHTML = INFO.whatsapp ? `<a href="${waUrl(INFO.whatsapp, 'مرحباً، لدي استفسار عن التسجيل في برامج سبارك')}" target="_blank" rel="noopener" style="color:var(--ok);font-weight:800">💬 تواصل معنا عبر واتساب</a>` : '';
+  const ages = Array.from({length: 14}, (_, i) => i + 5);
+  $('#ageChips').innerHTML = `<button class="chip" data-a="" aria-pressed="${AGE == null}">الكل</button>` + ages.map(a => `<button class="chip num" data-a="${a}" aria-pressed="${AGE === a}">${fmtN(a)}</button>`).join('');
+  $$('#ageChips .chip').forEach(c => c.onclick = () => { AGE = c.dataset.a === '' ? null : +c.dataset.a; renderLanding(); });
+  drawGrid();
+}
+function seatHtml(p){
+  if(p.state === 'closed') return `<div class="seats"><div class="l"><span>لا يستقبل طلبات حالياً</span></div></div>`;
+  if(p.capacity == null) return `<div class="seats"><div class="l"><span style="color:var(--ok)">✓ التسجيل مفتوح</span><span class="muted num">${p.enrolled ? fmtN(p.enrolled) + ' مسجّل' : ''}</span></div></div>`;
+  const used = Math.min(100, Math.round((p.capacity - p.left) * 100 / Math.max(1, p.capacity)));
+  return `<div class="seats"><div class="l"><span class="num" style="color:${p.left ? (p.left <= 3 ? 'var(--warn)' : 'var(--ok)') : 'var(--bad)'}">${p.left ? (p.left <= 3 ? '🔥 ' : '') + 'تبقّى ' + fmtN(p.left) + ' ' + (p.left === 1 ? 'مقعد' : p.left <= 10 ? 'مقاعد' : 'مقعداً') : 'المقاعد مكتملة'}</span><span class="muted num">${fmtN(p.capacity - p.left)} / ${fmtN(p.capacity)}</span></div><div class="bar"><span style="width:${used}%;background:${p.left ? 'var(--amber)' : 'var(--bad)'}"></span></div>${!p.left ? `<div class="muted" style="font-size:.82rem">سجّل في قائمة الانتظار${p.waiting ? ' (' + fmtN(p.waiting) + ' بالانتظار)' : ''} ونتواصل معك فور توفر مقعد.</div>` : ''}</div>`;
+}
+function drawGrid(){
+  let P = [...INFO.programs];
+  const rank = p => (AGE != null && fitsAge(p, AGE) ? 0 : 1) * 10 + (p.state === 'open' ? 0 : p.state === 'full' ? 1 : 2);
+  P.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'ar'));
+  $('#progCount').textContent = P.length ? fmtN(P.length) + ' برنامج' : '';
+  if(!P.length){ $('#grid').innerHTML = `<div class="card empty" style="grid-column:1/-1"><div style="font-size:2.4rem">📚</div><b>لا توجد برامج مطروحة للتسجيل حالياً</b><div class="muted">تابعونا على صفحاتنا لمعرفة موعد فتح التسجيل القادم.</div></div>`; return; }
+  $('#grid').innerHTML = P.map(p => {
+    const fit = AGE != null && fitsAge(p, AGE), dim = AGE != null && !fit;
+    const label = p.state === 'open' ? 'متاح' : p.state === 'full' ? 'مكتمل — قائمة انتظار' : 'مغلق';
+    return `<article class="card prog${dim ? ' dim' : ''}" data-pid="${esc(p.id)}">
+      <div class="img"><img src="${esc(p.image || artFor(p))}" alt="${esc(p.name)}" loading="lazy" data-art="${esc(p.id)}"><span class="badge b-${p.state}">${label}</span>${fit ? '<span class="fit">✓ مناسب لعمر طفلك</span>' : ''}</div>
+      <div class="body">
+        <h3>${esc(p.name)}</h3>
+        <div class="tags"><span class="tag">👶 ${ageText(p)}</span>${p.schedule ? `<span class="tag">🗓️ ${esc(p.schedule)}</span>` : ''}${p.startDate ? `<span class="tag">🚀 يبدأ ${esc(fmtDate(p.startDate))}</span>` : ''}${p.target ? `<span class="tag">🎯 ${esc(p.target)}</span>` : ''}</div>
+        ${p.description ? `<div class="desc clamp">${esc(p.description)}</div>${p.description.length > 140 || p.description.split('\n').length > 3 ? '<button class="more" data-more>اقرأ التفاصيل كاملة ▾</button>' : ''}` : ''}
+        ${seatHtml(p)}
+        <div class="foot">${p.state !== 'closed' && INFO.open ? `<button class="btn ${p.state === 'open' ? 'btn-amber' : 'btn-navy'}" data-reg="${esc(p.id)}">${p.state === 'open' ? 'سجّل في البرنامج' : 'انضم لقائمة الانتظار'}</button>` : ''}<button class="btn btn-ghost btn-sm" data-share="${esc(p.id)}" aria-label="مشاركة البرنامج" style="flex:0 0 52px;min-height:52px">↗</button></div>
+      </div></article>`; }).join('');
+  $$('img[data-art]').forEach(im => im.onerror = () => { im.onerror = null; im.src = artFor(progById(im.dataset.art)); });
+  $$('[data-more]').forEach(b => b.onclick = () => { const d = b.previousElementSibling; const c = d.classList.toggle('clamp'); b.textContent = c ? 'اقرأ التفاصيل كاملة ▾' : 'إخفاء التفاصيل ▴'; });
+  $$('[data-reg]').forEach(b => b.onclick = () => startWith(b.dataset.reg));
+  $$('[data-share]').forEach(b => b.onclick = () => share(progById(b.dataset.share)));
+}
+function progUrl(id){ const u = new URL(location.href); u.search = ''; u.hash = ''; if(id) u.searchParams.set('p', id); return u.toString(); }
+async function share(p){
+  const url = progUrl(p.id), text = 'سجّل في برنامج «' + p.name + '» من ' + ORG + ' — مجاناً';
+  if(navigator.share){ try { await navigator.share({title: p.name, text, url}); return; } catch(e){ if(e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text + '\n' + url); toast('تم نسخ رابط البرنامج'); } catch(e){ prompt('انسخ الرابط', url); }
+}
+function waUrl(phone, text){ let p = digits(phone); if(p.startsWith('0')) p = '970' + p.slice(1); return 'https://wa.me/' + p + '?text=' + encodeURIComponent(text); }
+
+/* ---------- wizard ---------- */
+function startWith(pid){
+  if(!INFO || !INFO.open) return;
+  if(pid){ const empty = F.kids.find(k => !k.programId && !k.name); if(empty) empty.programId = pid; else if(!F.kids.some(k => k.programId === pid)) { if(F.kids.length < (INFO.maxChildren || 5)) F.kids.push(blankKid(pid)); else F.kids[F.kids.length - 1].programId = pid; } }
+  STEP = 1; openSheet('form'); renderStep();
+}
+function openSheet(id){ $('#' + id).classList.add('on'); document.body.style.overflow = 'hidden'; history.pushState({sheet:id}, ''); }
+function closeSheet(id, fromPop){ $('#' + id).classList.remove('on'); if(!$$('.sheet.on').length) document.body.style.overflow = ''; if(!fromPop && history.state && history.state.sheet) history.back(); }
+window.addEventListener('popstate', () => $$('.sheet.on').forEach(s => closeSheet(s.id, true)));
+$('#fClose').onclick = () => closeSheet('form');
+$('#fBody').addEventListener('submit', e => e.preventDefault());
+$$('[data-close]').forEach(b => b.onclick = () => closeSheet(b.dataset.close));
+$('#startBtn').onclick = () => startWith('');
+$('#trackBtn').onclick = () => openTrack();
+
+function progOptions(sel, age){
+  const P = [...INFO.programs].filter(p => p.state !== 'closed').sort((a, b) => (fitsAge(b, age) - fitsAge(a, age)) || a.name.localeCompare(b.name, 'ar'));
+  return `<option value="">— اختر البرنامج —</option>` + P.map(p => `<option value="${esc(p.id)}"${p.id === sel ? ' selected' : ''}>${esc(p.name)} · ${ageText(p)}${p.state === 'full' ? ' · قائمة انتظار' : ''}${age != null && fitsAge(p, age) ? ' ✓' : ''}</option>`).join('');
+}
+function kidState(k){
+  const p = progById(k.programId); if(!p) return '';
+  const a = ageFrom(k.dob); let h = '';
+  if(a != null && !fitsAge(p, a)) h += `<div class="pstate age" style="margin-bottom:6px">ℹ️ هذا البرنامج مخصص لعمر ${ageText(p)} وعمر الطالب ${fmtN(a)} سنة. سنراجع الطلب ونقترح الأنسب إن لزم.</div>`;
+  h += p.state === 'open' ? `<div class="pstate open">✓ ${p.left == null ? 'التسجيل مفتوح' : 'يوجد مقعد'} — يُراجع الطلب ونتواصل معك للتأكيد.</div>` : `<div class="pstate full">⏳ مقاعد البرنامج مكتملة: سيُضاف الطالب إلى قائمة الانتظار ونتواصل معك فور توفر مقعد.</div>`;
+  return h;
+}
+function stepKids(){
+  const max = INFO.maxChildren || 5;
+  return F.kids.map((k, i) => { const a = ageFrom(k.dob); const sug = a != null ? INFO.programs.filter(p => p.state !== 'closed' && fitsAge(p, a) && p.id !== k.programId) : [];
+    return `<section class="card fcard kid" data-k="${i}">
+    <div class="kh"><b>${F.kids.length > 1 ? 'الطالب ' + fmtN(i + 1) : 'بيانات الطالب'}</b>${F.kids.length > 1 ? `<button type="button" class="rm" data-rmk="${i}">حذف</button>` : ''}</div>
+    <div class="field"><label for="kn${i}">الاسم الرباعي <span class="req">*</span></label><input id="kn${i}" class="inp" data-f="name" autocomplete="off" value="${esc(k.name)}" placeholder="الاسم الأول واسم الأب والجد والعائلة"><div class="hint" data-h="name"></div></div>
+    <div class="g2">
+      <div class="field"><label for="ki${i}">رقم الهوية <span class="req">*</span></label><input id="ki${i}" class="inp num ltr" data-f="nid" inputmode="numeric" maxlength="9" value="${esc(k.nid)}" placeholder="9 أرقام" style="text-align:right"><div class="hint" data-h="nid"></div></div>
+      <div class="field"><label for="kd${i}">تاريخ الميلاد <span class="req">*</span></label><input id="kd${i}" class="inp num" type="date" data-f="dob" value="${esc(k.dob)}" max="${new Date().toISOString().slice(0, 10)}"><div class="hint" data-h="dob">${a != null ? 'العمر: ' + fmtN(a) + ' سنة' : ''}</div></div>
+    </div>
+    <div class="field"><span class="lbl">الجنس <span class="req">*</span></span><div class="seg" data-seg="gender">${['ذكر', 'أنثى'].map(g => `<button type="button" data-v="${g}" aria-pressed="${k.gender === g}">${g}</button>`).join('')}</div><div class="hint" data-h="gender"></div></div>
+    <div class="field"><label for="kp${i}">البرنامج <span class="req">*</span></label><select id="kp${i}" class="inp" data-f="programId">${progOptions(k.programId, a)}</select>
+      ${sug.length && !(k.programId && fitsAge(progById(k.programId) || {}, a)) ? `<div class="sugg"><span class="hint" style="align-self:center">مقترح لعمره:</span>${sug.slice(0, 4).map(p => `<button type="button" data-sug="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div>` : ''}
+      <div class="hint" data-h="programId"></div><div data-state>${kidState(k)}</div></div>
+    <div class="g2">
+      <div class="field"><label for="kg${i}">الصف الدراسي</label><select id="kg${i}" class="inp" data-f="grade"><option value="">—</option>${['روضة', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر', 'الحادي عشر', 'الثاني عشر', 'جامعي', 'غير ذلك'].map(g => `<option${k.grade === g ? ' selected' : ''}>${g}</option>`).join('')}</select></div>
+      <div class="field"><label for="ks${i}">المدرسة</label><input id="ks${i}" class="inp" data-f="school" value="${esc(k.school)}" placeholder="اختياري"></div>
+    </div>
+    <div class="field" style="margin-bottom:0"><label for="kh${i}">ملاحظات صحية أو حساسية</label><textarea id="kh${i}" class="inp" data-f="health" placeholder="اختياري — أي أمر يجب أن ننتبه له">${esc(k.health)}</textarea></div>
+  </section>`; }).join('') + (F.kids.length < max ? `<button type="button" class="addkid" id="addKid">+ إضافة أخ / أخت في نفس الطلب</button><div class="hint" style="text-align:center;margin-top:6px">يمكنك تسجيل حتى ${fmtN(max)} أبناء بنفس بيانات ولي الأمر وتوقيع واحد.</div>` : '');
+}
+function stepGuardian(){
+  const g = F.g;
+  return `<section class="card fcard"><h3>👤 بيانات ولي الأمر</h3>
+    <div class="field"><label for="gn">اسم ولي الأمر <span class="req">*</span></label><input id="gn" class="inp" data-g="name" autocomplete="name" value="${esc(g.name)}" placeholder="الاسم الثلاثي على الأقل"><div class="hint" data-h="name"></div></div>
+    <div class="field"><span class="lbl">صلة القرابة <span class="req">*</span></span><div class="seg" data-segg="relation">${['الأب', 'الأم', 'أخرى'].map(r => `<button type="button" data-v="${r}" aria-pressed="${g.relation === r}">${r}</button>`).join('')}</div><div class="hint" data-h="relation"></div></div>
+    <div class="g2">
+      <div class="field"><label for="gp">رقم الجوال (واتساب) <span class="req">*</span></label><input id="gp" class="inp num ltr" data-g="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" value="${esc(g.phone)}" placeholder="059xxxxxxx" style="text-align:right"><div class="hint" data-h="phone">نرسل لك التأكيد على هذا الرقم</div></div>
+      <div class="field"><label for="gp2">جوال إضافي</label><input id="gp2" class="inp num ltr" data-g="phone2" type="tel" inputmode="numeric" maxlength="10" value="${esc(g.phone2)}" placeholder="اختياري" style="text-align:right"><div class="hint" data-h="phone2"></div></div>
+    </div>
+    <div class="g2">
+      <div class="field"><label for="gi">رقم هوية ولي الأمر</label><input id="gi" class="inp num ltr" data-g="nid" inputmode="numeric" maxlength="9" value="${esc(g.nid)}" placeholder="اختياري" style="text-align:right"><div class="hint" data-h="nid"></div></div>
+      <div class="field"><label for="gh">كيف عرفتم عن سبارك؟</label><select id="gh" class="inp" data-g="heardFrom"><option value="">—</option>${['فيسبوك', 'إنستغرام', 'واتساب', 'صديق أو قريب', 'المدرسة', 'منشور أو إعلان مطبوع', 'زيارة المركز', 'أخرى'].map(x => `<option${g.heardFrom === x ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
+    </div>
+    <div class="field" style="margin-bottom:0"><label for="ga">منطقة السكن / العنوان <span class="req">*</span></label><input id="ga" class="inp" data-g="address" autocomplete="street-address" value="${esc(g.address)}" placeholder="المدينة - الحي"><div class="hint" data-h="address"></div></div>
+  </section>`;
+}
+function termsHtml(){
+  return `<ol>
+    <li>أقرّ بأن جميع البيانات المدخلة صحيحة، وأنني ولي أمر الطالب/الطلاب المذكورين أو المخوّل قانونياً بتسجيلهم.</li>
+    <li>أوافق على التزام الطالب بأنظمة المؤسسة وآدابها ومواعيد الجلسات، وأعلم أن الغياب المتكرر دون عذر قد يؤدي إلى منح المقعد لطالب على قائمة الانتظار.</li>
+    <li>أتحمّل مسؤولية توصيل الطالب واستلامه في المواعيد المحددة، وأُبلغ المؤسسة مسبقاً بأي شخص آخر مخوّل باستلامه.</li>
+    <li>أقرّ بأنني أفصحت عن أي حالة صحية أو حساسية تستدعي الانتباه، وأوافق على تقديم الإسعافات الأولية للطالب عند الحاجة مع إبلاغي فوراً.</li>
+    <li>أعلم أن برامج المؤسسة وخدماتها مجانية، وأن قبول الطلب يخضع لتوفر المقاعد ومناسبة البرنامج لعمر الطالب، وأن الطلب لا يُعد تسجيلاً نهائياً حتى يصلني تأكيد من المؤسسة.</li>
+    <li>أوافق على استخدام بياناتي وبيانات الطالب لأغراض التسجيل والمتابعة والتواصل فقط، دون مشاركتها مع أي جهة خارجية إلا بما تسمح به موافقة التصوير أدناه.</li>
+    <li>أقرّ بأن توقيعي الإلكتروني على هذا الطلب يُعادل توقيعي الخطي، وأنه يمكنني تعديل موافقة التصوير أو سحبها في أي وقت بالتواصل مع المؤسسة.</li>
+  </ol>`;
+}
+const PHOTO = [
+  {k:'all', t:'أوافق على التصوير والنشر على صفحات سبارك وشركائها', d:'الصور والفيديوهات من الأنشطة تُنشر على صفحات المؤسسة ومنصاتها، ومنصات الشركاء والجهات الداعمة للبرامج.'},
+  {k:'ours', t:'أوافق على النشر على صفحات سبارك فقط', d:'تُنشر على صفحات المؤسسة ومنصاتها الرسمية فقط، ولا تُشارك مع الشركاء.'},
+  {k:'noface', t:'أوافق على التصوير دون إظهار وجه الطالب', d:'يُسمح بصور الأعمال والأنشطة من الخلف أو مع إخفاء الوجه.'},
+  {k:'none', t:'لا أوافق على تصوير الطالب أو نشر صوره', d:'لن يظهر الطالب في أي مواد إعلامية أو إعلانية.'},
+];
+function stepConsent(){
+  const rows = F.kids.map((k, i) => { const p = progById(k.programId) || {}; return `<tr><td>${fmtN(i + 1)}</td><td><b>${esc(k.name)}</b><div class="muted num" style="font-size:.8rem">${esc(k.nid)} · ${ageFrom(k.dob) != null ? fmtN(ageFrom(k.dob)) + ' سنة' : ''}</div></td><td>${esc(p.name || '')}<div>${p.state === 'full' ? '<span class="st st-w">قائمة انتظار</span>' : '<span class="st st-p">للمراجعة</span>'}</div></td></tr>`; }).join('');
+  return `<section class="card fcard"><h3>📋 ملخص الطلب</h3>
+      <table class="sum"><thead><tr><th>#</th><th>الطالب</th><th>البرنامج</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="hint" style="margin-top:8px">ولي الأمر: <b>${esc(F.g.name)}</b> · <span class="num ltr">${esc(F.g.phone)}</span></div></section>
+    <section class="card fcard"><h3>📝 إقرار ولي الأمر</h3><div class="terms" tabindex="0">${termsHtml()}</div>
+      <label class="check" style="margin-top:12px"><input type="checkbox" id="agree"${F.agree ? ' checked' : ''}><span>قرأت الإقرار وأوافق على جميع بنوده</span></label><div class="hint" data-h="agree"></div></section>
+    <section class="card fcard"><h3>📸 موافقة التصوير والنشر</h3>
+      <p class="muted" style="margin:-4px 0 12px;font-size:.92rem">نوثّق أنشطة الطلاب ونشارك إنجازاتهم في المواد الإعلامية والإعلانية. اختر ما يناسبك:</p>
+      ${PHOTO.map(o => `<label class="opt"><input type="radio" name="photo" value="${o.k}"${F.photo === o.k ? ' checked' : ''}><span><b>${o.t}</b><span>${o.d}${o.k === 'all' && INFO.partners ? '<br>الشركاء حالياً: ' + esc(INFO.partners) : ''}</span></span></label>`).join('')}
+      <div class="hint" data-h="photo"></div></section>
+    <section class="card fcard"><h3>✍️ التوقيع الإلكتروني</h3>
+      <div class="field"><label for="signer">اسم الموقّع <span class="req">*</span></label><input id="signer" class="inp" value="${esc(F.signer || F.g.name)}"><div class="hint" data-h="signer"></div></div>
+      <div class="lbl" style="margin-bottom:6px">وقّع بإصبعك داخل المربع <span class="req">*</span></div>
+      <div class="sigwrap"><canvas id="sig" aria-label="مساحة التوقيع"></canvas><div class="base"></div><div class="ph" id="sigPh">وقّع هنا</div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><div class="hint" data-h="sig">التاريخ: ${fmtDate(new Date())}</div><button type="button" class="btn btn-ghost btn-sm" id="sigClear">مسح التوقيع</button></div>
+      <input class="hp" tabindex="-1" autocomplete="off" id="website" aria-hidden="true">
+    </section>`;
+}
+function renderStep(){
+  $$('#steps div').forEach(d => { const s = +d.dataset.s; d.className = s === STEP ? 'on' : s < STEP ? 'done' : ''; });
+  const b = $('#fBody');
+  b.innerHTML = '<div id="fErr"></div>' + (STEP === 1 ? stepKids() : STEP === 2 ? stepGuardian() : stepConsent());
+  $('#fBack').classList.toggle('hidden', STEP === 1);
+  $('#fNext').textContent = STEP === 3 ? 'إرسال الطلب ✓' : 'التالي';
+  $('#form').scrollTop = 0;
+  if(STEP === 1) bindKids(); else if(STEP === 2) bindGuardian(); else bindConsent();
+}
+function bindKids(){
+  $$('.kid').forEach(card => {
+    const i = +card.dataset.k, k = F.kids[i];
+    $$('[data-f]', card).forEach(el => el.addEventListener(el.tagName === 'SELECT' || el.type === 'date' ? 'change' : 'input', () => {
+      let v = el.value; if(el.dataset.f === 'nid'){ v = digits(v).slice(0, 9); if(el.value !== v) el.value = v; }
+      k[el.dataset.f] = v; saveDraft();
+      if(el.dataset.f === 'dob' || el.dataset.f === 'programId'){ const y = $('#form').scrollTop; renderStep(); $('#form').scrollTop = y; const again = $(`#${el.id}`); if(again && el.dataset.f === 'programId') again.focus(); }
+      else hintK(card, el.dataset.f, '');
+    }));
+    $$('[data-seg=gender] button', card).forEach(btn => btn.onclick = () => { k.gender = btn.dataset.v; saveDraft(); $$('[data-seg=gender] button', card).forEach(x => x.setAttribute('aria-pressed', x === btn)); hintK(card, 'gender', ''); });
+    $$('[data-sug]', card).forEach(btn => btn.onclick = () => { k.programId = btn.dataset.sug; saveDraft(); const y = $('#form').scrollTop; renderStep(); $('#form').scrollTop = y; });
+    const ni = $('[data-f=nid]', card); ni.addEventListener('blur', () => { if(k.nid && !nidValid(k.nid)) hintK(card, 'nid', 'تأكد من رقم الهوية (9 أرقام صحيحة)'); });
+  });
+  $$('[data-rmk]').forEach(b => b.onclick = () => { F.kids.splice(+b.dataset.rmk, 1); saveDraft(); renderStep(); });
+  if($('#addKid')) $('#addKid').onclick = () => { const last = F.kids[F.kids.length - 1]; F.kids.push(blankKid()); const nk = F.kids[F.kids.length - 1]; if(last && last.name){ const parts = clean(last.name).split(' '); if(parts.length > 1) nk.name = ' ' + parts.slice(1).join(' '); } saveDraft(); renderStep(); setTimeout(() => { const el = $(`#kn${F.kids.length - 1}`); el.scrollIntoView({block:'center'}); el.focus(); el.setSelectionRange(0, 0); }, 50); };
+}
+function hintK(card, f, msg){ const h = $(`[data-h="${f}"]`, card); const inp = $(`[data-f="${f}"]`, card); if(h && (msg || h.classList.contains('err'))){ h.textContent = msg; h.className = 'hint' + (msg ? ' err' : ''); } if(inp) inp.classList.toggle('err', !!msg); }
+function validateKids(){
+  let first = null; const seen = {};
+  F.kids.forEach((k, i) => {
+    const card = $(`.kid[data-k="${i}"]`); const e = (f, m) => { hintK(card, f, m); if(!first) first = $(`[data-f="${f}"]`, card) || card; };
+    k.name = clean(k.name);
+    if(k.name.split(' ').length < 3 || k.name.length < 8) e('name', 'اكتب الاسم الرباعي (ثلاثة أسماء على الأقل)');
+    if(!nidValid(k.nid)) e('nid', 'رقم الهوية غير صحيح — 9 أرقام كما في الهوية');
+    else if(seen[k.nid + k.programId]) e('nid', 'هذا الطالب مكرر في الطلب');
+    seen[k.nid + k.programId] = 1;
+    const a = ageFrom(k.dob); if(a == null || a < 3 || a > 30) e('dob', 'أدخل تاريخ ميلاد صحيح');
+    if(!k.gender) e('gender', 'اختر الجنس');
+    if(!progById(k.programId)) e('programId', 'اختر البرنامج');
+  });
+  if(first){ first.scrollIntoView({behavior:'smooth', block:'center'}); try { first.focus({preventScroll:true}); } catch(x){} }
+  return !first;
+}
+function bindGuardian(){
+  const card = $('#fBody');
+  $$('[data-g]', card).forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { let v = el.value; if(['phone', 'phone2', 'nid'].includes(el.dataset.g)){ v = digits(v).slice(0, el.dataset.g === 'nid' ? 9 : 10); if(v !== el.value) el.value = v; } F.g[el.dataset.g] = v; saveDraft(); hintG(el.dataset.g, ''); }));
+  $$('[data-segg] button', card).forEach(btn => btn.onclick = () => { F.g.relation = btn.dataset.v; saveDraft(); $$('[data-segg] button', card).forEach(x => x.setAttribute('aria-pressed', x === btn)); hintG('relation', ''); });
+}
+function hintG(f, msg){ const h = $(`#fBody [data-h="${f}"]`), inp = $(`#fBody [data-g="${f}"]`); if(h && (msg || h.classList.contains('err'))){ h.textContent = msg || (f === 'phone' ? 'نرسل لك التأكيد على هذا الرقم' : ''); h.className = 'hint' + (msg ? ' err' : ''); } if(inp) inp.classList.toggle('err', !!msg); }
+function validateGuardian(){
+  const g = F.g; let first = null; const e = (f, m) => { hintG(f, m); if(!first) first = $(`#fBody [data-g="${f}"]`) || $(`#fBody [data-h="${f}"]`); };
+  g.name = clean(g.name); g.address = clean(g.address);
+  if(g.name.split(' ').length < 3) e('name', 'اكتب الاسم الثلاثي على الأقل');
+  if(!g.relation) e('relation', 'اختر صلة القرابة');
+  if(!phoneValid(g.phone)) e('phone', 'رقم الجوال 10 أرقام ويبدأ بـ 059 أو 056');
+  if(g.phone2 && !phoneValid(g.phone2)) e('phone2', 'رقم غير صحيح');
+  if(g.nid && !nidValid(g.nid)) e('nid', 'رقم الهوية غير صحيح');
+  if(g.address.length < 3) e('address', 'اكتب منطقة السكن');
+  if(first){ first.scrollIntoView({behavior:'smooth', block:'center'}); try { first.focus({preventScroll:true}); } catch(x){} }
+  return !first;
+}
+/* signature pad */
+let SIG = {pts: 0, c: null};
+function bindConsent(){
+  $('#agree').onchange = e => { F.agree = e.target.checked; saveDraft(); hintC('agree', ''); };
+  $$('input[name=photo]').forEach(r => r.onchange = () => { F.photo = r.value; saveDraft(); hintC('photo', ''); });
+  $('#signer').oninput = e => { F.signer = e.target.value; saveDraft(); };
+  const c = $('#sig'), wrap = c.parentElement; SIG = {pts: 0, c};
+  const ratio = Math.max(2, window.devicePixelRatio || 1);
+  const size = () => { const w = wrap.clientWidth; c.width = w * ratio; c.height = 200 * ratio; const x = c.getContext('2d'); x.setTransform(ratio, 0, 0, ratio, 0, 0); x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#0F172A'; x.lineWidth = 2.6; SIG.pts = 0; $('#sigPh').classList.remove('hidden'); };
+  size();
+  let drawing = false, last = null;
+  const pos = ev => { const r = c.getBoundingClientRect(); return {x: ev.clientX - r.left, y: ev.clientY - r.top}; };
+  c.addEventListener('pointerdown', ev => { ev.preventDefault(); drawing = true; last = pos(ev); c.setPointerCapture(ev.pointerId); $('#sigPh').classList.add('hidden'); const x = c.getContext('2d'); x.beginPath(); x.arc(last.x, last.y, 1.2, 0, Math.PI * 2); x.fill(); });
+  c.addEventListener('pointermove', ev => { if(!drawing) return; ev.preventDefault(); const p = pos(ev), x = c.getContext('2d'); const m = {x: (last.x + p.x) / 2, y: (last.y + p.y) / 2}; x.beginPath(); x.moveTo(last.x, last.y); x.quadraticCurveTo(last.x, last.y, m.x, m.y); x.lineTo(p.x, p.y); x.stroke(); SIG.pts++; last = p; });
+  const end = () => { if(drawing){ drawing = false; hintC('sig', ''); } };
+  c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end); c.addEventListener('pointerleave', end);
+  $('#sigClear').onclick = size;
+  let rw = wrap.clientWidth; window.addEventListener('resize', () => { if(STEP === 3 && wrap.clientWidth !== rw && SIG.pts === 0){ rw = wrap.clientWidth; size(); } });
+}
+function hintC(f, msg){ const h = $(`#fBody [data-h="${f}"]`); if(!h) return; if(msg){ h.dataset.orig = h.dataset.orig || h.textContent; h.textContent = msg; h.className = 'hint err'; } else if(h.classList.contains('err')){ h.textContent = h.dataset.orig || ''; h.className = 'hint'; } }
+function sigPng(){ // trimmed signature on transparent background
+  const c = SIG.c, x = c.getContext('2d'), d = x.getImageData(0, 0, c.width, c.height).data;
+  let t = c.height, l = c.width, b = 0, r = 0;
+  for(let y = 0; y < c.height; y += 2) for(let i = 0; i < c.width; i += 2){ if(d[(y * c.width + i) * 4 + 3] > 20){ if(y < t) t = y; if(y > b) b = y; if(i < l) l = i; if(i > r) r = i; } }
+  if(r <= l) return '';
+  const pad = 12, w = Math.min(c.width, r - l + pad * 2), h = Math.min(c.height, b - t + pad * 2);
+  const out = document.createElement('canvas'); const s = Math.min(1, 900 / w); out.width = Math.round(w * s); out.height = Math.round(h * s);
+  out.getContext('2d').drawImage(c, Math.max(0, l - pad), Math.max(0, t - pad), w, h, 0, 0, out.width, out.height);
+  return out.toDataURL('image/png');
+}
+function validateConsent(){
+  let first = null; const e = (f, m, el) => { hintC(f, m); if(!first) first = el; };
+  F.signer = clean($('#signer').value);
+  if(!F.agree) e('agree', 'يجب الموافقة على الإقرار لإرسال الطلب', $('#agree'));
+  if(!F.photo) e('photo', 'اختر أحد خيارات موافقة التصوير', $('input[name=photo]'));
+  if(F.signer.split(' ').length < 2){ const h = $('#fBody [data-h="signer"]'); h.textContent = 'اكتب اسمك كما في الهوية'; h.className = 'hint err'; if(!first) first = $('#signer'); }
+  if(SIG.pts < 12) e('sig', 'التوقيع مطلوب — وقّع داخل المربع', $('#sig'));
+  if(first){ first.scrollIntoView({behavior:'smooth', block:'center'}); }
+  return !first;
+}
+$('#fBack').onclick = () => { if(STEP > 1){ STEP--; renderStep(); } };
+$('#fNext').onclick = async () => {
+  if(STEP === 1){ if(validateKids()){ STEP = 2; renderStep(); } return; }
+  if(STEP === 2){ if(validateGuardian()){ STEP = 3; renderStep(); } return; }
+  if(SUBMITTING || !validateConsent()) return;
+  submit();
+};
+async function submit(){
+  SUBMITTING = true; const btn = $('#fNext'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> جارٍ الإرسال…'; $('#fErr').innerHTML = '';
+  const signature = sigPng();
+  const payload = {
+    children: F.kids.map(k => ({name: clean(k.name), nid: k.nid, dob: k.dob, gender: k.gender, grade: k.grade, school: clean(k.school), health: k.health.trim(), programId: k.programId})),
+    guardian: Object.assign({}, F.g), consent: {agree: true, photo: F.photo, signer: F.signer}, signature,
+    hp: $('#website').value, t: Math.max(Date.now() - T0, 0), src: new URLSearchParams(location.search).get('src') || (new URLSearchParams(location.search).get('p') ? 'رابط برنامج' : 'صفحة التسجيل')
+  };
+  try {
+    const r = await api('pubSubmit', payload);
+    LAST = {r, kids: payload.children, g: payload.guardian, photo: F.photo, signer: F.signer, signature, at: new Date()};
+    const mine = lsGet(MINE, []); mine.unshift({ref: r.ref, phone: F.g.phone, at: r.createdAt}); lsSet(MINE, mine.slice(0, 10));
+    let pdf = null; try { pdf = await makePdf(LAST); LAST.pdf = pdf; } catch(e){}
+    if(pdf) blobB64(pdf).then(b64 => api('pubAttach', {ref: r.ref, phone: F.g.phone, pdf: 'data:application/pdf;base64,' + b64})).catch(() => {});
+    const keepG = Object.assign({}, F.g);
+    F = {kids:[blankKid()], g: keepG, photo:'', agree:false, signer:''}; saveDraft();
+    showDone();
+    api('pubInfo').then(d => { INFO = d; renderLanding(); }).catch(() => {});
+  } catch(e){
+    $('#fErr').innerHTML = `<div class="errbox" role="alert">${esc(e.message)}</div>`; $('#form').scrollTop = 0;
+    if(e.code === 'DUP' || e.code === 'BAD'){ /* stay so the parent can fix it */ }
+  } finally { SUBMITTING = false; btn.disabled = false; if(STEP === 3) btn.textContent = 'إرسال الطلب ✓'; }
+}
+const ST_CLASS = s => s === 'مقبول' ? 'st-o' : s === 'قائمة الانتظار' ? 'st-w' : s === 'مرفوض' ? 'st-n' : s === 'ملغى' ? 'st-c' : 'st-p';
+function showDone(){
+  STEP = 4; $$('#steps div').forEach(d => d.className = 'done');
+  const r = LAST.r, waits = r.items.filter(i => i.status === 'قائمة الانتظار').length;
+  $('#fNav').classList.add('hidden');
+  $('#fBody').innerHTML = `<section class="card done">
+    <div class="ic">✓</div><h2 style="margin:0;font-size:1.5rem">تم استلام طلبك بنجاح</h2>
+    <div class="muted">رقم الطلب — احتفظ به لمتابعة الحالة</div><div class="ref num ltr">${esc(r.ref)}</div>
+    <div class="list">${r.items.map(i => `<div class="li"><div><b>${esc(i.child)}</b><div class="muted" style="font-size:.88rem">${esc(i.program)}</div></div><span class="st ${ST_CLASS(i.status)}">${esc(i.status)}${i.waitPos ? ' · رقم ' + fmtN(i.waitPos) : ''}</span></div>`).join('')}</div>
+    <p class="muted" style="font-size:.92rem">${waits ? 'المسجّلون في قائمة الانتظار نتواصل معهم بالترتيب فور توفر مقعد. ' : ''}سيراجع فريق سبارك الطلب ويتواصل معك على الرقم <b class="num ltr">${esc(LAST.g.phone)}</b> لتأكيد التسجيل وموعد البدء.</p>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
+      ${LAST.pdf ? '<button class="btn btn-navy" id="dlPdf">⬇ تحميل نسخة الإقرار الموقّع (PDF)</button>' : ''}
+      ${INFO.whatsapp ? `<a class="btn btn-wa" style="text-decoration:none" target="_blank" rel="noopener" href="${waUrl(INFO.whatsapp, 'مرحباً سبارك، أرسلت طلب تسجيل إلكتروني رقم ' + r.ref + ' باسم ' + LAST.g.name + ' (' + r.items.map(i => i.child).join('، ') + ').')}">💬 أرسل رقم الطلب لسبارك عبر واتساب</a>` : ''}
+      <button class="btn btn-ghost" id="again">تسجيل طالب آخر</button>
+    </div></section>`;
+  if($('#dlPdf')) $('#dlPdf').onclick = () => download(LAST.pdf, 'إقرار تسجيل سبارك ' + r.ref + '.pdf');
+  $('#again').onclick = () => { $('#fNav').classList.remove('hidden'); STEP = 1; renderStep(); };
+  $('#form').scrollTop = 0;
+}
+$('#fClose').addEventListener('click', () => { if(STEP === 4){ $('#fNav').classList.remove('hidden'); STEP = 1; } });
+function download(blob, name){ const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
+const blobB64 = b => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(b); });
+
+/* ---------- tracking ---------- */
+function openTrack(prefill){
+  const mine = lsGet(MINE, []);
+  const p = prefill || mine[0] || {};
+  $('#tBody').innerHTML = `<section class="card fcard"><h3>🔎 حالة طلبك</h3>
+    <div class="field"><label for="tRef">رقم الطلب</label><input id="tRef" class="inp num ltr" style="text-align:right" placeholder="SP-10001" value="${esc(p.ref || '')}"></div>
+    <div class="field"><label for="tPh">جوال ولي الأمر المستخدم في الطلب</label><input id="tPh" class="inp num ltr" style="text-align:right" inputmode="numeric" maxlength="10" placeholder="059xxxxxxx" value="${esc(p.phone || '')}"></div>
+    <button class="btn btn-amber" style="width:100%" id="tGo">عرض الحالة</button><div id="tOut" style="margin-top:14px"></div>
+    ${mine.length > 1 ? `<div class="hint" style="margin-top:10px">طلباتك على هذا الجهاز: ${mine.map(m => `<button class="chip num" style="margin:4px" data-m="${esc(m.ref)}">${esc(m.ref)}</button>`).join('')}</div>` : ''}</section>`;
+  openSheet('track');
+  $$('[data-m]').forEach(b => b.onclick = () => { const m = mine.find(x => x.ref === b.dataset.m); $('#tRef').value = m.ref; $('#tPh').value = m.phone; });
+  $('#tGo').onclick = async () => {
+    const b = $('#tGo'); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+    try {
+      const r = await api('pubStatus', {ref: $('#tRef').value.trim(), phone: digits($('#tPh').value)});
+      $('#tOut').innerHTML = `<div class="muted" style="font-size:.9rem">طلب <b class="num ltr">${esc(r.ref)}</b> بتاريخ ${fmtDate(r.createdAt)}</div><div class="list">${r.items.map(i => `<div class="li"><div><b>${esc(i.child)}</b><div class="muted" style="font-size:.88rem">${esc(i.program)}${i.note ? ' — ' + esc(i.note) : ''}</div></div><span class="st ${ST_CLASS(i.status)}">${esc(i.status)}${i.waitPos ? ' · دورك ' + fmtN(i.waitPos) : ''}</span></div>`).join('')}</div>`;
+    } catch(e){ $('#tOut').innerHTML = `<div class="errbox">${esc(e.message)}</div>`; }
+    finally { b.disabled = false; b.textContent = 'عرض الحالة'; }
+  };
+}
+
+/* ---------- PDF copy of the request + signed declaration (canvas → JPEG → PDF, Arabic shaped by the browser) ---------- */
+const LOGO = new Image(); LOGO.src = LOGO_FULL;
+async function makePdf(D){
+  try { await Promise.all(['400', '700', '800'].map(w => document.fonts.load(w + ' 30px Tajawal', 'سبارك'))); } catch(e){}
+  if(!LOGO.complete) await new Promise(r => { LOGO.onload = r; LOGO.onerror = r; });
+  let sigImg = null; if(D.signature){ sigImg = new Image(); sigImg.src = D.signature; await new Promise(r => { sigImg.onload = r; sigImg.onerror = r; }); }
+  const W = 1240, H = 1754, M = 80, R = W - M; const pages = []; let c, x, y;
+  const font = (w, px) => w + ' ' + px + 'px Tajawal, Tahoma, sans-serif';
+  const newPage = () => { c = document.createElement('canvas'); c.width = W; c.height = H; x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.direction = 'rtl'; pages.push(c); y = M;
+    x.fillStyle = '#F59E0B'; x.fillRect(0, H - 14, W, 14); x.fillStyle = '#64748B'; x.font = font(400, 20); x.textAlign = 'center'; x.fillText(ORG + ' · طلب رقم ' + D.r.ref + ' · صفحة ' + pages.length, W / 2, H - 34); };
+  const ensure = h => { if(y + h > H - 90) newPage(); };
+  const txt = (s, px, w, color, align, xx) => { x.font = font(w || 400, px); x.fillStyle = color || '#0F172A'; x.textAlign = align || 'right'; x.fillText(s, xx == null ? R : xx, y); };
+  const wrap = (s, px, w, maxW) => { x.font = font(w, px); const out = []; String(s).split('\n').forEach(par => { let line = ''; par.split(' ').forEach(word => { const t = line ? line + ' ' + word : word; if(x.measureText(t).width > maxW && line){ out.push(line); line = word; } else line = t; }); out.push(line); }); return out; };
+  const para = (s, px, w, color, indent) => { wrap(s, px, w || 400, R - M - (indent || 0)).forEach(l => { ensure(px * 1.6); y += px * 1.5; txt(l, px, w, color, 'right', R - (indent || 0)); }); };
+  const heading = s => { ensure(90); y += 40; x.fillStyle = '#0F172A'; x.fillRect(R - 8, y - 30, 8, 38); txt(s, 30, 800, '#0F172A', 'right', R - 22); y += 18; };
+  newPage();
+  // header band
+  x.fillStyle = '#0F172A'; x.fillRect(0, 0, W, 230);
+  x.fillStyle = '#fff'; x.beginPath(); x.roundRect ? x.roundRect(M, 40, 250, 150, 22) : x.rect(M, 40, 250, 150); x.fill();
+  if(LOGO.naturalWidth){ const lw = 210, lh = lw * LOGO.naturalHeight / LOGO.naturalWidth; x.drawImage(LOGO, M + 20, 40 + (150 - Math.min(lh, 130)) / 2, lw, Math.min(lh, 130)); }
+  y = 98; txt(ORG, 40, 800, '#fff');
+  y = 148; txt('طلب تسجيل إلكتروني وإقرار ولي الأمر', 32, 700, '#FCD34D');
+  y = 192; txt('رقم الطلب: ' + D.r.ref + '    ·    التاريخ: ' + D.at.toLocaleDateString('ar-EG') + ' ' + D.at.toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'}), 24, 400, '#CBD5E1');
+  y = 240;
+  heading('بيانات الطلاب');
+  const cols = [{l:'#', w:50}, {l:'اسم الطالب', w:330}, {l:'رقم الهوية', w:160}, {l:'تاريخ الميلاد', w:170}, {l:'الجنس', w:90}, {l:'البرنامج', w:280}];
+  const rowH = 56; ensure(rowH * (D.kids.length + 1) + 20); y += 10;
+  x.fillStyle = '#F1F5F9'; x.fillRect(M, y, R - M, rowH);
+  let cx = R; cols.forEach(cl => { x.font = font(700, 22); x.fillStyle = '#334155'; x.textAlign = 'right'; x.fillText(cl.l, cx - 10, y + 36); cx -= cl.w; });
+  D.kids.forEach((k, i) => { y += rowH; const it = D.r.items[i] || {}; const p = progById(k.programId) || {name: it.program || ''};
+    const vals = [String(i + 1), k.name, k.nid, k.dob, k.gender, p.name + (it.status === 'قائمة الانتظار' ? ' (انتظار)' : '')];
+    x.strokeStyle = '#E2E8F0'; x.lineWidth = 2; x.beginPath(); x.moveTo(M, y + rowH); x.lineTo(R, y + rowH); x.stroke();
+    cx = R; cols.forEach((cl, j) => { let v = vals[j] || ''; x.font = font(j === 1 ? 700 : 400, 22); while(x.measureText(v).width > cl.w - 16 && v.length > 3) v = v.slice(0, -2) + '…'; x.fillStyle = '#0F172A'; x.textAlign = 'right'; x.fillText(v, cx - 10, y + 36); cx -= cl.w; });
+  });
+  y += rowH;
+  D.kids.forEach(k => { if(k.health){ para('ملاحظة صحية (' + k.name.split(' ')[0] + '): ' + k.health, 22, 400, '#B91C1C'); } });
+  heading('بيانات ولي الأمر');
+  const gl = [['الاسم', D.g.name], ['صلة القرابة', D.g.relation], ['رقم الجوال', D.g.phone + (D.g.phone2 ? '  /  ' + D.g.phone2 : '')], ['رقم الهوية', D.g.nid || '—'], ['العنوان', D.g.address]];
+  const half = (R - M) / 2;
+  for(let i = 0; i < gl.length; i += 2){ ensure(44); y += 42; [gl[i], gl[i + 1]].forEach((pair, j) => { if(!pair) return; const rx = R - j * half; txt(pair[0] + ':', 23, 700, '#64748B', 'right', rx); x.font = font(700, 23); const lw = x.measureText(pair[0] + ':').width; let v = pair[1] || '—'; while(x.measureText(v).width > half - lw - 30 && v.length > 3) v = v.slice(0, -2) + '…'; txt(v, 23, 700, '#0F172A', 'right', rx - lw - 12); }); }
+  heading('الإقرار');
+  const tmp = document.createElement('div'); tmp.innerHTML = termsHtml();
+  [...tmp.querySelectorAll('li')].forEach((li, i) => para((i + 1) + '. ' + li.textContent, 21, 400, '#1E293B'));
+  heading('موافقة التصوير والنشر');
+  PHOTO.forEach(o => { ensure(40); y += 38; const on = o.k === D.photo; x.strokeStyle = '#0F172A'; x.lineWidth = 2.5; x.strokeRect(R - 30, y - 24, 28, 28); if(on){ x.fillStyle = '#F59E0B'; x.fillRect(R - 26, y - 20, 20, 20); }
+    txt(o.t, 23, on ? 800 : 400, on ? '#0F172A' : '#64748B', 'right', R - 46); });
+  if(D.photo === 'all' && INFO.partners) para('الشركاء: ' + INFO.partners, 20, 400, '#64748B', 46);
+  ensure(250); y += 30;
+  x.strokeStyle = '#CBD5E1'; x.lineWidth = 2; x.strokeRect(M, y, R - M, 210);
+  const sy = y; y += 40; txt('توقيع ولي الأمر', 24, 800, '#0F172A', 'right', R - 20);
+  y += 36; txt('الاسم: ' + D.signer, 22, 400, '#334155', 'right', R - 20);
+  y += 34; txt('التاريخ: ' + D.at.toLocaleDateString('ar-EG') + ' ' + D.at.toLocaleTimeString('ar-EG'), 22, 400, '#334155', 'right', R - 20);
+  y += 34; txt('وُقّع إلكترونياً عبر بوابة التسجيل', 20, 400, '#64748B', 'right', R - 20);
+  if(sigImg && sigImg.naturalWidth){ const mw = 460, mh = 170, s = Math.min(mw / sigImg.naturalWidth, mh / sigImg.naturalHeight); const w = sigImg.naturalWidth * s, h = sigImg.naturalHeight * s; x.drawImage(sigImg, M + 30 + (mw - w) / 2, sy + 20 + (mh - h) / 2, w, h); }
+  y = sy + 210;
+  // assemble PDF
+  const parts = []; let len = 0; const offs = []; const enc = new TextEncoder();
+  const push = v => { const b = typeof v === 'string' ? enc.encode(v) : v; parts.push(b); len += b.length; };
+  const obj = (id, head, stream) => { offs[id] = len; push(id + ' 0 obj\n' + head); if(stream){ push('\nstream\n'); push(stream); push('\nendstream'); } push('\nendobj\n'); };
+  const jpgs = pages.map(pc => { const b = atob(pc.toDataURL('image/jpeg', 0.82).split(',')[1]); const u = new Uint8Array(b.length); for(let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; });
+  push('%PDF-1.4\n'); push(new Uint8Array([37, 226, 227, 207, 211, 10]));
+  const n = pages.length, pw = 595.28, ph = 841.89;
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>'); obj(2, '<< /Type /Pages /Kids [' + pages.map((_, i) => (3 + i * 3) + ' 0 R').join(' ') + '] /Count ' + n + ' >>');
+  jpgs.forEach((j, i) => { const pid = 3 + i * 3; obj(pid, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pw + ' ' + ph + '] /Resources << /XObject << /Im0 ' + (pid + 2) + ' 0 R >> >> /Contents ' + (pid + 1) + ' 0 R >>');
+    const cs = enc.encode('q ' + pw + ' 0 0 ' + ph + ' 0 0 cm /Im0 Do Q'); obj(pid + 1, '<< /Length ' + cs.length + ' >>', cs);
+    obj(pid + 2, '<< /Type /XObject /Subtype /Image /Width ' + W + ' /Height ' + H + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + j.length + ' >>', j); });
+  const total = 3 + n * 3, xref = len; let xr = 'xref\n0 ' + total + '\n0000000000 65535 f \n'; for(let i = 1; i < total; i++) xr += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+  push(xr + 'trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+  return new Blob(parts, {type:'application/pdf'});
+}
+
+load();
+if(new URLSearchParams(location.search).get('track') !== null) setTimeout(() => openTrack(), 200);
+})();
+</script>
+</body>
+</html>

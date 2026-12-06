@@ -52,15 +52,15 @@ var SH = {
 
 var SCHEMA = {
   students: {
-    keys: ['id', 'name', 'nid', 'dob', 'age', 'gender', 'category', 'programs', 'phone', 'address', 'grade', 'courses', 'source', 'notes', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt'],
-    heads: ['المعرف', 'الاسم الرباعي', 'رقم الهوية', 'تاريخ الميلاد', 'العمر', 'الجنس', 'الفئة العمرية', 'البرامج والمجموعات', 'رقم جوال ولي الأمر', 'العنوان', 'الصف الدراسي', 'المساقات', 'مصدر الكشف', 'ملاحظات', 'أضيف بواسطة', 'تاريخ الإضافة', 'آخر تعديل بواسطة', 'تاريخ آخر تعديل'],
-    widths: [110, 220, 110, 105, 60, 70, 130, 220, 135, 150, 120, 180, 170, 260, 120, 135, 120, 135],
+    keys: ['id', 'name', 'nid', 'dob', 'age', 'gender', 'category', 'programs', 'phone', 'address', 'grade', 'courses', 'source', 'notes', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt', 'photoConsent'],
+    heads: ['المعرف', 'الاسم الرباعي', 'رقم الهوية', 'تاريخ الميلاد', 'العمر', 'الجنس', 'الفئة العمرية', 'البرامج والمجموعات', 'رقم جوال ولي الأمر', 'العنوان', 'الصف الدراسي', 'المساقات', 'مصدر الكشف', 'ملاحظات', 'أضيف بواسطة', 'تاريخ الإضافة', 'آخر تعديل بواسطة', 'تاريخ آخر تعديل', 'موافقة التصوير'],
+    widths: [110, 220, 110, 105, 60, 70, 130, 220, 135, 150, 120, 180, 170, 260, 120, 135, 120, 135, 170],
     text: ['id', 'nid', 'dob', 'phone']
   },
   programs: {
-    keys: ['id', 'name', 'description', 'target', 'minAge', 'maxAge', 'trainer', 'startDate', 'groups', 'status', 'count', 'createdBy', 'createdAt', 'schedule'],
-    heads: ['المعرف', 'اسم البرنامج', 'شرح البرنامج', 'الفئة المستهدفة', 'العمر من', 'العمر إلى', 'المدرب / المسؤول', 'تاريخ البدء', 'المجموعات', 'الحالة', 'عدد الطلاب', 'أنشئ بواسطة', 'تاريخ الإنشاء', 'موعد الجلسات'],
-    widths: [110, 180, 320, 140, 70, 70, 150, 105, 200, 80, 85, 120, 135, 200],
+    keys: ['id', 'name', 'description', 'target', 'minAge', 'maxAge', 'trainer', 'startDate', 'groups', 'status', 'count', 'createdBy', 'createdAt', 'schedule', 'capacity', 'image', 'isPublic'],
+    heads: ['المعرف', 'اسم البرنامج', 'شرح البرنامج', 'الفئة المستهدفة', 'العمر من', 'العمر إلى', 'المدرب / المسؤول', 'تاريخ البدء', 'المجموعات', 'الحالة', 'عدد الطلاب', 'أنشئ بواسطة', 'تاريخ الإنشاء', 'موعد الجلسات', 'عدد المقاعد', 'صورة البرنامج (رابط)', 'يظهر في صفحة التسجيل'],
+    widths: [110, 180, 320, 140, 70, 70, 150, 105, 200, 80, 85, 120, 135, 200, 90, 220, 110],
     text: ['id', 'startDate']
   },
   enroll: {
@@ -157,6 +157,8 @@ function setup() {
   ensureSheet_(ss, 'log');
   var dly = ensureSheet_(ss, 'daily');
   try { dly.hideColumns(1, 1); dly.getRange(2, 1, 2000, SCHEMA.daily.keys.length).setWrap(true).setVerticalAlignment('top'); } catch (e) {}
+  var rq = ensureSheet_(ss, 'requests');
+  try { rq.hideColumns(1, 1); } catch (e) {}
   var props = PropertiesService.getScriptProperties();
   if (!props.getProperty('salt')) props.setProperty('salt', Utilities.getUuid());
   try {
@@ -374,6 +376,7 @@ function dispatch_(p) {
   var a = p.action;
   if (a === 'ping') return { pong: true, org: ORG_NAME };
   if (a === 'login') return withLock_(function () { return login_(p); }, true);
+  if (a === 'pubInfo' || a === 'pubSubmit' || a === 'pubStatus' || a === 'pubAttach') return publicAction_(a, p); // صفحة التسجيل العامة (بدون دخول)
   var user = userFromToken_(p.token);
   switch (a) {
     case 'bootstrap': return bootstrap_(user);
@@ -403,6 +406,7 @@ function dispatch_(p) {
     case 'saveDailyReport': need_(user, 1); return withLock_(function () { return saveDailyReport_(user, p.report || {}); }, true);
     case 'listDailyReports': need_(user, 1); return listDailyReports_(user, p);
     case 'reviewDailyReport': needP_(user, 'daily_review'); return withLock_(function () { return reviewDailyReport_(user, p.id, p.note); }, true);
+    case 'listRequests': case 'reviewRequest': case 'requestDoc': case 'savePublicSettings': case 'uploadProgramImage': return requestAction_(user, a, p); // طلبات التسجيل الإلكتروني
     case 'backupNow': needP_(user, 'admin'); return withLock_(function () { return backupNow_(user); }, true);
     default: throw err_('BAD', 'عملية غير معروفة: ' + a);
   }
@@ -441,6 +445,7 @@ function bootstrap_(user) {
   else if (has_(user, 'programs')) data.users = readAll_('users').filter(function (u) { return u.active !== 'لا'; }).map(function (u) { return { username: u.username, name: u.name, title: u.title || '', role: u.role, active: u.active }; });
   if (has_(user, 'messages')) data.smsLog = smsRecent_();
   data.staffSettings = staffSettings_();
+  if (has_(user, 'students_add') || has_(user, 'students_edit')) { try { data.regPending = pendingRequests_(); } catch (e) {} }
   var shifts = shiftsRecent_(user.level >= 4 ? 62 : 45);
   data.shifts = user.level >= 4 ? shifts : shifts.filter(function (x) { return x.username === user.username; });
   return data;
@@ -577,6 +582,10 @@ function saveProgram_(user, p) {
     schedule: clean_(p.schedule).slice(0, 120)
   };
   if (p.schedule === undefined) delete o.schedule; // older app versions don't send it: keep the stored value
+  if (p.capacity !== undefined) { var cap = digits_(p.capacity); o.capacity = cap ? Number(cap) : ''; }
+  if (p.image !== undefined) o.image = /^https:\/\/\S+$/.test(String(p.image || '').trim()) ? String(p.image).trim().slice(0, 500) : '';
+  if (p.isPublic !== undefined) o.isPublic = p.isPublic === true || p.isPublic === 'نعم' ? 'نعم' : 'لا';
+  try { CacheService.getScriptCache().remove('pubInfo'); } catch (e) {}
   var cur = p.id ? all.filter(function (x) { return x.id === p.id; })[0] : null;
   if (cur) {
     var oldName = cur.name;
@@ -1265,4 +1274,317 @@ function reviewDailyReport_(user, id, note) {
   updateObj_('daily', row, cur);
   log_(user.username, 'مراجعة تقرير يومي', cur.name + ' - ' + String(cur.date).slice(0, 10));
   return { report: strip_(cur) };
+}
+
+
+/* ===================== التسجيل الإلكتروني للأهالي (v4.1) =====================
+ * صفحة عامة مستقلة (بدون دخول) يسجّل منها ولي الأمر أبناءه مع الإقرار والتوقيع وموافقة التصوير.
+ * العمليات العامة لا تعيد أي بيانات طلاب: فقط البرامج المنشورة وعدد المقاعد، وحالة طلب يملك صاحبه رقمه وجواله.
+ *   pubInfo | pubSubmit | pubAttach (نسخة PDF من الإقرار) | pubStatus
+ * عمليات الموظفين: listRequests | reviewRequest | requestDoc | savePublicSettings | uploadProgramImage */
+SH.requests = 'طلبات التسجيل الإلكتروني';
+SCHEMA.requests = {
+  keys: ['id', 'ref', 'createdAt', 'status', 'programId', 'programName', 'childName', 'nid', 'dob', 'age', 'gender', 'grade', 'school', 'health',
+    'guardianName', 'relation', 'guardianNid', 'phone', 'phone2', 'address', 'heardFrom', 'photoConsent', 'consentVersion', 'signer',
+    'signatureUrl', 'pdfUrl', 'batch', 'siblings', 'waitPos', 'studentId', 'existing', 'reviewedBy', 'reviewedAt', 'reviewNote', 'notifiedAt', 'source'],
+  heads: ['المعرف', 'رقم الطلب', 'تاريخ الطلب', 'الحالة', 'معرف البرنامج', 'البرنامج المطلوب', 'اسم الطالب', 'رقم الهوية', 'تاريخ الميلاد', 'العمر', 'الجنس', 'الصف الدراسي', 'المدرسة', 'ملاحظات صحية',
+    'اسم ولي الأمر', 'صلة القرابة', 'هوية ولي الأمر', 'جوال ولي الأمر', 'جوال إضافي', 'العنوان / المنطقة', 'كيف عرفتم عنا', 'موافقة التصوير', 'نسخة الإقرار', 'الموقّع',
+    'التوقيع (Drive)', 'الإقرار PDF (Drive)', 'رقم الدفعة', 'عدد الإخوة في الطلب', 'ترتيب الانتظار', 'معرف الطالب بعد القبول', 'مسجّل سابقاً', 'راجعه', 'تاريخ المراجعة', 'ملاحظة الإدارة', 'آخر إشعار لولي الأمر', 'المصدر'],
+  widths: [10, 95, 135, 115, 10, 170, 210, 105, 100, 55, 65, 100, 140, 200, 170, 90, 105, 115, 115, 150, 120, 210, 80, 150, 160, 160, 95, 80, 80, 110, 160, 110, 135, 220, 135, 110],
+  text: ['id', 'ref', 'programId', 'nid', 'dob', 'guardianNid', 'phone', 'phone2', 'batch', 'studentId']
+};
+var REQ_ST = { pending: 'بانتظار المراجعة', wait: 'قائمة الانتظار', ok: 'مقبول', no: 'مرفوض', cancel: 'ملغى' };
+var PHOTO_CONSENT = {
+  all: 'موافق: صفحات سبارك وشركائها',
+  ours: 'موافق: صفحات سبارك فقط',
+  noface: 'موافق بدون إظهار الوجه',
+  none: 'غير موافق على التصوير'
+};
+var CONSENT_VERSION = '2026.1';
+var PUB_DEFAULTS = { open: true, notice: '', whatsapp: '', partners: '', pageUrl: '', maxChildren: 5 };
+
+function publicSettings_() {
+  var o = {}; try { o = JSON.parse(PropertiesService.getScriptProperties().getProperty('publicSettings') || '{}'); } catch (e) {}
+  for (var k in PUB_DEFAULTS) if (o[k] === undefined || o[k] === null) o[k] = PUB_DEFAULTS[k];
+  return o;
+}
+function pendingRequests_() {
+  var sh = SpreadsheetApp.getActive().getSheetByName(SH.requests);
+  if (!sh || sh.getLastRow() < 2) return 0;
+  var col = SCHEMA.requests.keys.indexOf('status') + 1;
+  return sh.getRange(2, col, sh.getLastRow() - 1, 1).getValues().filter(function (r) { return r[0] === REQ_ST.pending; }).length;
+}
+function nidValid_(n) { // رقم الهوية الفلسطيني: 9 أرقام مع خانة تحقق
+  n = digits_(n); if (n.length !== 9) return false;
+  var sum = 0;
+  for (var i = 0; i < 9; i++) { var d = Number(n.charAt(i)) * (i % 2 + 1); sum += d > 9 ? d - 9 : d; }
+  return sum % 10 === 0;
+}
+function phoneValid_(p) { return /^05[69]\d{7}$/.test(digits_(p)); }
+function isPublicProg_(p) { return p.isPublic === 'نعم' && (p.status || 'نشط') !== 'منتهي'; }
+/** seats: enrolled students + requests waiting for review both take a seat (no overbooking while staff review) */
+function seatMap_(programs, enroll, requests) {
+  var m = {};
+  programs.forEach(function (p) { m[p.id] = { enrolled: 0, pending: 0, waiting: 0 }; });
+  enroll.forEach(function (e) { if (m[e.programId]) m[e.programId].enrolled++; });
+  requests.forEach(function (r) { if (!m[r.programId]) return; if (r.status === REQ_ST.pending) m[r.programId].pending++; else if (r.status === REQ_ST.wait) m[r.programId].waiting++; });
+  programs.forEach(function (p) {
+    var x = m[p.id], cap = p.capacity === '' || p.capacity === null || p.capacity === undefined ? null : Number(p.capacity);
+    x.capacity = cap; x.left = cap === null ? null : Math.max(0, cap - x.enrolled - x.pending);
+    x.state = (p.status || 'نشط') !== 'نشط' ? 'closed' : (cap !== null && x.left <= 0 ? 'full' : 'open');
+  });
+  return m;
+}
+function publicAction_(a, p) {
+  if (a === 'pubInfo') return pubInfo_();
+  if (a === 'pubStatus') return pubStatus_(p);
+  if (a === 'pubSubmit') return withLock_(function () { return pubSubmit_(p); });
+  if (a === 'pubAttach') return withLock_(function () { return pubAttach_(p); }, true);
+}
+function pubInfo_() {
+  var cache = CacheService.getScriptCache(), hit = cache.get('pubInfo');
+  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  var programs = readAll_('programs').filter(isPublicProg_);
+  var seats = seatMap_(programs, readAll_('enroll'), readAll_('requests'));
+  var set = publicSettings_();
+  var out = {
+    org: ORG_NAME, open: set.open !== false, notice: set.notice || '', whatsapp: set.whatsapp || '', partners: set.partners || '',
+    maxChildren: Number(set.maxChildren) || 5, consentVersion: CONSENT_VERSION,
+    categories: readAll_('cats').filter(function (c) { return c.name; }).map(function (c) { return { name: c.name, min: c.min, max: c.max }; }),
+    programs: programs.map(function (x) {
+      var s = seats[x.id];
+      return { id: x.id, name: x.name, description: x.description, target: x.target, minAge: x.minAge, maxAge: x.maxAge, schedule: x.schedule || '',
+        startDate: x.startDate ? String(x.startDate).slice(0, 10) : '', image: x.image || '', capacity: s.capacity, enrolled: s.enrolled + s.pending, left: s.left, waiting: s.waiting, state: s.state };
+    }),
+    at: nowIso_()
+  };
+  try { cache.put('pubInfo', JSON.stringify(out), 45); } catch (e) {}
+  return out;
+}
+function nextRef_() {
+  var props = PropertiesService.getScriptProperties(), n = Number(props.getProperty('reqSeq') || '10000') + 1;
+  props.setProperty('reqSeq', String(n));
+  return 'SP-' + n;
+}
+function rateLimit_(key, max, seconds, peek) {
+  var c = CacheService.getScriptCache(), n = Number(c.get(key) || 0);
+  if (n >= max) return false;
+  if (!peek) c.put(key, String(n + 1), seconds);
+  return true;
+}
+function regFolder_() {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty('regFolder');
+  if (id) { try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  var folder = DriveApp.createFolder('طلبات التسجيل الإلكتروني - ' + ORG_NAME);
+  props.setProperty('regFolder', folder.getId());
+  return folder;
+}
+function saveDataUrl_(dataUrl, name, mime, maxBytes) {
+  var m = String(dataUrl || '').match(/^data:([\w\/+.-]+);base64,([A-Za-z0-9+\/=]+)$/);
+  if (!m) m = [null, mime, String(dataUrl || '')];
+  if (m[1] !== mime || !m[2] || m[2].length > maxBytes * 1.37) return null;
+  var blob = Utilities.newBlob(Utilities.base64Decode(m[2]), mime, name);
+  return regFolder_().createFile(blob);
+}
+function pubSubmit_(p) {
+  var set = publicSettings_();
+  if (set.open === false) throw err_('CLOSED', 'التسجيل الإلكتروني مغلق حالياً. تواصلوا معنا مباشرة.');
+  if (p.hp) throw err_('BAD', 'طلب غير صالح'); // honeypot field filled = bot
+  if (Number(p.t || 0) < 15000) throw err_('SLOW', 'يرجى مراجعة البيانات قبل الإرسال.');
+  var g = p.guardian || {}, kids = Array.isArray(p.children) ? p.children : [], c = p.consent || {};
+  var guardian = {
+    name: clean_(g.name).slice(0, 120), relation: clean_(g.relation).slice(0, 30), nid: digits_(g.nid), phone: digits_(g.phone), phone2: digits_(g.phone2),
+    address: clean_(g.address).slice(0, 200), heardFrom: clean_(g.heardFrom).slice(0, 60)
+  };
+  if (guardian.name.split(' ').length < 2) throw err_('BAD', 'اكتب اسم ولي الأمر الثلاثي على الأقل');
+  if (!phoneValid_(guardian.phone)) throw err_('BAD', 'رقم جوال ولي الأمر يجب أن يكون 10 أرقام ويبدأ بـ 059 أو 056');
+  if (guardian.phone2 && !phoneValid_(guardian.phone2)) guardian.phone2 = '';
+  if (guardian.nid && !nidValid_(guardian.nid)) throw err_('BAD', 'رقم هوية ولي الأمر غير صحيح');
+  if (!guardian.address) throw err_('BAD', 'منطقة السكن مطلوبة');
+  if (!kids.length) throw err_('BAD', 'أضف طالباً واحداً على الأقل');
+  if (kids.length > (Number(set.maxChildren) || 5)) throw err_('BAD', 'عدد الطلاب في الطلب الواحد أكبر من المسموح');
+  if (c.agree !== true) throw err_('BAD', 'يجب الموافقة على الإقرار');
+  if (!PHOTO_CONSENT[c.photo]) throw err_('BAD', 'اختر موافقة التصوير');
+  var signer = clean_(c.signer).slice(0, 120);
+  if (signer.length < 5) throw err_('BAD', 'اكتب اسم الموقّع');
+  if (!/^data:image\/png;base64,/.test(String(p.signature || '')) || String(p.signature).length < 1500) throw err_('BAD', 'التوقيع مطلوب');
+  // spam/abuse limits
+  if (!rateLimit_('rl_ph_' + guardian.phone, 4, 3600, true)) throw err_('LIMIT', 'تم استلام عدة طلبات من هذا الرقم. سنتواصل معكم قريباً.');
+  if (!rateLimit_('rl_all', 40, 600, true)) throw err_('LIMIT', 'ضغط كبير على التسجيل الآن. حاولوا بعد دقائق.');
+
+  var programs = readAll_('programs'), byId = {}; programs.forEach(function (x) { byId[x.id] = x; });
+  var requests = readAll_('requests'), students = readAll_('students'), enroll = readAll_('enroll');
+  var seats = seatMap_(programs, enroll, requests);
+  var seen = {}, rows = [];
+  kids.forEach(function (k, i) {
+    var label = 'الطالب ' + (i + 1);
+    var o = { childName: clean_(k.name).slice(0, 120), nid: digits_(k.nid), dob: clean_(k.dob).slice(0, 10), gender: k.gender === 'أنثى' ? 'أنثى' : k.gender === 'ذكر' ? 'ذكر' : '',
+      grade: clean_(k.grade).slice(0, 40), school: clean_(k.school).slice(0, 100), health: String(k.health || '').trim().slice(0, 400), programId: String(k.programId || '') };
+    if (o.childName.split(' ').length < 3) throw err_('BAD', label + ': اكتب الاسم الرباعي (ثلاثة أسماء على الأقل)');
+    if (!nidValid_(o.nid)) throw err_('BAD', label + ': رقم الهوية غير صحيح (9 أرقام)');
+    if (!o.gender) throw err_('BAD', label + ': اختر الجنس');
+    var age = ageOf_({ dob: o.dob, age: '' });
+    if (age === '' || age < 3 || age > 30) throw err_('BAD', label + ': تاريخ الميلاد غير صحيح');
+    o.age = age;
+    var prog = byId[o.programId];
+    if (!prog || !isPublicProg_(prog)) throw err_('BAD', label + ': البرنامج غير متاح للتسجيل');
+    if ((prog.status || 'نشط') !== 'نشط') throw err_('BAD', label + ': برنامج «' + prog.name + '» لا يستقبل طلبات الآن');
+    if (seen[o.nid + '|' + o.programId]) throw err_('DUP', label + ': مكرر في نفس الطلب');
+    seen[o.nid + '|' + o.programId] = true;
+    var dupReq = requests.filter(function (r) { return digits_(r.nid) === o.nid && r.programId === o.programId && (r.status === REQ_ST.pending || r.status === REQ_ST.wait || r.status === REQ_ST.ok); })[0];
+    if (dupReq) throw err_('DUP', o.childName.split(' ')[0] + ' لديه طلب سابق في «' + prog.name + '» برقم ' + dupReq.ref + ' (' + dupReq.status + ')');
+    var st = students.filter(function (s) { return digits_(s.nid) === o.nid; })[0];
+    if (st && enroll.some(function (e) { return e.studentId === st.id && e.programId === o.programId; })) throw err_('DUP', o.childName.split(' ')[0] + ' مسجّل فعلاً في «' + prog.name + '»');
+    o.existing = st ? st.name + ' (' + st.id + ')' : '';
+    o.studentId = '';
+    var s = seats[o.programId];
+    if (s.state === 'open') { o.status = REQ_ST.pending; s.pending++; if (s.left !== null) { s.left--; if (s.left <= 0) s.state = 'full'; } }
+    else { o.status = REQ_ST.wait; s.waiting++; o.waitPos = s.waiting; }
+    o.programName = prog.name;
+    rows.push(o);
+  });
+  var ref = nextRef_(), now = nowIso_(), batch = ref;
+  var sigUrl = '';
+  try { var f = saveDataUrl_(p.signature, 'توقيع ' + ref + ' - ' + guardian.name + '.png', 'image/png', 300000); if (f) sigUrl = f.getUrl(); } catch (e) { sigUrl = ''; }
+  var out = rows.map(function (o, i) {
+    var r = {
+      id: uid_(), ref: rows.length > 1 ? ref + '-' + (i + 1) : ref, createdAt: now, status: o.status, programId: o.programId, programName: o.programName,
+      childName: o.childName, nid: o.nid, dob: o.dob, age: o.age, gender: o.gender, grade: o.grade, school: o.school, health: o.health,
+      guardianName: guardian.name, relation: guardian.relation, guardianNid: guardian.nid, phone: guardian.phone, phone2: guardian.phone2, address: guardian.address, heardFrom: guardian.heardFrom,
+      photoConsent: PHOTO_CONSENT[c.photo], consentVersion: CONSENT_VERSION, signer: signer, signatureUrl: sigUrl, pdfUrl: '', batch: batch, siblings: rows.length,
+      waitPos: o.waitPos || '', studentId: '', existing: o.existing, reviewedBy: '', reviewedAt: '', reviewNote: '', notifiedAt: '', source: clean_(p.src).slice(0, 40) || 'صفحة التسجيل'
+    };
+    return r;
+  });
+  appendMany_('requests', out);
+  rateLimit_('rl_ph_' + guardian.phone, 4, 3600); rateLimit_('rl_all', 40, 600); // only successful requests count
+  try { CacheService.getScriptCache().remove('pubInfo'); } catch (e) {}
+  log_('صفحة التسجيل', 'طلب تسجيل إلكتروني', batch + ' - ' + guardian.name + ' - ' + out.length + ' طالب');
+  return { ref: batch, createdAt: now, items: out.map(function (r) { return { ref: r.ref, child: r.childName, program: r.programName, status: r.status, waitPos: r.waitPos }; }) };
+}
+/** the family's PDF copy (built in the browser, with the signature) is attached right after submit */
+function pubAttach_(p) {
+  var batch = String(p.ref || ''), phone = digits_(p.phone);
+  var rows = readAll_('requests').filter(function (r) { return r.batch === batch && digits_(r.phone) === phone; });
+  if (!rows.length) throw err_('NOT_FOUND', 'الطلب غير موجود');
+  if (rows[0].pdfUrl) return { saved: true };
+  if (Date.now() - new Date(rows[0].createdAt).getTime() > 3600000) throw err_('LATE', 'انتهت مهلة إرفاق الملف');
+  var f = saveDataUrl_(p.pdf, 'إقرار ' + batch + ' - ' + rows[0].guardianName + '.pdf', 'application/pdf', 4000000);
+  if (!f) throw err_('BAD', 'ملف غير صالح');
+  var col = SCHEMA.requests.keys.indexOf('pdfUrl') + 1, sh = sheet_('requests');
+  rows.forEach(function (r) { sh.getRange(r._row, col).setValue(f.getUrl()); });
+  return { saved: true };
+}
+function pubStatus_(p) {
+  var ref = String(p.ref || '').toUpperCase().replace(/\s/g, ''), phone = digits_(p.phone);
+  if (!/^SP-\d+/.test(ref) || !phoneValid_(phone)) throw err_('BAD', 'أدخل رقم الطلب ورقم الجوال المستخدم في التسجيل');
+  if (!rateLimit_('rl_st_' + phone, 20, 3600)) throw err_('LIMIT', 'محاولات كثيرة، حاولوا لاحقاً');
+  var batch = ref.replace(/^(SP-\d+).*$/, '$1');
+  var rows = readAll_('requests').filter(function (r) { return r.batch === batch && digits_(r.phone) === phone; });
+  if (!rows.length) throw err_('NOT_FOUND', 'لم نجد طلباً بهذا الرقم وهذا الجوال');
+  var waits = {}; readAll_('requests').filter(function (r) { return r.status === REQ_ST.wait; }).sort(function (a, b) { return String(a.createdAt).localeCompare(String(b.createdAt)); })
+    .forEach(function (r) { waits[r.programId] = (waits[r.programId] || 0) + 1; r._pos = waits[r.programId]; if (r.batch === batch) rows.forEach(function (x) { if (x.id === r.id) x._pos = r._pos; }); });
+  return { ref: batch, createdAt: rows[0].createdAt, items: rows.map(function (r) {
+    return { ref: r.ref, child: String(r.childName).split(' ')[0], program: r.programName, status: r.status, waitPos: r.status === REQ_ST.wait ? r._pos || '' : '', note: r.status === REQ_ST.no ? r.reviewNote || '' : '' };
+  }) };
+}
+
+/* ---------- staff side ---------- */
+function requestAction_(user, a, p) {
+  if (a === 'savePublicSettings') { needP_(user, 'admin'); return withLock_(function () { return savePublicSettings_(user, p.settings || {}); }, true); }
+  if (a === 'uploadProgramImage') { needP_(user, 'programs'); return withLock_(function () { return uploadProgramImage_(user, p); }, true); }
+  if (!has_(user, 'students_add') && !has_(user, 'students_edit')) throw err_('FORBIDDEN', 'ليست لديك صلاحية طلبات التسجيل');
+  if (a === 'listRequests') return listRequests_();
+  if (a === 'requestDoc') return requestDoc_(p.id);
+  if (a === 'reviewRequest') return withLock_(function () { return reviewRequest_(user, p); });
+}
+function listRequests_() {
+  var list = readAll_('requests').map(strip_);
+  var waits = {};
+  list.filter(function (r) { return r.status === REQ_ST.wait; }).sort(function (a, b) { return String(a.createdAt).localeCompare(String(b.createdAt)); })
+    .forEach(function (r) { waits[r.programId] = (waits[r.programId] || 0) + 1; r.waitPos = waits[r.programId]; });
+  var programs = readAll_('programs');
+  var seats = seatMap_(programs, readAll_('enroll'), list);
+  return { requests: list, seats: seats, settings: publicSettings_(), consent: PHOTO_CONSENT };
+}
+function driveIdOf_(url) { var m = String(url || '').match(/[-\w]{25,}/); return m ? m[0] : ''; }
+function requestDoc_(id) {
+  var r = readAll_('requests').filter(function (x) { return x.id === id; })[0];
+  if (!r) throw err_('NOT_FOUND', 'الطلب غير موجود');
+  var out = { signature: '', pdf: '' };
+  try { if (r.signatureUrl) out.signature = 'data:image/png;base64,' + Utilities.base64Encode(DriveApp.getFileById(driveIdOf_(r.signatureUrl)).getBlob().getBytes()); } catch (e) {}
+  try { if (r.pdfUrl) out.pdf = Utilities.base64Encode(DriveApp.getFileById(driveIdOf_(r.pdfUrl)).getBlob().getBytes()); } catch (e) {}
+  return out;
+}
+function categoryForAge_(age) {
+  if (age === '' || age === null) return '';
+  var c = readAll_('cats').filter(function (x) { return x.name && x.min !== '' && Number(age) >= Number(x.min) && (x.max === '' || Number(age) <= Number(x.max)); })[0];
+  return c ? c.name : '';
+}
+function reviewRequest_(user, p) {
+  var all = readAll_('requests'), r = all.filter(function (x) { return x.id === p.id; })[0];
+  if (!r) throw err_('NOT_FOUND', 'الطلب غير موجود، حدّث القائمة');
+  var d = p.decision, note = String(p.note || '').trim().slice(0, 500), now = nowIso_(), res = {};
+  if (d === 'notify') { r.notifiedAt = now; }
+  else if (d === 'move') {
+    var prog = readAll_('programs').filter(function (x) { return x.id === p.programId; })[0];
+    if (!prog) throw err_('NOT_FOUND', 'البرنامج غير موجود');
+    if (r.status === REQ_ST.ok) throw err_('BAD', 'الطلب مقبول؛ انقل الطالب من شاشة البرنامج');
+    r.programId = prog.id; r.programName = prog.name; r.reviewNote = (note || 'نُقل إلى «' + prog.name + '»');
+    r.reviewedBy = user.username; r.reviewedAt = now;
+  } else if (d === 'accept') {
+    needP_(user, 'students_add');
+    if (r.status === REQ_ST.ok && r.studentId) throw err_('DUP', 'الطلب مقبول مسبقاً');
+    var students = readAll_('students');
+    var st = students.filter(function (s) { return digits_(s.nid) === digits_(r.nid); })[0];
+    var consentLine = 'موافقة التصوير: ' + r.photoConsent + ' (طلب ' + r.ref + ')';
+    if (!st) {
+      var add = addStudent_(user, {
+        name: r.childName, nid: r.nid, dob: r.dob, age: r.age, gender: r.gender, category: categoryForAge_(ageOf_(r)), phone: r.phone,
+        address: r.address, grade: r.grade, courses: r.programName, source: 'التسجيل الإلكتروني',
+        notes: [r.school ? 'المدرسة: ' + r.school : '', r.health ? 'ملاحظات صحية: ' + r.health : '', 'ولي الأمر: ' + r.guardianName + (r.relation ? ' (' + r.relation + ')' : '') + (r.phone2 ? ' - جوال إضافي ' + r.phone2 : '')].filter(String).join('\n')
+      }, true);
+      st = add.student; st._new = true;
+    }
+    var row = findRow_('students', 'id', st.id);
+    if (row > 0) sheet_('students').getRange(row, SCHEMA.students.keys.indexOf('photoConsent') + 1).setValue(r.photoConsent);
+    st.photoConsent = r.photoConsent;
+    var en = enroll_(user, r.programId, [st.id], clean_(p.group));
+    r.status = REQ_ST.ok; r.studentId = st.id; r.reviewedBy = user.username; r.reviewedAt = now; r.reviewNote = note || r.reviewNote; r.waitPos = '';
+    res.student = strip_(st); res.enrollments = en.enrollments; res.created = !!st._new; delete res.student._new;
+    log_(user.username, 'قبول طلب تسجيل', r.ref + ' - ' + r.childName + ' - ' + r.programName + ' | ' + consentLine);
+  } else if (d === 'wait' || d === 'reject' || d === 'cancel' || d === 'pending') {
+    if (r.status === REQ_ST.ok && d !== 'cancel') throw err_('BAD', 'الطلب مقبول ومسجّل؛ ألغِ تسجيل الطالب من البرنامج أولاً');
+    r.status = d === 'wait' ? REQ_ST.wait : d === 'reject' ? REQ_ST.no : d === 'cancel' ? REQ_ST.cancel : REQ_ST.pending;
+    r.reviewedBy = user.username; r.reviewedAt = now; if (note || d === 'reject') r.reviewNote = note;
+    log_(user.username, 'طلب تسجيل: ' + r.status, r.ref + ' - ' + r.childName);
+  } else throw err_('BAD', 'قرار غير معروف');
+  updateObj_('requests', r._row, r);
+  try { CacheService.getScriptCache().remove('pubInfo'); } catch (e) {}
+  res.request = strip_(r);
+  return res;
+}
+function savePublicSettings_(user, s) {
+  var cur = publicSettings_();
+  if (s.open !== undefined) cur.open = s.open === true;
+  ['notice', 'partners'].forEach(function (k) { if (s[k] !== undefined) cur[k] = String(s[k] || '').trim().slice(0, 600); });
+  if (s.whatsapp !== undefined) { var w = digits_(s.whatsapp); cur.whatsapp = w.length >= 9 ? w : ''; }
+  if (s.pageUrl !== undefined) cur.pageUrl = /^https:\/\/\S+$/.test(String(s.pageUrl || '').trim()) ? String(s.pageUrl).trim() : '';
+  if (s.maxChildren !== undefined) cur.maxChildren = Math.min(8, Math.max(1, Number(s.maxChildren) || 5));
+  PropertiesService.getScriptProperties().setProperty('publicSettings', JSON.stringify(cur));
+  try { CacheService.getScriptCache().remove('pubInfo'); } catch (e) {}
+  log_(user.username, 'إعدادات صفحة التسجيل', cur.open ? 'مفتوح' : 'مغلق');
+  return { settings: cur };
+}
+function uploadProgramImage_(user, p) {
+  var prog = readAll_('programs').filter(function (x) { return x.id === p.programId; })[0];
+  var f;
+  try { f = saveDataUrl_(p.dataUrl, 'صورة برنامج - ' + (prog ? prog.name : p.programId) + '.jpg', 'image/jpeg', 1500000); }
+  catch (e) { throw err_('DRIVE', 'تعذّر حفظ الصورة في Google Drive: شغّل setup مرة واحدة من محرر Apps Script ثم انشر نسخة جديدة. (' + e.message + ')'); }
+  if (!f) throw err_('BAD', 'الصورة غير صالحة');
+  f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); // program pictures are public by design
+  var url = 'https://lh3.googleusercontent.com/d/' + f.getId();
+  if (prog) { prog.image = url; updateObj_('programs', prog._row, prog); }
+  try { CacheService.getScriptCache().remove('pubInfo'); } catch (e) {}
+  return { url: url };
 }

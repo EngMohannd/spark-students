@@ -68,13 +68,15 @@
 </div>
 
 <!--XLSX-->
+<!--QRCODE-->
 <script>
 (function(){
 'use strict';
 document.documentElement.lang = 'ar';
 document.documentElement.dir = 'rtl';
 const EMBEDDED_SERVER = /*SERVER_URL*/'';
-const APP_VERSION = '4.0';
+const APP_VERSION = '4.1';
+const REG_PAGE_DEFAULT = 'https://engmohannd.github.io/spark-students/register/';
 
 /* ============ PWA: inline manifest + icon ============ */
 const ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0F172A"/><path d="M285 76 128 290h108l-24 146 172-226H275z" fill="#F59E0B"/></svg>';
@@ -351,7 +353,7 @@ function applyBootstrap(d){
     state.smsLog = d.smsLog.filter(e => e.id && !have.has(e.id)).map(e => ({id: e.id, batch: e.batch, ts: e.at, by: e.by, name: e.name, phone: e.phone, prog: e.prog, group: e.group, status: e.status, err: e.err, text: e.text, synced: true})).concat(mine).sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
   }
   state.backup = d.backup || null;
-  state.users = d.users || []; state.attendance = d.attendance || []; state.shifts = d.shifts || []; state.staffSettings = d.staffSettings || {}; state.sheetUrl = d.sheetUrl || state.sheetUrl; state.lastSync = new Date().toISOString();
+  state.users = d.users || []; state.attendance = d.attendance || []; state.shifts = d.shifts || []; state.staffSettings = d.staffSettings || {}; state.regPending = d.regPending || 0; state.sheetUrl = d.sheetUrl || state.sheetUrl; state.lastSync = new Date().toISOString();
   // re-apply pending optimistic ops on top of fresh data
   state.pending.forEach(op => applyLocal(op, true));
 }
@@ -512,8 +514,8 @@ function openExternal(url){
 }
 
 /* ============ Router ============ */
-const TITLES = {login:'تسجيل الدخول', home:'لوحة الإحصائيات', students:'سجل الطلاب', register:'تسجيل طالب جديد', programs:'البرامج التدريبية', program:'تفاصيل البرنامج', more:'المزيد', import:'استيراد ملف Excel', export:'التصدير والنسخ الاحتياطي', users:'المستخدمون والصلاحيات', categories:'الفئات العمرية', account:'حسابي والإعدادات', attend:'التحضير', absence:'تقرير الحضور والغياب', quality:'مركز الجودة', staff:'دوام الموظفين', reports:'تقارير الحضور الدورية', sms:'رسائل SMS', remind:'تذكيرات واتساب', print:'الشهادات والبطاقات', prospects:'طلاب محتملون', daily:'التقارير اليومية'};
-const SUBPAGES = ['program','import','export','users','categories','account','attend','absence','quality','staff','reports','sms','remind','print','prospects','daily'];
+const TITLES = {login:'تسجيل الدخول', home:'لوحة الإحصائيات', students:'سجل الطلاب', register:'تسجيل طالب جديد', programs:'البرامج التدريبية', program:'تفاصيل البرنامج', more:'المزيد', import:'استيراد ملف Excel', export:'التصدير والنسخ الاحتياطي', users:'المستخدمون والصلاحيات', categories:'الفئات العمرية', account:'حسابي والإعدادات', attend:'التحضير', absence:'تقرير الحضور والغياب', quality:'مركز الجودة', staff:'دوام الموظفين', reports:'تقارير الحضور الدورية', sms:'رسائل SMS', remind:'تذكيرات واتساب', print:'الشهادات والبطاقات', prospects:'طلاب محتملون', daily:'التقارير اليومية', requests:'طلبات التسجيل الإلكتروني'};
+const SUBPAGES = ['program','import','export','users','categories','account','attend','absence','quality','staff','reports','sms','remind','print','prospects','daily','requests'];
 let current = 'home';
 const ui = { dirFlag: '', dirCat: '__all', dirProg: '__all', dirSort: 'name', dirQuery: '', dirLimit: 60, editId: null, progId: null, progGroup: '__all', importData: null, attGroup: '__all', attDate: null, attDraft: null };
 function go(name){ if(location.hash !== '#' + name) location.hash = name; else route(); }
@@ -530,6 +532,7 @@ function route(){
   if((h === 'sms' || h === 'remind') && !has('messages')) h = 'more';
   if(h === 'print' && !has('print')) h = 'more';
   if((h === 'prospects' || h === 'daily') && state.mode !== 'server') h = 'more';
+  if(h === 'requests' && !(state.mode === 'server' && (has('students_add') || has('students_edit')))) h = 'more';
   if((h === 'reports' || h === 'absence') && !has('reports')) h = 'more';
   if(h === 'export' && !has('export') && !has('admin')) h = 'more';
   if(current !== h && h !== 'register') ui.editId = null;
@@ -552,13 +555,13 @@ function render(keepScroll){
   $('#screenTitle').textContent = title;
   drawSync();
   const v = $('#view'); v.className = 'max-w-3xl mx-auto' + (keepScroll ? '' : ' screen'); if(!keepScroll) void v.offsetWidth;
-  const fn = {login: renderLogin, home: renderHome, students: renderStudents, register: renderRegister, programs: renderPrograms, program: renderProgram, more: renderMore, import: renderImport, export: renderExport, users: renderUsers, categories: renderCategories, account: renderAccount, attend: renderAttend, absence: renderAbsence, quality: renderQuality, staff: renderStaff, reports: renderReports, sms: renderSms, remind: renderRemind, print: renderPrint, prospects: renderProspects, daily: renderDaily}[current];
+  const fn = {login: renderLogin, home: renderHome, students: renderStudents, register: renderRegister, programs: renderPrograms, program: renderProgram, more: renderMore, import: renderImport, export: renderExport, users: renderUsers, categories: renderCategories, account: renderAccount, attend: renderAttend, absence: renderAbsence, quality: renderQuality, staff: renderStaff, reports: renderReports, sms: renderSms, remind: renderRemind, print: renderPrint, prospects: renderProspects, daily: renderDaily, requests: renderRequests}[current];
   if(keepScroll && (current === 'register' || current === 'import' || current === 'login')) return; // don't wipe forms on background refresh
   fn(v);
   if(keepScroll) window.scrollTo(0, y);
   if(!window.__callResumed && current !== 'login'){ window.__callResumed = true; setTimeout(resumeCallNote, 600); }
 }
-$('#backBtn').onclick = () => { if(current === 'program') go('programs'); else if(current === 'attend') go('program'); else if(['remind', 'print', 'prospects', 'daily'].includes(current) && history.length > 1) history.back(); else go('more'); };
+$('#backBtn').onclick = () => { if(current === 'program') go('programs'); else if(current === 'attend') go('program'); else if(['remind', 'print', 'prospects', 'daily', 'requests'].includes(current) && history.length > 1) history.back(); else go('more'); };
 $('#syncBtn').onclick = () => { if(state.mode === 'server') refresh(false); else toast('أنت في الوضع المحلي: البيانات على هذا الجهاز فقط', 'warn'); };
 
 /* ============ Screen: Login ============ */
@@ -647,6 +650,7 @@ function renderHome(v){
     <button id="qAtt" class="card p-3 flex flex-col items-center gap-2 text-center min-h-[96px] justify-center"><span class="w-11 h-11 rounded-xl flex items-center justify-center" style="background:var(--ok-bg);color:var(--ok)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17.5" rx="2"/><path d="M9 3.5V3h6v.5M9 12.5l2 2 4-4.5"/></svg></span><span class="text-sm font-bold leading-tight">الحضور والغياب</span></button>
     ${!has('students_add') && state.sheetUrl ? `<button id="openSheet0" class="card p-3 flex flex-col items-center gap-2 text-center min-h-[96px] justify-center"><span class="w-11 h-11 rounded-xl flex items-center justify-center" style="background:var(--ok-bg);color:var(--ok)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg></span><span class="text-sm font-bold leading-tight">فتح Google Sheet</span></button>` : ''}
   </section>
+  ${state.mode === 'server' && state.regPending && (has('students_add') || has('students_edit')) ? `<a href="#requests" class="card p-4 mb-4 flex items-center gap-3 tap-card" style="border:2px solid var(--amber);position:relative"><span class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl" style="background:var(--amber);color:var(--on-amber)">📝</span><span class="flex-1"><span class="font-extrabold block">${fmtNum(state.regPending)} ${state.regPending === 1 ? 'طلب تسجيل جديد' : 'طلبات تسجيل جديدة'} من الأهالي</span><span class="muted text-sm">بانتظار المراجعة والاعتماد</span></span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></a>` : ''}
   <section class="grid grid-cols-2 gap-3 mb-5">
     <a href="#students" data-flag="follow" class="card p-4 flex flex-col gap-1 tap-card" style="position:relative"><span class="muted text-sm font-bold">يحتاج متابعة غياب</span><span class="text-3xl font-extrabold num" style="color:${follow ? 'var(--bad)' : 'var(--ok)'}">${fmtNum(follow)}</span><span class="text-xs muted">اضغط لعرض الطلاب</span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></a>
     <a href="#students" data-flag="missing" class="card p-4 flex flex-col gap-1 tap-card" style="position:relative"><span class="muted text-sm font-bold">طلاب بيانات ناقصة</span><span class="text-3xl font-extrabold num" style="color:${qN ? 'var(--warn)' : 'var(--ok)'}">${fmtNum(qN)}</span><span class="text-xs muted">اضغط لعرض الطلاب</span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></a>
@@ -713,7 +717,7 @@ function openStudent(id){
     </div>
     <div class="mb-3 text-[.95rem]">
       ${row('رقم الهوية', s.nid, 'num ltr')}${row('تاريخ الميلاد', s.dob ? fmtDate(s.dob) : '', 'num')}${row('العمر', age != null ? age + ' سنة' : '', 'num')}
-      ${row('جوال ولي الأمر', s.phone, 'num ltr')}${row('العنوان', s.address)}${row('الصف الدراسي', s.grade)}${row('المساقات', s.courses)}${row('مصدر الكشف', s.source)}
+      ${row('جوال ولي الأمر', s.phone, 'num ltr')}${row('العنوان', s.address)}${row('الصف الدراسي', s.grade)}${row('المساقات', s.courses)}${row('مصدر الكشف', s.source)}${s.photoConsent ? row('📸 موافقة التصوير', s.photoConsent, /غير موافق/.test(s.photoConsent) ? 'text-red-700' : /بدون إظهار/.test(s.photoConsent) ? 'text-amber-700' : '') : ''}
       ${row('أضيف بواسطة', s.createdBy)}${row('تاريخ الإضافة', s.createdAt ? fmtDate(s.createdAt) : '', 'num')}
     </div>
     ${allSt.total ? `<div class="grid grid-cols-4 gap-2 mb-3 text-center">${[['الالتزام', rateTxt(allSt.rate)], ['حاضر', allSt.present + allSt.late], ['غائب', allSt.absent], ['بعذر', allSt.excused]].map(([l, n]) => `<div class="card p-2"><div class="font-extrabold num">${n}</div><div class="muted text-xs">${l}</div></div>`).join('')}</div>` : ''}
@@ -1124,7 +1128,8 @@ function renderPrograms(v){
         <div class="flex items-start justify-between gap-2"><div class="text-lg font-extrabold leading-snug">${esc(p.name)}</div><span class="tag ${p.status === 'منتهي' ? '' : p.status === 'متوقف' ? 'warn' : 'ok'}">${esc(p.status || 'نشط')}</span></div>
         ${p.description ? `<div class="muted text-sm leading-6" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(p.description)}</div>` : ''}
         <div class="flex flex-wrap gap-1.5">
-          <span class="tag amber num">${fmtNum(members.length)} طالب</span>
+          <span class="tag amber num">${fmtNum(members.length)}${p.capacity !== '' && p.capacity != null ? ' / ' + fmtNum(p.capacity) : ''} طالب</span>
+          ${p.isPublic === 'نعم' ? '<span class="tag ok">🌐 في صفحة التسجيل</span>' : ''}
           ${p.minAge !== '' && p.minAge != null ? `<span class="tag num">${esc(p.minAge)}–${esc(p.maxAge)} سنة</span>` : ''}
           ${p.trainer ? `<span class="tag">${esc(p.trainer)}</span>` : ''}
           ${groups.map(x => `<span class="tag">${esc(x)}: ${fmtNum(g[x] || 0)}</span>`).join('')}
@@ -1149,6 +1154,16 @@ function programForm(p){
         <div class="field"><label for="pStart">تاريخ البدء</label><input id="pStart" type="date" class="inp num" value="${esc(p.startDate)}"></div>
       </div>
       <div class="field"><label for="pSched">موعد الجلسات</label><input id="pSched" class="inp" maxlength="120" value="${esc(p.schedule || '')}" placeholder="مثال: السبت والثلاثاء 4:00 – 6:00 مساءً"><div class="hint">يُستخدم تلقائياً في تذكيرات واتساب للأهالي.</div></div>
+      <div class="card p-3 flex flex-col gap-3" style="background:var(--bg)">
+        <div class="font-extrabold">🌐 صفحة التسجيل الإلكتروني للأهالي</div>
+        <div class="field"><label>يظهر البرنامج في صفحة التسجيل؟</label><div class="seg" id="pPub">${['نعم','لا'].map(s => `<button type="button" data-v="${s}" aria-pressed="${(p.isPublic === 'نعم' ? 'نعم' : 'لا') === s}">${s}</button>`).join('')}</div></div>
+        <div class="field"><label for="pCap">عدد المقاعد</label><input id="pCap" class="inp num" inputmode="numeric" placeholder="فارغ = بدون حد" value="${esc(p.capacity == null ? '' : p.capacity)}"><div class="hint">عند اكتمال المقاعد يُسجَّل الأهالي في قائمة الانتظار تلقائياً.</div></div>
+        <div class="field"><label>صورة تعبيرية</label>
+          <div class="flex items-center gap-3"><div id="pImgPrev" style="width:112px;height:63px;border-radius:10px;background:#1E293B center/cover no-repeat;flex:none${p.image ? ';background-image:url(\'' + esc(p.image) + '\')' : ''}"></div>
+          <div class="flex flex-col gap-2 flex-1"><label class="btn btn-ghost" style="min-height:42px">📷 رفع صورة<input type="file" accept="image/*" id="pImgFile" hidden></label>${p.image ? '<button type="button" class="text-sm font-bold" style="color:var(--bad)" id="pImgRm">إزالة الصورة</button>' : ''}</div></div>
+          <input id="pImg" class="inp ltr mt-2" style="font-size:.8rem;text-align:left" placeholder="أو الصق رابط صورة https://…" value="${esc(p.image || '')}">
+          <div class="hint" id="pImgHint">بدون صورة تُعرض صورة تعبيرية تلقائية بألوان سبارك.</div></div>
+      </div>
       <div class="field"><label>المجموعات</label>
         <div class="flex flex-wrap gap-2" id="gList"></div>
         <div class="flex gap-2"><input id="gIn" class="inp flex-1" placeholder="اسم مجموعة، مثل: المجموعة أ - صباحي"><button type="button" class="btn btn-navy shrink-0" id="gAdd">إضافة</button></div>
@@ -1162,6 +1177,13 @@ function programForm(p){
     const addG = () => { const g = clean($('#gIn', sh).value); if(g && !groups.includes(g)){ groups.push(g); drawG(); } $('#gIn', sh).value = ''; $('#gIn', sh).focus(); };
     $('#gAdd', sh).onclick = addG; $('#gIn', sh).addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); addG(); } });
     $$('#pStatus button', sh).forEach(b => b.onclick = () => { status = b.dataset.v; $$('#pStatus button', sh).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    let isPublic = p.isPublic === 'نعم' ? 'نعم' : 'لا', imgData = null;
+    $$('#pPub button', sh).forEach(b => b.onclick = () => { isPublic = b.dataset.v; $$('#pPub button', sh).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    const prev = u => { $('#pImgPrev', sh).style.backgroundImage = u ? 'url("' + u.replace(/"/g, '%22') + '")' : ''; };
+    $('#pImg', sh).oninput = e => { imgData = null; prev(e.target.value.trim()); };
+    if($('#pImgRm', sh)) $('#pImgRm', sh).onclick = () => { imgData = null; $('#pImg', sh).value = ''; prev(''); };
+    $('#pImgFile', sh).onchange = async e => { const f = e.target.files[0]; if(!f) return; if(state.mode !== 'server'){ toast('رفع الصور يحتاج الاتصال بالخادم', 'warn'); return; }
+      try { imgData = await shrinkImage(f, 1280, 0.82); prev(imgData); $('#pImg', sh).value = ''; $('#pImgHint', sh).textContent = 'ستُرفع الصورة إلى Google Drive عند الحفظ.'; } catch(err){ toast('تعذّرت قراءة الصورة', 'err'); } };
     $('#pCancel', sh).onclick = closeSheet;
     $('#pf', sh).addEventListener('submit', async e => {
       e.preventDefault();
@@ -1169,9 +1191,10 @@ function programForm(p){
       if(name.length < 2){ $('#pHint', sh).textContent = 'اسم البرنامج إجباري'; $('#pHint', sh).className = 'hint err'; return; }
       if(state.programs.some(x => x.id !== p.id && normName(x.name) === normName(name))){ $('#pHint', sh).textContent = 'يوجد برنامج بنفس الاسم'; $('#pHint', sh).className = 'hint err'; return; }
       const mn = digits($('#pMin', sh).value), mx = digits($('#pMax', sh).value);
-      const prog = Object.assign({}, isNew ? {id: uid()} : p, {name, description: $('#pDesc', sh).value.trim(), minAge: mn ? +mn : '', maxAge: mx ? +mx : (mn ? 99 : ''), trainer: clean($('#pTrainer', sh).value), startDate: $('#pStart', sh).value, groups: groups.join('، '), status, schedule: clean($('#pSched', sh).value)});
+      const prog = Object.assign({}, isNew ? {id: uid()} : p, {name, description: $('#pDesc', sh).value.trim(), minAge: mn ? +mn : '', maxAge: mx ? +mx : (mn ? 99 : ''), trainer: clean($('#pTrainer', sh).value), startDate: $('#pStart', sh).value, groups: groups.join('، '), status, schedule: clean($('#pSched', sh).value), isPublic, capacity: digits($('#pCap', sh).value) ? +digits($('#pCap', sh).value) : '', image: /^https:\/\/\S+$/.test($('#pImg', sh).value.trim()) ? $('#pImg', sh).value.trim() : (imgData ? (p.image || '') : '')});
       const btn = $('#pSave', sh); busy(btn, true);
-      try { await mutate('saveProgram', {program: prog}); closeSheet(); toast(isNew ? 'أُنشئ البرنامج: ' + name : 'تم حفظ البرنامج'); if(isNew){ ui.progId = prog.id; ui.progGroup = '__all'; go('program'); } else render(true); }
+      try { await mutate('saveProgram', {program: prog});
+        if(imgData){ try { busy(btn, true, 'رفع الصورة…'); const r = await api('uploadProgramImage', {programId: prog.id, dataUrl: imgData}); const cur = programById(prog.id); if(cur) cur.image = r.url; persist(); } catch(err){ toast(err.code === 'BAD' && /غير معروفة/.test(err.message) ? 'حدّث كود الخادم Code.gs لرفع الصور' : err.message, 'err'); } } closeSheet(); toast(isNew ? 'أُنشئ البرنامج: ' + name : 'تم حفظ البرنامج'); if(isNew){ ui.progId = prog.id; ui.progGroup = '__all'; go('program'); } else render(true); }
       catch(err){ toast(err.message, 'err'); busy(btn, false); }
     });
   });
@@ -1201,7 +1224,7 @@ function renderProgram(v){
         ${p.minAge !== '' && p.minAge != null ? `<span class="tag num">العمر ${esc(p.minAge)}–${esc(p.maxAge)}</span>` : ''}
         ${p.trainer ? `<span class="tag">المسؤول: ${esc(p.trainer)}</span>` : ''}
         ${p.startDate ? `<span class="tag num">يبدأ ${fmtDate(p.startDate)}</span>` : ''}
-        <span class="tag amber num">${fmtNum(members.length)} طالب</span><span class="tag boy num">${fmtNum(boys)} ذكور</span><span class="tag girl num">${fmtNum(members.length - boys)} إناث</span>
+        <span class="tag amber num">${fmtNum(members.length)}${p.capacity !== '' && p.capacity != null ? ' / ' + fmtNum(p.capacity) + ' مقعد' : ' طالب'}</span>${p.isPublic === 'نعم' ? '<span class="tag ok">🌐 في صفحة التسجيل</span>' : ''}<span class="tag boy num">${fmtNum(boys)} ذكور</span><span class="tag girl num">${fmtNum(members.length - boys)} إناث</span>
       </div>
       ${p.schedule ? `<div class="flex items-center gap-2 text-sm"><span class="tag amber">🗓️ الموعد</span><span class="font-bold">${esc(p.schedule)}</span></div>` : ''}
       ${has('programs') || has('programs_delete') ? `<div class="grid grid-cols-2 gap-2">${has('programs') ? '<button class="btn btn-ghost" id="editProg">تعديل البرنامج</button>' : '<span></span>'}${has('programs_delete') ? '<button class="btn btn-danger" id="delProg">حذف البرنامج</button>' : '<span></span>'}</div>` : ''}
@@ -1211,12 +1234,14 @@ function renderProgram(v){
       ${has('students_edit') ? '<button class="btn btn-navy" id="autoGroup">تقسيم إلى مجموعات</button>' : ''}
       ${canAttendProg(p) && members.length ? `<button class="btn btn-ghost" id="takeAtt">✓ التحضير${pAtt.total ? ' · ' + rateTxt(pAtt.rate) : ''}</button>` : ''}
       ${has('messages') && members.length ? '<button class="btn" style="background:#16A34A;color:#fff" id="waProg">💬 تذكير الأهالي</button>' : ''}
+      ${p.isPublic === 'نعم' && state.mode === 'server' ? '<button class="btn btn-ghost" id="regLinkProg">🔗 رابط التسجيل و QR</button>' : ''}
       ${has('print') && members.length ? '<button class="btn btn-ghost" id="certProg">🏅 الشهادات</button><button class="btn btn-ghost" id="cardProg">🪪 البطاقات</button>' : ''}
     </div>
     <div class="scroll-x flex gap-2 mb-3" id="gTabs">${tabs.map(([k,l,n]) => `<button class="chip" data-g="${esc(k)}" aria-pressed="${ui.progGroup === k}">${esc(l)}<span class="n">${fmtNum(n)}</span></button>`).join('')}</div>
     <section class="card overflow-hidden">${listHtml || emptyState('لا يوجد طلاب في هذا البرنامج', has('students_add') ? 'اضغط «إضافة طلاب» لاختيارهم من السجل.' : '')}</section>`;
   $$('#gTabs .chip', v).forEach(c => c.onclick = () => { ui.progGroup = c.dataset.g; render(true); });
   if($('#editProg', v)) $('#editProg', v).onclick = () => programForm(p);
+  if($('#regLinkProg', v)) $('#regLinkProg', v).onclick = () => qrSheet(p);
   if($('#delProg', v)) $('#delProg', v).onclick = async () => {
     const ok = await confirmBox({title:'حذف «' + p.name + '»؟', text:'سيُحذف البرنامج وتسجيل ' + members.length + ' طالب فيه. الطلاب أنفسهم يبقون في السجل.', okText:'حذف البرنامج', danger:true});
     if(!ok) return; try { await mutate('deleteProgram', {id: p.id}); toast('حُذف البرنامج', 'warn'); go('programs'); } catch(e){ toast(e.message, 'err'); }
@@ -1348,6 +1373,7 @@ function renderMore(v){
       ${item('reports', 'تقارير الحضور الشهرية والأسبوعية', 'حسب البرنامج والمجموعة والفئة العمرية' + (has('admin') && state.mode === 'server' ? '، ودوام الموظفين' : ''), I('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M7 17h3M14 13h3"/>'), has('reports'))}
       ${item('absence', 'تقرير الحضور والغياب', 'الطلاب كثيرو الغياب ومراسلة أولياء الأمور', I('<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>'), has('reports'))}
       ${item('quality', 'مركز الجودة والإخوة', 'نواقص البيانات والمعالجة الفورية', I('<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>'), has('students_edit') || has('students_add'))}
+      ${item('requests', 'طلبات التسجيل الإلكتروني' + (state.regPending ? ` <span class="tag amber num">${fmtNum(state.regPending)} جديد</span>` : ''), 'طلبات الأهالي من صفحة التسجيل: اعتماد، قائمة انتظار، رابط و QR', I('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/><path d="m14 17 1.5 1.5L19 15"/>'), state.mode === 'server' && (has('students_add') || has('students_edit')))}
       ${item('prospects', 'طلاب محتملون', 'المهتمون بالتسجيل من مساعد الاتصال — تسجيلهم بضغطة', I('<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20a6.5 6.5 0 0 1 11-4.7M18 14v6M15 17h6"/>'), state.mode === 'server' && (has('students_add') || has('students_edit')))}
     </section>
     <section class="card overflow-hidden mb-4">
@@ -2571,6 +2597,193 @@ function prospectSheet(p){
       try { await go2(false); }
       catch(err){ if(err.code === 'DUP' && /مسجل|موجود/.test(err.message) && await confirmBox({title:'قد يكون مسجلاً', text: err.message + ' — هل تسجله رغم ذلك؟', okText:'تسجيل'})) { try { await go2(true); } catch(e2){ toast(e2.message, 'err'); } } else toast(err.message, 'err'); busy(b, false); }
     };
+  });
+}
+
+/* ---------- التسجيل الإلكتروني للأهالي (v4.1): طلبات، قائمة انتظار، رابط و QR ---------- */
+const REQ_ST = ['بانتظار المراجعة', 'قائمة الانتظار', 'مقبول', 'مرفوض', 'ملغى'];
+const reqTag = s => s === 'مقبول' ? 'ok' : s === 'قائمة الانتظار' ? 'warn' : s === 'مرفوض' ? 'bad' : s === 'ملغى' ? '' : 'amber';
+function regPageUrl(pid, src){
+  const base = (ui.rq && ui.rq.settings && ui.rq.settings.pageUrl) || (state.regSettings && state.regSettings.pageUrl) || REG_PAGE_DEFAULT;
+  const u = new URL(base); if(pid) u.searchParams.set('p', pid); if(src) u.searchParams.set('src', src); return u.toString();
+}
+function shrinkImage(file, max, q){
+  return new Promise((res, rej) => { const fr = new FileReader(); fr.onerror = rej; fr.onload = () => { const im = new Image(); im.onerror = rej; im.onload = () => {
+    const s = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)); const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', q || 0.82)); }; im.src = fr.result; }; fr.readAsDataURL(file); });
+}
+async function loadRequests(force){
+  if(state.mode !== 'server') return;
+  if(!force && ui.rq && Date.now() - ui.rq.t < 30000) return;
+  try { const r = await api('listRequests'); ui.rq = Object.assign(r, {t: Date.now()}); state.regSettings = r.settings; state.regPending = (r.requests || []).filter(x => x.status === 'بانتظار المراجعة').length; persist(); render(true); }
+  catch(e){ ui.rq = ui.rq || {requests: [], seats: {}, settings: {}, t: Date.now(), err: true}; toast(e.code === 'BAD' ? 'حدّث كود الخادم (Code.gs) وانشر نسخة جديدة لتفعيل التسجيل الإلكتروني' : e.message, 'err'); render(true); }
+}
+function reqMsg(kind, r, extra){
+  const p = programById(r.programId) || {name: r.programName}; const first = String(r.childName || '').split(' ')[0];
+  const hi = 'تحية طيبة من ' + ORG + (r.guardianName ? '،\nالأستاذ/ة ' + r.guardianName.split(' ')[0] : '') + '،\n';
+  if(kind === 'ok') return hi + 'يسعدنا إبلاغكم بقبول تسجيل ' + r.childName + ' في برنامج «' + p.name + '» ✅' + (p.schedule ? '\n🗓️ موعد الجلسات: ' + p.schedule : '') + (p.startDate ? '\n🚀 تاريخ البدء: ' + fmtDate(p.startDate) : '') + '\nرقم الطلب: ' + r.ref + '\nنتطلع لرؤية ' + first + ' معنا!';
+  if(kind === 'wait') return hi + 'استلمنا طلب تسجيل ' + r.childName + ' في برنامج «' + p.name + '» (رقم ' + r.ref + ').\nالمقاعد مكتملة حالياً، وتمت إضافته إلى قائمة الانتظار' + (r.waitPos ? ' برقم ' + r.waitPos : '') + '، وسنتواصل معكم فور توفر مقعد. شكراً لثقتكم.';
+  if(kind === 'seat') return hi + 'بشرى سارة 🎉 توفّر مقعد لـ' + r.childName + ' في برنامج «' + p.name + '»' + (p.schedule ? ' (' + p.schedule + ')' : '') + '.\nيرجى تأكيد رغبتكم بالرد على هذه الرسالة خلال 48 ساعة ليتم اعتماد التسجيل.\nرقم الطلب: ' + r.ref;
+  if(kind === 'no') return hi + 'نشكركم على اهتمامكم بتسجيل ' + r.childName + ' في برنامج «' + p.name + '». نعتذر عن قبول الطلب حالياً' + (extra || r.reviewNote ? ': ' + (extra || r.reviewNote) : '') + '.\nيسعدنا تسجيله في برامجنا القادمة، وسنبلغكم بمواعيدها.';
+  return hi + 'استلمنا طلب تسجيل ' + r.childName + ' في برنامج «' + p.name + '» برقم ' + r.ref + '، وسنتواصل معكم قريباً لتأكيد التسجيل.';
+}
+function renderRequests(v){
+  if(!ui.rq || Date.now() - ui.rq.t > 30000) setTimeout(() => loadRequests(false), 0);
+  const D = ui.rq; const all = D ? D.requests || [] : null; const set = (D && D.settings) || state.regSettings || {};
+  ui.rqF = ui.rqF || 'بانتظار المراجعة'; ui.rqP = ui.rqP || '__all';
+  const q = normName(ui.rqQ || ''), qd = digits(ui.rqQ || '');
+  const cnt = {}; (all || []).forEach(r => cnt[r.status] = (cnt[r.status] || 0) + 1);
+  const list = (all || []).filter(r => (ui.rqF === '__all' || r.status === ui.rqF) && (ui.rqP === '__all' || r.programId === ui.rqP)
+      && (!q || normName(r.childName).includes(q) || normName(r.guardianName).includes(q) || (qd.length >= 3 && (digits(r.phone).includes(qd) || digits(r.nid).includes(qd) || digits(r.ref).includes(qd)))))
+    .sort((a, b) => ui.rqF === 'قائمة الانتظار' ? (String(a.programName).localeCompare(String(b.programName)) || (a.waitPos || 0) - (b.waitPos || 0)) : String(b.createdAt).localeCompare(String(a.createdAt)));
+  const seats = (D && D.seats) || {};
+  const free = state.programs.filter(p => { const s = seats[p.id]; return s && s.waiting > 0 && (s.left == null || s.left > 0); });
+  const pubProgs = state.programs.filter(p => p.isPublic === 'نعم');
+  const progsWithReq = [...new Set((all || []).map(r => r.programId))].map(id => programById(id) || {id, name: ((all || []).find(r => r.programId === id) || {}).programName}).filter(p => p.name);
+  v.innerHTML = `
+    <section class="hero p-4 mb-4"><div class="relative z-10 flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-2"><div><div class="font-extrabold text-lg">صفحة التسجيل للأهالي</div><div class="text-sm" style="color:#CBD5E1">${fmtNum(pubProgs.length)} برنامج منشور · ${set.open === false ? 'التسجيل مغلق' : 'التسجيل مفتوح'}</div></div><span class="hero-badge" style="${set.open === false ? 'background:#FEE2E2;color:#B91C1C' : ''}">${set.open === false ? '⛔ مغلق' : '● مفتوح'}</span></div>
+      <div class="ltr text-xs" style="color:#FCD34D;word-break:break-all;text-align:left">${esc(regPageUrl())}</div>
+      <div class="grid grid-cols-3 gap-2"><button class="btn btn-amber" style="min-height:44px" id="rqQr">QR وملصق</button><button class="btn" style="min-height:44px;background:rgba(255,255,255,.12);color:#fff" id="rqCopy">نسخ الرابط</button><button class="btn" style="min-height:44px;background:rgba(255,255,255,.12);color:#fff" id="rqOpen">فتح الصفحة</button></div>
+      ${has('admin') ? '<button class="btn" style="min-height:44px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2)" id="rqSet">⚙️ إعدادات صفحة التسجيل</button>' : ''}
+    </div></section>
+    ${!pubProgs.length ? `<section class="card p-4 mb-4" style="border:2px dashed var(--amber)"><div class="font-extrabold mb-1">لا توجد برامج منشورة بعد</div><div class="muted text-sm leading-6">افتح أي برنامج ← «تعديل البرنامج» واختر «يظهر في صفحة التسجيل: نعم»، وحدد عدد المقاعد وأضف صورة.</div>${has('programs') ? '<button class="btn btn-navy w-full mt-3" id="rqToProgs">الذهاب للبرامج</button>' : ''}</section>` : ''}
+    ${free.length ? `<section class="card p-4 mb-4" style="background:var(--ok-bg)"><div class="font-extrabold mb-2" style="color:var(--ok)">🎉 مقاعد شاغرة لقائمة الانتظار</div>${free.map(p => { const s = seats[p.id]; const first = (all || []).filter(r => r.programId === p.id && r.status === 'قائمة الانتظار').sort((a, b) => (a.waitPos || 0) - (b.waitPos || 0))[0];
+      return first ? `<div class="flex items-center justify-between gap-2 py-2" style="border-top:1px solid rgba(21,128,61,.2)"><span class="text-sm"><b>${esc(p.name)}</b><span class="muted block">${s.left == null ? 'بدون حد مقاعد' : fmtNum(s.left) + ' مقعد شاغر'} · الأول بالانتظار: ${esc(first.childName.split(' ').slice(0, 2).join(' '))}${first.notifiedAt ? ' · أُبلغ ' + fmtDate(first.notifiedAt) : ''}</span></span><button class="btn btn-ghost shrink-0" style="min-height:40px" data-rq="${esc(first.id)}">فتح</button></div>` : ''; }).join('')}</section>` : ''}
+    <div class="scroll-x flex gap-2 mb-3" id="rqTabs">${[...REQ_ST, '__all'].map(k => `<button class="chip" data-f="${esc(k)}" aria-pressed="${ui.rqF === k}">${k === '__all' ? 'الكل' : esc(k)}<span class="n">${fmtNum(k === '__all' ? (all || []).length : cnt[k] || 0)}</span></button>`).join('')}</div>
+    <div class="flex gap-2 mb-3"><input id="rqQ" class="inp flex-1" placeholder="بحث بالاسم أو الجوال أو رقم الطلب" value="${esc(ui.rqQ || '')}"><select id="rqP" class="inp" style="max-width:42%"><option value="__all">كل البرامج</option>${progsWithReq.map(p => `<option value="${esc(p.id)}"${ui.rqP === p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
+    <section class="card overflow-hidden mb-6">${all == null ? '<div class="p-6 text-center muted">جارٍ التحميل…</div>' : list.length ? list.map(r => `<button class="row-item w-full text-right" data-rq="${esc(r.id)}" style="align-items:flex-start">
+      <span class="avatar" style="background:${r.gender === 'أنثى' ? '#FCE7F3;color:#BE185D' : '#DBEAFE;color:#1D4ED8'}">${esc(clean(r.childName).charAt(0))}</span>
+      <span class="flex-1 min-w-0 flex flex-col gap-1"><span class="font-bold truncate">${esc(r.childName)}${r.age !== '' ? ` <span class="muted text-sm num">· ${esc(r.age)} سنة</span>` : ''}</span>
+      <span class="flex flex-wrap gap-1.5 text-xs"><span class="tag ${reqTag(r.status)}">${esc(r.status)}${r.status === 'قائمة الانتظار' && r.waitPos ? ' · ' + fmtNum(r.waitPos) : ''}</span><span class="tag">${esc(r.programName)}</span><span class="tag num ltr">${esc(r.ref)}</span>${Number(r.siblings) > 1 ? `<span class="tag">👨‍👧‍👦 ${fmtNum(r.siblings)} إخوة</span>` : ''}${r.existing ? '<span class="tag warn">مسجّل سابقاً</span>' : ''}${r.health ? '<span class="tag bad">⚕️ صحية</span>' : ''}</span>
+      <span class="muted text-xs">${esc(r.guardianName)} · <span class="num">${fmtDate(r.createdAt)} ${fmtTime(r.createdAt)}</span></span></span></button>`).join('') : emptyState(ui.rqF === 'بانتظار المراجعة' ? 'لا توجد طلبات بانتظار المراجعة' : 'لا توجد طلبات هنا', 'شارك رابط صفحة التسجيل أو رمز QR مع الأهالي.')}</section>`;
+  $('#rqQr', v).onclick = () => qrSheet(null);
+  $('#rqCopy', v).onclick = () => { try { navigator.clipboard.writeText(regPageUrl()).then(() => toast('نُسخ رابط صفحة التسجيل')); } catch(e){ toast(regPageUrl(), 'warn'); } };
+  $('#rqOpen', v).onclick = () => openExternal(regPageUrl());
+  if($('#rqSet', v)) $('#rqSet', v).onclick = () => regSettingsSheet(set);
+  if($('#rqToProgs', v)) $('#rqToProgs', v).onclick = () => go('programs');
+  $$('#rqTabs .chip', v).forEach(c => c.onclick = () => { ui.rqF = c.dataset.f; render(true); });
+  $('#rqP', v).onchange = e => { ui.rqP = e.target.value; render(true); };
+  let qt; $('#rqQ', v).oninput = e => { clearTimeout(qt); qt = setTimeout(() => { ui.rqQ = e.target.value; render(true); const el = $('#rqQ'); if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 250); };
+  $$('[data-rq]', v).forEach(b => b.onclick = () => requestSheet((ui.rq.requests || []).find(r => r.id === b.dataset.rq)));
+}
+function requestSheet(r){
+  if(!r) return;
+  const row = (l, val, cls) => val || val === 0 ? `<div class="flex justify-between gap-4 py-2" style="border-bottom:1px solid var(--line)"><span class="muted shrink-0">${l}</span><span class="font-bold ${cls || ''}" style="text-align:left">${esc(val)}</span></div>` : '';
+  const p = programById(r.programId); const groups = p ? splitGroups(p.groups) : [];
+  const sibs = (ui.rq.requests || []).filter(x => x.batch === r.batch && x.id !== r.id);
+  const s = (ui.rq.seats || {})[r.programId];
+  const open = r.status === 'بانتظار المراجعة' || r.status === 'قائمة الانتظار';
+  const canAdd = has('students_add');
+  openSheet(`<div class="flex items-start justify-between gap-2 mb-2"><h3 class="text-lg font-extrabold">${esc(r.childName)}</h3><span class="tag ${reqTag(r.status)}">${esc(r.status)}${r.waitPos && r.status === 'قائمة الانتظار' ? ' · رقم ' + fmtNum(r.waitPos) : ''}</span></div>
+    ${r.existing ? `<div class="card p-3 mb-3 text-sm" style="background:var(--warn-bg)">⚠️ رقم الهوية مسجّل مسبقاً في النظام: <b>${esc(r.existing)}</b> — عند القبول يُضاف الطالب الموجود للبرنامج دون تكرار.</div>` : ''}
+    ${r.health ? `<div class="card p-3 mb-3 text-sm" style="background:var(--bad-bg);color:var(--bad)">⚕️ <b>ملاحظات صحية:</b> ${esc(r.health)}</div>` : ''}
+    <div class="mb-3 text-[.95rem]">${row('البرنامج', r.programName)}${s ? row('المقاعد', s.capacity == null ? 'بدون حد · ' + fmtNum(s.enrolled) + ' مسجّل' : fmtNum(s.enrolled) + ' مسجّل + ' + fmtNum(s.pending) + ' بالمراجعة من ' + fmtNum(s.capacity) + (s.waiting ? ' · ' + fmtNum(s.waiting) + ' بالانتظار' : ''), 'num') : ''}${row('رقم الطلب', r.ref, 'num ltr')}${row('رقم الهوية', r.nid, 'num')}${row('تاريخ الميلاد', r.dob ? fmtDate(r.dob) + ' (' + r.age + ' سنة)' : '', 'num')}${row('الجنس', r.gender)}${row('الصف / المدرسة', [r.grade, r.school].filter(Boolean).join(' · '))}
+      ${row('ولي الأمر', r.guardianName + (r.relation ? ' (' + r.relation + ')' : ''))}${row('الجوال', r.phone + (r.phone2 ? ' / ' + r.phone2 : ''), 'num ltr')}${row('هوية ولي الأمر', r.guardianNid, 'num')}${row('العنوان', r.address)}${row('كيف عرفوا عنا', r.heardFrom)}${row('المصدر', r.source)}${row('موافقة التصوير', r.photoConsent)}${row('الموقّع', r.signer)}${row('تاريخ الطلب', fmtDate(r.createdAt) + ' ' + fmtTime(r.createdAt), 'num')}
+      ${r.reviewedBy ? row('آخر قرار', r.reviewedBy + ' · ' + fmtDate(r.reviewedAt)) : ''}${row('ملاحظة الإدارة', r.reviewNote)}${r.notifiedAt ? row('آخر إشعار لولي الأمر', fmtDate(r.notifiedAt) + ' ' + fmtTime(r.notifiedAt), 'num') : ''}</div>
+    ${sibs.length ? `<div class="text-sm mb-3">👨‍👧‍👦 في نفس الطلب: ${sibs.map(x => `<button class="chip" style="min-height:34px;margin:2px" data-sib="${esc(x.id)}">${esc(x.childName.split(' ')[0])} · ${esc(x.status)}</button>`).join('')}</div>` : ''}
+    <div id="rqDoc" class="mb-3"><button class="btn btn-ghost w-full" id="rqDocBtn">✍️ عرض التوقيع ونسخة الإقرار (PDF)</button></div>
+    <div class="grid grid-cols-2 gap-2 mb-2"><button class="btn" style="background:#16A34A;color:#fff" id="rqWa">💬 واتساب</button><button class="btn btn-navy" id="rqTel">📞 اتصال</button></div>
+    ${r.status === 'قائمة الانتظار' ? '<button class="btn w-full mb-2" style="background:var(--ok-bg);color:var(--ok);border:1.5px solid var(--ok)" id="rqSeat">🔔 إبلاغ ولي الأمر بتوفر مقعد</button>' : ''}
+    ${open && canAdd ? `${groups.length ? `<div class="field mb-2"><label for="rqG">المجموعة عند القبول</label><select id="rqG" class="inp"><option value="">بدون مجموعة</option>${groups.map(g => `<option>${esc(g)}</option>`).join('')}</select></div>` : ''}<button class="btn btn-amber w-full mb-2" style="min-height:54px" id="rqAcc">✓ قبول وتسجيل في «${esc(r.programName)}»</button>` : ''}
+    ${open ? `<div class="grid grid-cols-2 gap-2 mb-2">${r.status === 'بانتظار المراجعة' ? '<button class="btn btn-ghost" id="rqWait">⏳ قائمة الانتظار</button>' : '<button class="btn btn-ghost" id="rqBack">↩ إعادة للمراجعة</button>'}<button class="btn btn-ghost" id="rqMove">↔ نقل لبرنامج آخر</button></div><button class="btn btn-danger w-full mb-2" id="rqNo">✕ رفض الطلب</button>` : ''}
+    ${r.status === 'مقبول' && r.studentId && studentById(r.studentId) ? '<button class="btn btn-ghost w-full mb-2" id="rqStu">فتح ملف الطالب</button>' : ''}
+    ${r.status === 'مرفوض' || r.status === 'ملغى' ? '<button class="btn btn-ghost w-full mb-2" id="rqBack">↩ إعادة للمراجعة</button>' : ''}
+    <div class="pb-2"></div>`, sh => {
+    const decide = async (decision, extra, btn) => { if(btn) busy(btn, true);
+      try { const x = await api('reviewRequest', Object.assign({id: r.id, decision}, extra || {}));
+        Object.assign(r, x.request);
+        if(x.student){ const ex = studentById(x.student.id); if(ex) Object.assign(ex, x.student); else state.students.push(x.student); }
+        if(x.enrollments){ state.enrollments = state.enrollments.filter(e => e.programId !== r.programId).concat(x.enrollments); }
+        persist(); ui.rq.t = 0; return x; }
+      catch(e){ toast(e.message, 'err'); if(btn) busy(btn, false); throw e; } };
+    const wa = kind => openExternal(waLink(r.phone, reqMsg(kind, r)));
+    $$('[data-sib]', sh).forEach(b => b.onclick = () => { closeSheet(); setTimeout(() => requestSheet(ui.rq.requests.find(x => x.id === b.dataset.sib)), 250); });
+    $('#rqWa', sh).onclick = () => wa(r.status === 'مقبول' ? 'ok' : r.status === 'قائمة الانتظار' ? 'wait' : r.status === 'مرفوض' ? 'no' : 'got');
+    $('#rqTel', sh).onclick = () => openExternal('tel:' + digits(r.phone));
+    $('#rqDocBtn', sh).onclick = async e => { const b = e.currentTarget; busy(b, true, 'جارٍ التحميل…');
+      try { const d = await api('requestDoc', {id: r.id});
+        $('#rqDoc', sh).innerHTML = `${d.signature ? `<div class="card p-3 mb-2 text-center"><div class="muted text-xs mb-1">توقيع ${esc(r.signer)}</div><img src="${d.signature}" alt="التوقيع" style="max-height:120px;margin:0 auto"></div>` : '<div class="muted text-sm mb-2">لا يوجد ملف توقيع محفوظ.</div>'}${d.pdf ? '<button class="btn btn-ghost w-full" id="rqPdf">📄 حفظ نسخة الإقرار PDF</button>' : '<div class="muted text-sm">لم تُرفق نسخة PDF من جهاز ولي الأمر.</div>'}`;
+        if(d.pdf) $('#rqPdf', sh).onclick = () => saveFile('إقرار ' + r.ref + ' - ' + r.guardianName + '.pdf', new Blob([b64ToBytes(d.pdf)], {type:'application/pdf'}), 'application/pdf');
+      } catch(err){ toast(err.message, 'err'); busy(b, false); } };
+    if($('#rqSeat', sh)) $('#rqSeat', sh).onclick = async () => { wa('seat'); try { await decide('notify'); toast('سُجّل وقت الإشعار'); } catch(e){} };
+    if($('#rqAcc', sh)) $('#rqAcc', sh).onclick = async e => {
+      if(s && s.capacity != null && s.enrolled >= s.capacity && !(await confirmBox({title:'المقاعد مكتملة', text:'البرنامج وصل للعدد المحدد (' + s.capacity + '). هل تقبل الطالب رغم ذلك؟', okText:'قبول'}))) return;
+      try { const x = await decide('accept', {group: $('#rqG', sh) ? $('#rqG', sh).value : ''}, e.currentTarget); closeSheet();
+        toast((x.created ? 'سُجّل الطالب وأُضيف إلى ' : 'أُضيف الطالب الموجود إلى ') + r.programName);
+        state.regPending = Math.max(0, (state.regPending || 0) - 1); render(true);
+        if(await confirmBox({title:'إبلاغ ولي الأمر؟', text:'إرسال رسالة القبول وموعد البرنامج عبر واتساب إلى ' + r.phone, okText:'💬 إرسال'})) wa('ok');
+        loadRequests(true); } catch(err){} };
+    if($('#rqWait', sh)) $('#rqWait', sh).onclick = async e => { try { await decide('wait', {}, e.currentTarget); closeSheet(); toast('نُقل لقائمة الانتظار'); state.regPending = Math.max(0, (state.regPending || 0) - 1); await loadRequests(true); const rr = ui.rq.requests.find(x => x.id === r.id) || r; if(await confirmBox({title:'إبلاغ ولي الأمر؟', text:'رسالة بأن الطالب على قائمة الانتظار', okText:'💬 إرسال'})) openExternal(waLink(rr.phone, reqMsg('wait', rr))); } catch(err){} };
+    $$('#rqBack', sh).forEach(b => b.onclick = async e => { try { await decide('pending', {}, e.currentTarget); closeSheet(); toast('أُعيد الطلب للمراجعة'); loadRequests(true); } catch(err){} });
+    if($('#rqMove', sh)) $('#rqMove', sh).onclick = () => { const opts = state.programs.filter(x => x.id !== r.programId && (x.status || 'نشط') === 'نشط');
+      openSheet(`<h3 class="text-lg font-extrabold mb-3">نقل الطلب إلى برنامج آخر</h3><div class="flex flex-col gap-2 pb-2">${opts.map(x => `<button class="row-item w-full text-right" data-mv="${esc(x.id)}"><span class="flex-1"><b>${esc(x.name)}</b><span class="muted text-sm block num">${x.minAge !== '' && x.minAge != null ? x.minAge + '–' + x.maxAge + ' سنة · ' : ''}${fmtNum(enrolledIn(x.id).length)}${x.capacity !== '' && x.capacity != null ? ' / ' + fmtNum(x.capacity) : ''} طالب</span></span></button>`).join('') || emptyState('لا توجد برامج أخرى نشطة', '')}</div>`, s2 => {
+        $$('[data-mv]', s2).forEach(b => b.onclick = async () => { try { await decide('move', {programId: b.dataset.mv}); closeSheet(); toast('نُقل الطلب إلى ' + programById(b.dataset.mv).name); loadRequests(true); } catch(err){} }); }); };
+    if($('#rqNo', sh)) $('#rqNo', sh).onclick = () => openSheet(`<h3 class="text-lg font-extrabold mb-3">رفض طلب ${esc(r.childName.split(' ')[0])}</h3>
+      <div class="field mb-3"><label for="noWhy">السبب (يظهر لولي الأمر عند تتبّع الطلب)</label><textarea id="noWhy" class="inp" style="min-height:80px" placeholder="مثال: العمر غير مناسب للبرنامج، نقترح برنامج …"></textarea></div>
+      <div class="grid grid-cols-2 gap-2 pb-2"><button class="btn btn-ghost" id="noCancel">رجوع</button><button class="btn btn-danger" id="noOk">رفض</button></div>`, s2 => {
+      $('#noCancel', s2).onclick = closeSheet;
+      $('#noOk', s2).onclick = async e => { const why = $('#noWhy', s2).value.trim(); try { await decide('reject', {note: why}, e.currentTarget); closeSheet(); toast('رُفض الطلب'); state.regPending = Math.max(0, (state.regPending || 0) - 1); await loadRequests(true); if(await confirmBox({title:'إبلاغ ولي الأمر؟', text:'رسالة اعتذار مهذبة عبر واتساب', okText:'💬 إرسال'})) openExternal(waLink(r.phone, reqMsg('no', r, why))); } catch(err){} }; });
+    if($('#rqStu', sh)) $('#rqStu', sh).onclick = () => openStudent(r.studentId);
+  });
+}
+function regSettingsSheet(set){
+  openSheet(`<h3 class="text-lg font-extrabold mb-3">إعدادات صفحة التسجيل</h3>
+    <form id="rsF" class="flex flex-col gap-4 pb-2" novalidate>
+      <div class="field"><label>استقبال الطلبات</label><div class="seg" id="rsOpen">${[['1', 'مفتوح'], ['0', 'مغلق']].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${(set.open === false ? '0' : '1') === k}">${l}</button>`).join('')}</div></div>
+      <div class="field"><label for="rsNotice">إعلان أعلى الصفحة</label><textarea id="rsNotice" class="inp" style="min-height:70px" maxlength="600" placeholder="مثال: التسجيل للدورة الشتوية مفتوح حتى 25 ديسمبر">${esc(set.notice || '')}</textarea></div>
+      <div class="field"><label for="rsWa">رقم واتساب المؤسسة</label><input id="rsWa" class="inp num ltr" style="text-align:right" inputmode="numeric" placeholder="059xxxxxxx" value="${esc(set.whatsapp || '')}"><div class="hint">يظهر للأهالي للاستفسار ولإرسال رقم الطلب بعد التسجيل.</div></div>
+      <div class="field"><label for="rsPart">الشركاء (لموافقة النشر)</label><input id="rsPart" class="inp" maxlength="600" placeholder="أسماء الشركاء والجهات الداعمة، مفصولة بفواصل" value="${esc(set.partners || '')}"></div>
+      <div class="field"><label for="rsMax">أقصى عدد أبناء في الطلب الواحد</label><input id="rsMax" class="inp num" inputmode="numeric" value="${esc(set.maxChildren || 5)}"></div>
+      <div class="field"><label for="rsUrl">رابط الصفحة (متقدم)</label><input id="rsUrl" class="inp ltr" style="font-size:.8rem;text-align:left" placeholder="${REG_PAGE_DEFAULT}" value="${esc(set.pageUrl || '')}"><div class="hint">اتركه فارغاً لاستخدام الرابط الافتراضي.</div></div>
+      <button class="btn btn-amber" id="rsSave">حفظ الإعدادات</button>
+    </form>`, sh => {
+    let open = set.open !== false;
+    $$('#rsOpen button', sh).forEach(b => b.onclick = () => { open = b.dataset.v === '1'; $$('#rsOpen button', sh).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    $('#rsF', sh).addEventListener('submit', async e => { e.preventDefault(); const b = $('#rsSave', sh); busy(b, true);
+      try { const r = await api('savePublicSettings', {settings: {open, notice: $('#rsNotice', sh).value, whatsapp: digits($('#rsWa', sh).value), partners: $('#rsPart', sh).value, maxChildren: +digits($('#rsMax', sh).value) || 5, pageUrl: $('#rsUrl', sh).value.trim()}});
+        if(ui.rq) ui.rq.settings = r.settings; state.regSettings = r.settings; persist(); closeSheet(); toast('تم حفظ إعدادات صفحة التسجيل'); render(true); }
+      catch(err){ toast(err.message, 'err'); busy(b, false); } });
+  });
+}
+function qrCanvas(text, px){
+  const q = qrcode(0, 'H'); q.addData(text); q.make(); const n = q.getModuleCount(), quiet = 3, cell = Math.floor(px / (n + quiet * 2)), size = cell * (n + quiet * 2);
+  const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, size, size); x.fillStyle = '#0F172A';
+  for(let r = 0; r < n; r++) for(let k = 0; k < n; k++) if(q.isDark(r, k)) x.fillRect((k + quiet) * cell, (r + quiet) * cell, cell, cell);
+  const m = Math.round(size * 0.2), o = (size - m) / 2; x.fillStyle = '#fff'; rrect(x, o - 6, o - 6, m + 12, m + 12, 14); x.fill();
+  x.fillStyle = '#0F172A'; rrect(x, o, o, m, m, 12); x.fill(); x.fillStyle = '#F59E0B'; x.beginPath(); const s = m / 100; x.moveTo(o + 56 * s, o + 12 * s); x.lineTo(o + 26 * s, o + 56 * s); x.lineTo(o + 47 * s, o + 56 * s); x.lineTo(o + 41 * s, o + 88 * s); x.lineTo(o + 75 * s, o + 42 * s); x.lineTo(o + 54 * s, o + 42 * s); x.closePath(); x.fill();
+  return c;
+}
+async function qrPoster(p, url){
+  await ensureFonts();
+  const W = 1240, H = 1754, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  x.fillStyle = '#0F172A'; x.fillRect(0, 0, W, H);
+  x.strokeStyle = 'rgba(245,158,11,.18)'; x.lineWidth = 60; x.beginPath(); x.arc(W - 60, 140, 260, 0, Math.PI * 2); x.stroke(); x.beginPath(); x.arc(80, H - 120, 200, 0, Math.PI * 2); x.stroke();
+  const lw = 340, lh = LOGO_IMG.naturalWidth ? lw * LOGO_IMG.naturalHeight / LOGO_IMG.naturalWidth : 120;
+  x.fillStyle = '#fff'; rrect(x, W / 2 - lw / 2 - 40, 300 - lh - 70, lw + 80, lh + 50, 36); x.fill(); drawLogo(x, W / 2 - lw / 2, 300 - lh - 45, lw);
+  x.fillStyle = '#FCD34D'; x.font = F(700, 44); rtlText(x, 'جميع برامجنا مجانية', W / 2, 380);
+  x.fillStyle = '#fff'; const title = p ? 'سجّل الآن في برنامج «' + p.name + '»' : 'سجّل طفلك في برامج سبارك';
+  fitFont(x, title, 800, 76, W - 140, 40); rtlText(x, title, W / 2, 490);
+  x.fillStyle = '#CBD5E1'; x.font = F(500, 38); rtlText(x, p ? [p.minAge !== '' && p.minAge != null ? 'للأعمار ' + p.minAge + '–' + p.maxAge + ' سنة' : '', p.schedule || ''].filter(Boolean).join(' · ') || ORG : ORG, W / 2, 565);
+  const qc = qrCanvas(url, 720); x.fillStyle = '#fff'; rrect(x, W / 2 - 400, 640, 800, 800, 48); x.fill(); x.drawImage(qc, W / 2 - 360, 680, 720, 720);
+  x.fillStyle = '#F59E0B'; x.font = F(800, 52); rtlText(x, '📱 امسح الرمز بكاميرا الجوال', W / 2, 1530);
+  x.fillStyle = '#CBD5E1'; const sub = 'سجّل ووقّع إلكترونياً خلال دقائق، وإن اكتملت المقاعد نضيفك لقائمة الانتظار'; fitFont(x, sub, 500, 34, W - 140, 22); rtlText(x, sub, W / 2, 1600);
+  x.fillStyle = '#94A3B8'; x.font = F(400, 26); x.direction = 'ltr'; x.textAlign = 'center'; x.fillText(url.replace(/^https:\/\//, ''), W / 2, 1680);
+  return c;
+}
+function qrSheet(p){
+  const url = regPageUrl(p && p.id, 'qr'), plain = regPageUrl(p && p.id);
+  openSheet(`<h3 class="text-lg font-extrabold mb-1">${p ? 'رابط التسجيل في «' + esc(p.name) + '»' : 'رابط صفحة التسجيل'}</h3><div class="muted text-sm mb-3">الأهالي يفتحون الرابط أو يمسحون الرمز فيرون البرامج والمقاعد المتبقية ويسجّلون ويوقّعون.</div>
+    <div class="card p-3 mb-3 flex justify-center" id="qrBox"></div>
+    <div class="ltr text-xs muted mb-3" style="word-break:break-all;text-align:left">${esc(plain)}</div>
+    <div class="grid grid-cols-2 gap-2 mb-2"><button class="btn btn-amber" id="qrPoster">🖼️ ملصق للطباعة</button><button class="btn btn-ghost" id="qrPng">⬇ رمز QR فقط</button></div>
+    <div class="grid grid-cols-2 gap-2 pb-2"><button class="btn" style="background:#16A34A;color:#fff" id="qrWa">💬 مشاركة واتساب</button><button class="btn btn-navy" id="qrCopy">نسخ الرابط</button></div>`, sh => {
+    const qc = qrCanvas(url, 520); qc.style.width = '240px'; qc.style.height = '240px'; $('#qrBox', sh).appendChild(qc);
+    const name = p ? p.name : 'سبارك';
+    $('#qrPng', sh).onclick = () => qc.toBlob(b => saveFile('QR تسجيل ' + name + '.png', b, 'image/png'), 'image/png');
+    $('#qrPoster', sh).onclick = async e => { const b = e.currentTarget; busy(b, true); try { const c = await qrPoster(p, url); c.toBlob(bl => { saveFile('ملصق تسجيل ' + name + '.png', bl, 'image/png'); busy(b, false); }, 'image/png'); } catch(err){ toast('تعذّر إنشاء الملصق', 'err'); busy(b, false); } };
+    $('#qrWa', sh).onclick = () => openExternal('https://wa.me/?text=' + encodeURIComponent((p ? '📢 التسجيل مفتوح في برنامج «' + p.name + '»' + (p.schedule ? ' (' + p.schedule + ')' : '') : '📢 التسجيل مفتوح في برامج ' + ORG) + ' — مجاناً.\nسجّل طفلك ووقّع إلكترونياً من هنا:\n' + regPageUrl(p && p.id, 'whatsapp')));
+    $('#qrCopy', sh).onclick = () => { try { navigator.clipboard.writeText(plain).then(() => toast('نُسخ الرابط')); } catch(e){ toast(plain, 'warn'); } };
   });
 }
 
