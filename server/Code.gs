@@ -16,8 +16,22 @@ var ORG_NAME = 'مؤسسة سبارك للابتكار والإبداع';
 var TOKEN_DAYS = 30;
 var COLORS = { navy: '#0F172A', amber: '#F59E0B', amberLight: '#FEF3C7', zebra: '#F8FAFC', line: '#CBD5E1', white: '#FFFFFF' };
 
-var ROLES = { 'مشاهد': 1, 'إضافة': 2, 'تعديل': 3, 'مدير': 4 };
-var ROLE_NAMES = ['مشاهد', 'إضافة', 'تعديل', 'مدير'];
+var ROLES = { 'مشاهد': 1, 'إضافة': 2, 'تعديل': 3, 'مدير': 4, 'استقبال': 2, 'مدرب': 2, 'مخصص': 2 };
+var ROLE_NAMES = ['مدير', 'استقبال', 'مدرب', 'مشاهد', 'مخصص', 'إضافة', 'تعديل'];
+/* Fine-grained permissions (v4). Column «الصلاحيات التفصيلية» in sheet الموظفون holds the keys
+   separated by commas; empty = the defaults of the user's role (ROLE_PERMS). */
+var PERMS = ['students_add', 'notes', 'students_edit', 'students_delete', 'import', 'programs', 'programs_delete',
+  'attendance', 'attendance_own', 'view_own', 'messages', 'reports', 'export', 'print', 'admin'];
+var ROLE_PERMS = {
+  'مدير': PERMS.filter(function (k) { return k !== 'view_own' && k !== 'attendance_own'; }),
+  'استقبال': ['students_add', 'notes', 'students_edit', 'import', 'attendance', 'messages', 'reports', 'export', 'print'],
+  'مدرب': ['notes', 'attendance_own', 'view_own', 'messages', 'reports', 'print'],
+  'مشاهد': ['reports'],
+  'إضافة': ['students_add', 'notes', 'attendance', 'reports', 'export', 'print'],
+  'تعديل': ['students_add', 'notes', 'students_edit', 'students_delete', 'import', 'programs', 'attendance', 'messages', 'reports', 'export', 'print'],
+  'مخصص': ['reports']
+};
+var BACKUP_KEEP = 8; // weekly copies kept in Drive
 var ATT_STATUS = ['حاضر', 'غائب', 'متأخر', 'بعذر'];
 var ATT_KEEP_DAYS = 180; // days of attendance sent to the app
 
@@ -43,9 +57,9 @@ var SCHEMA = {
     text: ['id', 'nid', 'dob', 'phone']
   },
   programs: {
-    keys: ['id', 'name', 'description', 'target', 'minAge', 'maxAge', 'trainer', 'startDate', 'groups', 'status', 'count', 'createdBy', 'createdAt'],
-    heads: ['المعرف', 'اسم البرنامج', 'شرح البرنامج', 'الفئة المستهدفة', 'العمر من', 'العمر إلى', 'المدرب / المسؤول', 'تاريخ البدء', 'المجموعات', 'الحالة', 'عدد الطلاب', 'أنشئ بواسطة', 'تاريخ الإنشاء'],
-    widths: [110, 180, 320, 140, 70, 70, 150, 105, 200, 80, 85, 120, 135],
+    keys: ['id', 'name', 'description', 'target', 'minAge', 'maxAge', 'trainer', 'startDate', 'groups', 'status', 'count', 'createdBy', 'createdAt', 'schedule'],
+    heads: ['المعرف', 'اسم البرنامج', 'شرح البرنامج', 'الفئة المستهدفة', 'العمر من', 'العمر إلى', 'المدرب / المسؤول', 'تاريخ البدء', 'المجموعات', 'الحالة', 'عدد الطلاب', 'أنشئ بواسطة', 'تاريخ الإنشاء', 'موعد الجلسات'],
+    widths: [110, 180, 320, 140, 70, 70, 150, 105, 200, 80, 85, 120, 135, 200],
     text: ['id', 'startDate']
   },
   enroll: {
@@ -61,10 +75,10 @@ var SCHEMA = {
     text: []
   },
   users: {
-    keys: ['username', 'name', 'role', 'pinHash', 'active', 'createdAt', 'lastLogin', 'title'],
-    heads: ['اسم المستخدم', 'اسم الموظف', 'الصلاحية', 'رمز الدخول (مشفّر)', 'فعّال', 'تاريخ الإضافة', 'آخر دخول', 'المسمى الوظيفي'],
-    widths: [130, 180, 100, 200, 70, 135, 135, 160],
-    text: ['username', 'pinHash']
+    keys: ['username', 'name', 'role', 'pinHash', 'active', 'createdAt', 'lastLogin', 'title', 'perms', 'programs'],
+    heads: ['اسم المستخدم', 'اسم الموظف', 'الصلاحية', 'رمز الدخول (مشفّر)', 'فعّال', 'تاريخ الإضافة', 'آخر دخول', 'المسمى الوظيفي', 'الصلاحيات التفصيلية', 'البرامج المسندة (معرفات)'],
+    widths: [130, 180, 100, 200, 70, 135, 135, 160, 300, 220],
+    text: ['username', 'pinHash', 'perms', 'programs']
   },
   att: {
     keys: ['id', 'date', 'programId', 'programName', 'group', 'studentId', 'studentName', 'status', 'note', 'by', 'at'],
@@ -100,6 +114,7 @@ function onOpen() {
     SpreadsheetApp.getUi().createMenu('سبارك')
       .addItem('تحديث الكشوفات المنسقة الآن', 'rebuildViews')
       .addItem('إعداد / إصلاح النظام', 'setup')
+      .addItem('نسخة احتياطية الآن (Google Drive)', 'weeklyBackup')
       .addToUi();
   } catch (e) {}
 }
@@ -139,6 +154,7 @@ function setup() {
     var has = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'rebuildIfDirty'; });
     if (!has) ScriptApp.newTrigger('rebuildIfDirty').timeBased().everyMinutes(1).create();
   } catch (e) {}
+  installBackupTrigger_();
   rebuildViews();
   return 'تم إعداد النظام';
 }
@@ -271,12 +287,34 @@ function userFromToken_(token) {
   if (t.exp < Date.now()) throw err_('AUTH', 'انتهت الجلسة، سجّل الدخول مرة أخرى');
   var u = readAll_('users').filter(function (x) { return String(x.username).toLowerCase() === String(t.u).toLowerCase(); })[0];
   if (!u || u.active === 'لا') throw err_('AUTH', 'هذا الحساب موقوف');
-  u.level = ROLES[u.role] || 1;
+  u.permsRaw = u.perms;
+  u.perms = permsOf_(u);
+  u.level = levelOf_(u);
   return u;
 }
 function need_(user, level) {
   if ((user.level || 0) < level) throw err_('FORBIDDEN', 'ليست لديك صلاحية لهذه العملية. صلاحيتك: ' + user.role);
 }
+/* ---- v4 permissions ---- */
+function permsOf_(u) {
+  var raw = String(u.perms || '').split(/[,،\s]+/).filter(function (k) { return PERMS.indexOf(k) >= 0; });
+  if (raw.length) return raw;
+  return (ROLE_PERMS[u.role] || ROLE_PERMS['مشاهد']).slice();
+}
+function levelOf_(u) {
+  var p = Array.isArray(u.perms) ? u.perms : permsOf_(u);
+  if (p.indexOf('admin') >= 0) return 4;
+  if (p.indexOf('students_edit') >= 0 || p.indexOf('programs') >= 0) return 3;
+  if (p.indexOf('students_add') >= 0 || p.indexOf('attendance') >= 0 || p.indexOf('attendance_own') >= 0) return 2;
+  return 1;
+}
+function has_(user, perm) { var p = Array.isArray(user.perms) ? user.perms : permsOf_(user); return p.indexOf(perm) >= 0 || (perm !== 'view_own' && p.indexOf('admin') >= 0); }
+function needP_(user, perm) {
+  if (!has_(user, perm)) throw err_('FORBIDDEN', 'ليست لديك صلاحية لهذه العملية. راجع مدير النظام لتعديل صلاحياتك.');
+}
+function ownPrograms_(user) { return String(user.programs || '').split(/[,،\s]+/).filter(String); }
+/** true when the user only sees the programs assigned to them (e.g. trainer) */
+function limited_(user) { return !has_(user, 'admin') && has_(user, 'view_own'); }
 function err_(code, msg) { var e = new Error(msg); e.code = code; return e; }
 
 function login_(p) {
@@ -301,7 +339,7 @@ function login_(p) {
   log_(username, 'تسجيل دخول', '');
   return { token: newToken_(username), me: meOf_(u) };
 }
-function meOf_(u) { return { username: u.username, name: u.name, role: u.role, title: u.title || '', level: ROLES[u.role] || 1 }; }
+function meOf_(u) { var perms = permsOf_(u); return { username: u.username, name: u.name, role: u.role, title: u.title || '', level: levelOf_(u), perms: perms, programs: ownPrograms_(u) }; }
 
 /* ===================== Web entry points ===================== */
 function doGet(e) {
@@ -330,25 +368,30 @@ function dispatch_(p) {
   var user = userFromToken_(p.token);
   switch (a) {
     case 'bootstrap': return bootstrap_(user);
+    case 'addProspect': case 'listProspects': case 'updateProspect': case 'convertProspect': return prospectAction_(user, a, p); // طلاب محتملون
     case 'changePin': return withLock_(function () { return changePin_(user, p); });
-    case 'addStudent': need_(user, 2); return withLock_(function () { return addStudent_(user, p.student, p.force); });
-    case 'importStudents': need_(user, 3); return withLock_(function () { return importStudents_(user, p.students || [], p.mode); });
-    case 'addNote': need_(user, 2); return withLock_(function () { return addNote_(user, p.id, p.note); });
-    case 'updateStudent': need_(user, 3); return withLock_(function () { return updateStudent_(user, p.student); });
-    case 'deleteStudent': need_(user, 3); return withLock_(function () { return deleteStudent_(user, p.id); });
-    case 'saveProgram': need_(user, 3); return withLock_(function () { return saveProgram_(user, p.program); });
-    case 'deleteProgram': need_(user, 4); return withLock_(function () { return deleteProgram_(user, p.id); });
-    case 'enroll': need_(user, 2); return withLock_(function () { return enroll_(user, p.programId, p.studentIds || [], p.group || ''); });
-    case 'setGroups': need_(user, 3); return withLock_(function () { return setGroups_(user, p.programId, p.assignments || [], p.replace); });
-    case 'unenroll': need_(user, 3); return withLock_(function () { return unenroll_(user, p.programId, p.studentIds || []); });
-    case 'saveCategories': need_(user, 4); return withLock_(function () { return saveCategories_(user, p.categories || [], p.renames || {}); });
-    case 'saveUser': need_(user, 4); return withLock_(function () { return saveUser_(user, p.user || {}); });
-    case 'deleteUser': need_(user, 4); return withLock_(function () { return deleteUser_(user, p.username); });
+    case 'addStudent': needP_(user, 'students_add'); return withLock_(function () { return addStudent_(user, p.student, p.force); });
+    case 'importStudents': needP_(user, 'import'); return withLock_(function () { return importStudents_(user, p.students || [], p.mode); });
+    case 'addNote': needP_(user, 'notes'); return withLock_(function () { return addNote_(user, p.id, p.note); });
+    case 'updateStudent': needP_(user, 'students_edit'); return withLock_(function () { return updateStudent_(user, p.student); });
+    case 'deleteStudent': needP_(user, 'students_delete'); return withLock_(function () { return deleteStudent_(user, p.id); });
+    case 'saveProgram': needP_(user, 'programs'); return withLock_(function () { return saveProgram_(user, p.program); });
+    case 'deleteProgram': needP_(user, 'programs_delete'); return withLock_(function () { return deleteProgram_(user, p.id); });
+    case 'enroll': needP_(user, 'students_add'); return withLock_(function () { return enroll_(user, p.programId, p.studentIds || [], p.group || ''); });
+    case 'setGroups': needP_(user, 'students_edit'); return withLock_(function () { return setGroups_(user, p.programId, p.assignments || [], p.replace); });
+    case 'unenroll': needP_(user, 'students_edit'); return withLock_(function () { return unenroll_(user, p.programId, p.studentIds || []); });
+    case 'saveCategories': needP_(user, 'admin'); return withLock_(function () { return saveCategories_(user, p.categories || [], p.renames || {}); });
+    case 'saveUser': needP_(user, 'admin'); return withLock_(function () { return saveUser_(user, p.user || {}); });
+    case 'deleteUser': needP_(user, 'admin'); return withLock_(function () { return deleteUser_(user, p.username); });
     case 'clock': need_(user, 1); return withLock_(function () { return clock_(user, p); });
-    case 'saveStaffSettings': need_(user, 4); return withLock_(function () { return saveStaffSettings_(user, p.settings || {}); });
-    case 'logSms': need_(user, 3); return withLock_(function () { return logSms_(user, p.entries || []); }, true);
-    case 'saveAttendance': need_(user, 2); return withLock_(function () { return saveAttendance_(user, p); });
+    case 'saveStaffSettings': needP_(user, 'admin'); return withLock_(function () { return saveStaffSettings_(user, p.settings || {}); });
+    case 'logSms': needP_(user, 'messages'); return withLock_(function () { return logSms_(user, p.entries || []); }, true);
+    case 'saveAttendance':
+      if (!has_(user, 'attendance') && !(has_(user, 'attendance_own') && ownPrograms_(user).indexOf(String(p.programId)) >= 0))
+        throw err_('FORBIDDEN', has_(user, 'attendance_own') ? 'هذا البرنامج غير مسند إليك. اطلب من المدير إسناده لك.' : 'ليست لديك صلاحية التحضير');
+      return withLock_(function () { return saveAttendance_(user, p); });
     case 'rebuild': need_(user, 3); rebuildViews(); return { rebuilt: true };
+    case 'backupNow': needP_(user, 'admin'); return withLock_(function () { return backupNow_(user); }, true);
     default: throw err_('BAD', 'عملية غير معروفة: ' + a);
   }
 }
@@ -374,8 +417,17 @@ function bootstrap_(user) {
     sheetUrl: SpreadsheetApp.getActive().getUrl(),
     serverTime: nowIso_()
   };
-  if (user.level >= 4) data.users = readAll_('users').map(strip_);
-  if (user.level >= 3) data.smsLog = smsRecent_();
+  if (limited_(user)) { // trainer: only the students of the programs assigned to them
+    var own = ownPrograms_(user);
+    data.programs = data.programs.filter(function (x) { return own.indexOf(x.id) >= 0; });
+    data.enrollments = data.enrollments.filter(function (e) { return own.indexOf(e.programId) >= 0; });
+    var ids = {}; data.enrollments.forEach(function (e) { ids[e.studentId] = true; });
+    data.students = data.students.filter(function (s) { return ids[s.id]; });
+    data.attendance = data.attendance.filter(function (x) { return own.indexOf(x.programId) >= 0; });
+  }
+  if (has_(user, 'admin')) { data.users = readAll_('users').map(strip_); data.backup = backupInfo_(); }
+  else if (has_(user, 'programs')) data.users = readAll_('users').filter(function (u) { return u.active !== 'لا'; }).map(function (u) { return { username: u.username, name: u.name, title: u.title || '', role: u.role, active: u.active }; });
+  if (has_(user, 'messages')) data.smsLog = smsRecent_();
   data.staffSettings = staffSettings_();
   var shifts = shiftsRecent_(user.level >= 4 ? 62 : 45);
   data.shifts = user.level >= 4 ? shifts : shifts.filter(function (x) { return x.username === user.username; });
@@ -509,8 +561,10 @@ function saveProgram_(user, p) {
     name: name, description: String(p.description || '').trim(), target: clean_(p.target),
     minAge: p.minAge === '' || p.minAge === null || p.minAge === undefined ? '' : Number(p.minAge),
     maxAge: p.maxAge === '' || p.maxAge === null || p.maxAge === undefined ? '' : Number(p.maxAge),
-    trainer: clean_(p.trainer), startDate: clean_(p.startDate), groups: groups.join('، '), status: clean_(p.status) || 'نشط'
+    trainer: clean_(p.trainer), startDate: clean_(p.startDate), groups: groups.join('، '), status: clean_(p.status) || 'نشط',
+    schedule: clean_(p.schedule).slice(0, 120)
   };
+  if (p.schedule === undefined) delete o.schedule; // older app versions don't send it: keep the stored value
   var cur = p.id ? all.filter(function (x) { return x.id === p.id; })[0] : null;
   if (cur) {
     var oldName = cur.name;
@@ -605,13 +659,16 @@ function saveUser_(user, u) {
   var username = clean_(u.username).toLowerCase();
   if (!/^[a-z0-9._-]{3,30}$/.test(username)) throw err_('BAD', 'اسم المستخدم بالأحرف الإنجليزية أو الأرقام (3 أحرف على الأقل)');
   if (!ROLES[u.role]) throw err_('BAD', 'اختر الصلاحية');
+  var perms = Array.isArray(u.perms) ? u.perms.filter(function (k) { return PERMS.indexOf(k) >= 0; }) : null;
+  var progs = Array.isArray(u.programs) ? u.programs.map(clean_).filter(String) : null;
   var all = readAll_('users');
   var cur = all.filter(function (x) { return String(x.username).toLowerCase() === username; })[0];
   var pin = digits_(u.pin);
   if (u.pin && pin.length < 4) throw err_('BAD', 'رمز الدخول 4 أرقام على الأقل');
   if (cur) {
-    if (username === user.username && (ROLES[u.role] < 4 || u.active === 'لا')) throw err_('BAD', 'لا يمكنك إنزال صلاحيتك أو إيقاف حسابك');
-    cur.name = clean_(u.name) || cur.name; cur.role = u.role; if (u.title !== undefined) cur.title = clean_(u.title).slice(0, 60); cur.active = u.active === 'لا' ? 'لا' : 'نعم';
+    if (username === user.username && ((perms ? perms.indexOf('admin') < 0 : ROLES[u.role] < 4) || u.active === 'لا')) throw err_('BAD', 'لا يمكنك إنزال صلاحيتك أو إيقاف حسابك');
+    cur.name = clean_(u.name) || cur.name; cur.role = u.role;
+    if (perms) cur.perms = perms.join(','); if (progs) cur.programs = progs.join(','); if (u.title !== undefined) cur.title = clean_(u.title).slice(0, 60); cur.active = u.active === 'لا' ? 'لا' : 'نعم';
     if (pin) { cur.pinHash = hash_(username, pin); revokeTokens_(username); }
     if (cur.active === 'لا') revokeTokens_(username);
     updateObj_('users', cur._row, cur);
@@ -619,7 +676,7 @@ function saveUser_(user, u) {
     return { user: strip_(cur) };
   }
   if (!pin) throw err_('BAD', 'حدد رمز دخول للموظف الجديد');
-  var o = { username: username, name: clean_(u.name) || username, role: u.role, pinHash: hash_(username, pin), active: 'نعم', createdAt: nowIso_(), lastLogin: '', title: clean_(u.title).slice(0, 60) };
+  var o = { username: username, name: clean_(u.name) || username, role: u.role, pinHash: hash_(username, pin), active: 'نعم', createdAt: nowIso_(), lastLogin: '', title: clean_(u.title).slice(0, 60), perms: perms ? perms.join(',') : '', programs: progs ? progs.join(',') : '' };
   appendObj_('users', o);
   log_(user.username, 'إضافة موظف', username + ' (' + o.role + ')');
   return { user: strip_(o) };
@@ -642,6 +699,7 @@ function changePin_(user, p) {
   if (pin.length < 4) throw err_('BAD', 'الرمز الجديد 4 أرقام على الأقل');
   if (user.pinHash && user.pinHash !== hash_(user.username, oldPin)) throw err_('BAD', 'الرمز الحالي غير صحيح');
   user.pinHash = hash_(user.username, pin);
+  user.perms = user.permsRaw || ''; // keep the stored value (empty = role defaults)
   updateObj_('users', user._row, user);
   log_(user.username, 'تغيير رمز الدخول', '');
   return { changed: true };
@@ -1005,4 +1063,143 @@ function writeStats_(ss, students, programs, byProgram, catNames, attByProg) {
   });
   [220, 110, 260, 140, 90].forEach(function (w, i) { sh.setColumnWidth(i + 1, w); });
   try { sh.setTabColor(COLORS.amber); ss.setActiveSheet(sh); ss.moveActiveSheet(1); } catch (e) {}
+}
+
+
+/* ===================== Weekly backup to Google Drive (v4) ===================== */
+function installBackupTrigger_() {
+  try {
+    var has = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'weeklyBackup'; });
+    if (!has) ScriptApp.newTrigger('weeklyBackup').timeBased().onWeekDay(ScriptApp.WeekDay.FRIDAY).atHour(23).create();
+    return true;
+  } catch (e) { return false; }
+}
+function backupFolder_() {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty('backupFolder');
+  if (id) { try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  var folder = DriveApp.createFolder('نسخ احتياطية - ' + ORG_NAME);
+  props.setProperty('backupFolder', folder.getId());
+  return folder;
+}
+/** Runs every Friday night (time trigger) and from the menu / app: copies the whole spreadsheet into a Drive folder. */
+function weeklyBackup() {
+  var ss = SpreadsheetApp.getActive();
+  var folder = backupFolder_();
+  var name = 'نسخة ' + tz_(new Date(), 'yyyy-MM-dd HH:mm') + ' - ' + ss.getName();
+  var copy = DriveApp.getFileById(ss.getId()).makeCopy(name, folder);
+  var files = [], it = folder.getFiles();
+  while (it.hasNext()) { var f = it.next(); if (f.getMimeType() === MimeType.GOOGLE_SHEETS) files.push(f); }
+  files.sort(function (a, b) { return b.getDateCreated() - a.getDateCreated(); });
+  files.slice(BACKUP_KEEP).forEach(function (f) { try { f.setTrashed(true); } catch (e) {} });
+  PropertiesService.getScriptProperties().setProperty('lastBackup', JSON.stringify({ at: nowIso_(), name: name, url: copy.getUrl() }));
+  log_('النظام', 'نسخة احتياطية', name);
+  return { at: nowIso_(), name: name, url: copy.getUrl() };
+}
+function backupInfo_() {
+  var props = PropertiesService.getScriptProperties(), last = null;
+  try { last = JSON.parse(props.getProperty('lastBackup') || 'null'); } catch (e) {}
+  var auto = false;
+  try { auto = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'weeklyBackup'; }); } catch (e) {}
+  var fid = props.getProperty('backupFolder');
+  return { last: last, auto: auto, keep: BACKUP_KEEP, folderUrl: fid ? 'https://drive.google.com/drive/folders/' + fid : '' };
+}
+function backupNow_(user) {
+  var auto = installBackupTrigger_();
+  try { var r = weeklyBackup(); }
+  catch (e) { throw err_('BACKUP', 'تعذّرت النسخة الاحتياطية: افتح محرر Apps Script وشغّل الدالة setup مرة واحدة للموافقة على إذن Google Drive، ثم انشر نسخة جديدة. (' + e.message + ')'); }
+  log_(user.username, 'نسخة احتياطية يدوية', r.name);
+  var info = backupInfo_(); info.auto = info.auto || auto; return info;
+}
+
+
+/* ===================== طلاب محتملون (من مساعد الاتصال الآلي) =====================
+ * إضافة مستقلة: ورقة جديدة تُنشأ تلقائياً عند أول استخدام، ولا تغيّر أي ورقة أو عملية موجودة.
+ * addProspect (إضافة+) | listProspects (مشاهد+) | updateProspect (تعديل+) | convertProspect (إضافة+) */
+SH.prospects = 'طلاب محتملون';
+SCHEMA.prospects = {
+  keys: ['id', 'createdAt', 'status', 'interest', 'guardianName', 'phone', 'childName', 'childAge', 'gender', 'program', 'area', 'bestTime', 'summary', 'source', 'createdBy', 'studentId', 'updatedBy', 'updatedAt'],
+  heads: ['المعرف', 'تاريخ التسجيل', 'الحالة', 'درجة الاهتمام', 'اسم ولي الأمر', 'رقم الجوال', 'اسم الطفل', 'العمر', 'الجنس', 'البرنامج المطلوب', 'المنطقة', 'الوقت المناسب للتواصل', 'ملخص المكالمة', 'المصدر', 'سجّله', 'معرف الطالب بعد التسجيل', 'آخر تعديل بواسطة', 'تاريخ آخر تعديل'],
+  widths: [10, 135, 100, 100, 160, 115, 200, 60, 70, 170, 130, 160, 420, 130, 120, 110, 120, 135],
+  text: ['id', 'phone', 'studentId']
+};
+var PROSPECT_STATUS = ['جديد', 'تمت المتابعة', 'سُجّل', 'غير مهتم'];
+var PROSPECT_INTEREST = ['مهتم جداً', 'ربما', 'غير مهتم'];
+var PROSPECT_EDIT = ['status', 'interest', 'guardianName', 'phone', 'childName', 'childAge', 'gender', 'program', 'area', 'bestTime', 'summary'];
+
+function prospectAction_(user, a, p) {
+  if (a === 'listProspects') { need_(user, 1); return { prospects: readAll_('prospects').map(strip_) }; }
+  if (a === 'addProspect') { need_(user, 2); return withLock_(function () { return addProspect_(user, p.prospect || {}); }); }
+  if (a === 'updateProspect') { need_(user, 3); return withLock_(function () { return updateProspect_(user, p.prospect || {}); }); }
+  if (a === 'convertProspect') { need_(user, 2); return withLock_(function () { return convertProspect_(user, p.id, p.student || {}, p.force); }); }
+  throw err_('BAD', 'عملية غير معروفة: ' + a);
+}
+function sanitizeProspect_(x) {
+  var o = {};
+  PROSPECT_EDIT.forEach(function (k) { o[k] = x[k] === undefined || x[k] === null ? '' : x[k]; });
+  ['guardianName', 'childName', 'program', 'area', 'bestTime', 'gender'].forEach(function (k) { o[k] = clean_(o[k]).slice(0, 200); });
+  o.summary = String(o.summary || '').trim().slice(0, 3000);
+  o.phone = digits_(o.phone);
+  var age = digits_(o.childAge); o.childAge = age && Number(age) > 0 && Number(age) < 100 ? Number(age) : '';
+  if (o.gender && o.gender !== 'ذكر' && o.gender !== 'أنثى') o.gender = '';
+  if (PROSPECT_INTEREST.indexOf(o.interest) < 0) o.interest = o.interest ? 'ربما' : '';
+  if (PROSPECT_STATUS.indexOf(o.status) < 0) o.status = '';
+  return o;
+}
+function addProspect_(user, x) {
+  var o = sanitizeProspect_(x);
+  if (o.phone.length < 9) throw err_('BAD', 'رقم جوال ولي الأمر غير صالح');
+  if (!o.status) o.status = o.interest === 'غير مهتم' ? 'غير مهتم' : 'جديد';
+  o.source = clean_(x.source) || 'مساعد الاتصال الآلي';
+  var now = nowIso_(), child = normName_(o.childName);
+  // طالب مسجّل فعلاً بنفس الاسم ونفس رقم الجوال؟
+  var st = readAll_('students').filter(function (s) {
+    return digits_(s.phone).slice(-9) === o.phone.slice(-9) && child && normName_(s.name).indexOf(child) === 0;
+  })[0];
+  // نفس الطفل (أو نفس الرقم بدون اسم) موجود في المحتملين ولم يُسجَّل بعد: حدّثه بدل التكرار
+  var ex = readAll_('prospects').filter(function (r) {
+    return digits_(r.phone).slice(-9) === o.phone.slice(-9) && r.status !== 'سُجّل' && normName_(r.childName) === child;
+  })[0];
+  if (ex) {
+    PROSPECT_EDIT.forEach(function (k) {
+      if (k === 'summary' || k === 'status' || o[k] === '') return;
+      if ((k === 'childName' || k === 'guardianName') && ex[k]) return; // keep the name already on file
+      ex[k] = o[k];
+    });
+    if (o.summary) ex.summary = (String(ex.summary || '') + '\n' + tz_(new Date(), 'yyyy/MM/dd') + ': ' + o.summary).trim().slice(-3000);
+    if (o.interest === 'غير مهتم') ex.status = 'غير مهتم'; else if (ex.status === 'غير مهتم') ex.status = 'جديد';
+    ex.updatedBy = user.username; ex.updatedAt = now;
+    updateObj_('prospects', ex._row, ex);
+    log_(user.username, 'تحديث طالب محتمل', (ex.childName || ex.guardianName || '') + ' ' + ex.phone);
+    return { prospect: strip_(ex), updated: true, existingStudent: st ? { id: st.id, name: st.name } : null };
+  }
+  o.id = uid_(); o.createdAt = now; o.createdBy = user.username; o.studentId = st ? st.id : ''; o.updatedBy = ''; o.updatedAt = '';
+  if (st) o.summary = ('(مسجّل مسبقاً باسم: ' + st.name + ') ' + o.summary).trim();
+  appendObj_('prospects', o);
+  log_(user.username, 'إضافة طالب محتمل', (o.childName || o.guardianName || '') + ' ' + o.phone);
+  return { prospect: o, existingStudent: st ? { id: st.id, name: st.name } : null };
+}
+function updateProspect_(user, x) {
+  if (!x.id) throw err_('BAD', 'المعرف مفقود');
+  var row = findRow_('prospects', 'id', x.id);
+  if (row < 0) throw err_('NOT_FOUND', 'السجل غير موجود');
+  var cur = readAll_('prospects').filter(function (r) { return r.id === x.id; })[0], o = sanitizeProspect_(x);
+  PROSPECT_EDIT.forEach(function (k) { if (x[k] !== undefined) cur[k] = o[k]; });
+  if (!cur.status) cur.status = 'جديد';
+  cur.updatedBy = user.username; cur.updatedAt = nowIso_();
+  updateObj_('prospects', row, cur);
+  return { prospect: strip_(cur) };
+}
+function convertProspect_(user, id, s, force) {
+  var cur = readAll_('prospects').filter(function (r) { return r.id === id; })[0];
+  if (!cur) throw err_('NOT_FOUND', 'السجل غير موجود');
+  if (cur.status === 'سُجّل' && cur.studentId) throw err_('DUP', 'تم تسجيل هذا الطالب مسبقاً');
+  var st = {
+    name: s.name || cur.childName, nid: s.nid || '', dob: s.dob || '', age: s.age || cur.childAge, gender: s.gender || cur.gender,
+    category: s.category || '', phone: s.phone || cur.phone, address: s.address || cur.area, grade: s.grade || '',
+    courses: s.courses || cur.program, source: 'طالب محتمل (مساعد الاتصال)', notes: s.notes || ''
+  };
+  var r = addStudent_(user, st, force);
+  cur.status = 'سُجّل'; cur.studentId = r.student.id; cur.updatedBy = user.username; cur.updatedAt = nowIso_();
+  updateObj_('prospects', cur._row, cur);
+  return { student: r.student, prospect: strip_(cur) };
 }
