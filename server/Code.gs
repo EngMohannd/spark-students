@@ -21,7 +21,7 @@ var ROLE_NAMES = ['مدير', 'استقبال', 'مدرب', 'مشاهد', 'مخ�
 /* Fine-grained permissions (v4). Column «الصلاحيات التفصيلية» in sheet الموظفون holds the keys
    separated by commas; empty = the defaults of the user's role (ROLE_PERMS). */
 var PERMS = ['students_add', 'notes', 'students_edit', 'students_delete', 'import', 'programs', 'programs_delete',
-  'attendance', 'attendance_own', 'view_own', 'messages', 'reports', 'export', 'print', 'admin'];
+  'attendance', 'attendance_own', 'view_own', 'messages', 'reports', 'export', 'print', 'daily_review', 'admin'];
 var ROLE_PERMS = {
   'مدير': PERMS.filter(function (k) { return k !== 'view_own' && k !== 'attendance_own'; }),
   'استقبال': ['students_add', 'notes', 'students_edit', 'import', 'attendance', 'messages', 'reports', 'export', 'print'],
@@ -46,7 +46,8 @@ var SH = {
   absence: 'تقرير الغياب',
   shifts: 'دوام الموظفين',
   sms: 'سجل الرسائل',
-  stats: 'لوحة الإحصائيات'
+  stats: 'لوحة الإحصائيات',
+  daily: 'التقارير اليومية'
 };
 
 var SCHEMA = {
@@ -98,6 +99,12 @@ var SCHEMA = {
     widths: [10, 10, 135, 130, 200, 115, 150, 110, 80, 200, 420],
     text: ['id', 'batch', 'phone']
   },
+  daily: {
+    keys: ['id', 'date', 'username', 'name', 'title', 'role', 'status', 'done', 'programs', 'stats', 'issues', 'needs', 'tomorrow', 'notes', 'submittedAt', 'reviewedBy', 'reviewNote', 'reviewedAt'],
+    heads: ['المعرف', 'التاريخ', 'اسم المستخدم', 'الموظف', 'المسمى الوظيفي', 'الدور', 'الحالة', 'المهام المنجزة', 'البرامج والجلسات', 'أرقام اليوم', 'التحديات والمشكلات', 'الاحتياجات والطلبات', 'خطة الغد', 'ملاحظات', 'وقت الإرسال', 'راجعه', 'ملاحظة الإدارة', 'وقت المراجعة'],
+    widths: [10, 100, 110, 170, 150, 90, 100, 360, 260, 220, 260, 240, 260, 220, 140, 120, 260, 140],
+    text: ['id', 'date', 'username']
+  },
   log: {
     keys: ['at', 'user', 'action', 'details'],
     heads: ['التاريخ', 'المستخدم', 'العملية', 'التفاصيل'],
@@ -148,6 +155,8 @@ function setup() {
   var smsSh = ensureSheet_(ss, 'sms');
   try { smsSh.hideColumns(1, 2); } catch (e) {}
   ensureSheet_(ss, 'log');
+  var dly = ensureSheet_(ss, 'daily');
+  try { dly.hideColumns(1, 1); dly.getRange(2, 1, 2000, SCHEMA.daily.keys.length).setWrap(true).setVerticalAlignment('top'); } catch (e) {}
   var props = PropertiesService.getScriptProperties();
   if (!props.getProperty('salt')) props.setProperty('salt', Utilities.getUuid());
   try {
@@ -391,6 +400,9 @@ function dispatch_(p) {
         throw err_('FORBIDDEN', has_(user, 'attendance_own') ? 'هذا البرنامج غير مسند إليك. اطلب من المدير إسناده لك.' : 'ليست لديك صلاحية التحضير');
       return withLock_(function () { return saveAttendance_(user, p); });
     case 'rebuild': need_(user, 3); rebuildViews(); return { rebuilt: true };
+    case 'saveDailyReport': need_(user, 1); return withLock_(function () { return saveDailyReport_(user, p.report || {}); }, true);
+    case 'listDailyReports': need_(user, 1); return listDailyReports_(user, p);
+    case 'reviewDailyReport': needP_(user, 'daily_review'); return withLock_(function () { return reviewDailyReport_(user, p.id, p.note); }, true);
     case 'backupNow': needP_(user, 'admin'); return withLock_(function () { return backupNow_(user); }, true);
     default: throw err_('BAD', 'عملية غير معروفة: ' + a);
   }
@@ -1202,4 +1214,55 @@ function convertProspect_(user, id, s, force) {
   cur.status = 'سُجّل'; cur.studentId = r.student.id; cur.updatedBy = user.username; cur.updatedAt = nowIso_();
   updateObj_('prospects', cur._row, cur);
   return { student: r.student, prospect: strip_(cur) };
+}
+
+
+/* ===================== Daily staff reports (v4) =====================
+ * Every employee files one report per day; it goes straight to management.
+ * Users with «daily_review» (admins by default) see everyone's reports and add a review note;
+ * everyone else sees only their own. */
+var DAILY_TEXT = ['done', 'programs', 'stats', 'issues', 'needs', 'tomorrow', 'notes'];
+function saveDailyReport_(user, r) {
+  var date = dateKey_(r.date || tz_(new Date(), 'yyyy-MM-dd'));
+  var today = tz_(new Date(), 'yyyy-MM-dd');
+  if (date > today) throw err_('BAD', 'لا يمكن كتابة تقرير ليوم لم يأتِ بعد');
+  var o = {};
+  DAILY_TEXT.forEach(function (k) { o[k] = String(r[k] === undefined || r[k] === null ? '' : r[k]).replace(/\r/g, '').trim().slice(0, 4000); });
+  if (!o.done) throw err_('BAD', 'اكتب ما أنجزته اليوم');
+  var all = readAll_('daily');
+  var cur = all.filter(function (x) { return String(x.date).slice(0, 10) === date && String(x.username).toLowerCase() === String(user.username).toLowerCase(); })[0];
+  if (cur && cur.status === 'تمت المراجعة') throw err_('BAD', 'راجعت الإدارة هذا التقرير، ولا يمكن تعديله');
+  var base = { date: date, username: user.username, name: user.name || user.username, title: user.title || '', role: user.role || '', status: 'مُرسل', submittedAt: nowIso_() };
+  for (var k in o) base[k] = o[k];
+  if (cur) {
+    for (var k2 in base) cur[k2] = base[k2];
+    updateObj_('daily', cur._row, cur);
+    log_(user.username, 'تعديل تقرير يومي', date);
+    return { report: strip_(cur), updated: true };
+  }
+  base.id = uid_(); base.reviewedBy = ''; base.reviewNote = ''; base.reviewedAt = '';
+  appendObj_('daily', base);
+  log_(user.username, 'إرسال تقرير يومي', date);
+  return { report: base };
+}
+function listDailyReports_(user, p) {
+  var to = p.to ? dateKey_(p.to) : tz_(new Date(), 'yyyy-MM-dd');
+  var from = p.from ? dateKey_(p.from) : tz_(new Date(Date.now() - 31 * 86400000), 'yyyy-MM-dd');
+  var all = has_(user, 'daily_review');
+  var list = readAll_('daily').filter(function (x) {
+    var d = String(x.date).slice(0, 10);
+    return d >= from && d <= to && (all || String(x.username).toLowerCase() === String(user.username).toLowerCase());
+  }).map(strip_);
+  var out = { reports: list, from: from, to: to, all: all };
+  if (all) out.staff = readAll_('users').filter(function (u) { return u.active !== 'لا'; }).map(function (u) { return { username: u.username, name: u.name, title: u.title || '', role: u.role }; });
+  return out;
+}
+function reviewDailyReport_(user, id, note) {
+  var row = findRow_('daily', 'id', id);
+  if (row < 0) throw err_('NOT_FOUND', 'التقرير غير موجود');
+  var cur = readAll_('daily').filter(function (x) { return x.id === id; })[0];
+  cur.status = 'تمت المراجعة'; cur.reviewedBy = user.name || user.username; cur.reviewNote = String(note || '').trim().slice(0, 1000); cur.reviewedAt = nowIso_();
+  updateObj_('daily', row, cur);
+  log_(user.username, 'مراجعة تقرير يومي', cur.name + ' - ' + String(cur.date).slice(0, 10));
+  return { report: strip_(cur) };
 }
