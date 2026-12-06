@@ -1301,7 +1301,7 @@ var PHOTO_CONSENT = {
   none: 'غير موافق على التصوير'
 };
 var CONSENT_VERSION = '2026.1';
-var PUB_DEFAULTS = { open: true, notice: '', whatsapp: '', partners: '', pageUrl: '', maxChildren: 5 };
+var PUB_DEFAULTS = { open: true, notice: '', whatsapp: '972593233308', partners: '', pageUrl: '', maxChildren: 5 };
 
 function publicSettings_() {
   var o = {}; try { o = JSON.parse(PropertiesService.getScriptProperties().getProperty('publicSettings') || '{}'); } catch (e) {}
