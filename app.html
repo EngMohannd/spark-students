@@ -75,7 +75,7 @@
 document.documentElement.lang = 'ar';
 document.documentElement.dir = 'rtl';
 const EMBEDDED_SERVER = /*SERVER_URL*/'';
-const APP_VERSION = '4.2';
+const APP_VERSION = '4.2.1';
 const REG_PAGE_DEFAULT = 'https://engmohannd.github.io/spark-students/register/';
 
 /* ============ PWA: inline manifest + icon ============ */
@@ -2758,11 +2758,20 @@ function requestSheet(r){
     $$('[data-sib]', sh).forEach(b => b.onclick = () => { closeSheet(); setTimeout(() => requestSheet(ui.rq.requests.find(x => x.id === b.dataset.sib)), 250); });
     $('#rqWa', sh).onclick = () => wa(r.status === 'مقبول' ? 'ok' : r.status === 'قائمة الانتظار' ? 'wait' : r.status === 'مرفوض' ? 'no' : 'got');
     $('#rqTel', sh).onclick = () => openExternal('tel:' + digits(r.phone));
-    $('#rqDocBtn', sh).onclick = async e => { const b = e.currentTarget; busy(b, true, 'جارٍ التحميل…');
+    const loadDoc = async b => { if(b) busy(b, true, 'جارٍ التحميل…');
       try { const d = await api('requestDoc', {id: r.id});
-        $('#rqDoc', sh).innerHTML = `${d.signature ? `<div class="card p-3 mb-2 text-center"><div class="muted text-xs mb-1">توقيع ${esc(r.signer)}</div><img src="${d.signature}" alt="التوقيع" style="max-height:120px;margin:0 auto"></div>` : '<div class="muted text-sm mb-2">لا يوجد ملف توقيع محفوظ.</div>'}${d.pdf ? '<button class="btn btn-ghost w-full" id="rqPdf">📄 حفظ نسخة الإقرار PDF</button>' : '<div class="muted text-sm">لم تُرفق نسخة PDF من جهاز ولي الأمر.</div>'}`;
+        $('#rqDoc', sh).innerHTML = `${d.signature ? `<div class="card p-3 mb-2 text-center"><div class="muted text-xs mb-1">توقيع ${esc(r.signer)}</div><img src="${d.signature}" alt="التوقيع" style="max-height:120px;margin:0 auto"></div>` : '<div class="muted text-sm mb-2">لا يوجد ملف توقيع محفوظ لهذا الطلب.</div>'}
+          ${d.pdf ? `<div class="flex gap-2"><button class="btn btn-ghost flex-1" id="rqPdf">📄 حفظ نسخة الإقرار PDF</button>${d.pdfUrl ? '<button class="btn btn-ghost" id="rqPdfDrive">📂 Drive</button>' : ''}</div>` : '<div class="muted text-sm mb-2">لم تصل نسخة PDF من جهاز ولي الأمر. إن أرسلها لكم (واتساب مثلاً) أو وقّع ورقياً، أرفقها هنا لتُؤرشف مع الطلب:</div>'}
+          ${!d.pdf && has('students_add') ? '<label class="btn btn-navy w-full" style="cursor:pointer">📎 إرفاق نسخة الإقرار (PDF)<input type="file" accept="application/pdf" id="rqAttach" hidden></label>' : ''}`;
         if(d.pdf) $('#rqPdf', sh).onclick = () => saveFile('إقرار ' + r.ref + ' - ' + r.guardianName + '.pdf', new Blob([b64ToBytes(d.pdf)], {type:'application/pdf'}), 'application/pdf');
-      } catch(err){ toast(err.message, 'err'); busy(b, false); } };
+        if(d.pdfUrl && $('#rqPdfDrive', sh)) $('#rqPdfDrive', sh).onclick = () => openExternal(d.pdfUrl);
+        if($('#rqAttach', sh)) $('#rqAttach', sh).onchange = async ev => { const f = ev.target.files[0]; if(!f) return;
+          if(f.size > 3e6) { toast('الملف أكبر من 3 ميغابايت', 'err'); return; }
+          const lb = ev.target.parentElement; busy(lb, true, 'جارٍ الإرفاق…');
+          try { const b64 = await blobToBase64(f); const x = await api('attachRequestDoc', {id: r.id, pdf: 'data:application/pdf;base64,' + b64}); r.pdfUrl = x.pdfUrl; toast('أُرفقت نسخة الإقرار وأُرشفت'); loadDoc(); }
+          catch(err){ toast(err.message, 'err'); busy(lb, false); } };
+      } catch(err){ toast(err.message, 'err'); if(b) busy(b, false); } };
+    $('#rqDocBtn', sh).onclick = e => loadDoc(e.currentTarget);
     if($('#rqSeat', sh)) $('#rqSeat', sh).onclick = async () => { wa('seat'); try { await decide('notify'); toast('سُجّل وقت الإشعار'); } catch(e){} };
     if($('#rqAcc', sh)) $('#rqAcc', sh).onclick = async e => {
       if(s && s.capacity != null && s.enrolled >= s.capacity && !(await confirmBox({title:'المقاعد مكتملة', text:'البرنامج وصل للعدد المحدد (' + s.capacity + '). هل تقبل الطالب رغم ذلك؟', okText:'قبول'}))) return;
@@ -2857,13 +2866,21 @@ function regSettingsSheet(set){
       <div class="field"><label for="rsMax">أقصى عدد أبناء في الطلب الواحد</label><input id="rsMax" class="inp num" inputmode="numeric" value="${esc(set.maxChildren || 5)}"></div>
       <div class="field"><label for="rsUrl">رابط الصفحة (متقدم)</label><input id="rsUrl" class="inp ltr" style="font-size:.8rem;text-align:left" placeholder="${REG_PAGE_DEFAULT}" value="${esc(set.pageUrl || '')}"><div class="hint">اتركه فارغاً لاستخدام الرابط الافتراضي.</div></div>
       <button class="btn btn-amber" id="rsSave">حفظ الإعدادات</button>
+      <div class="field"><label for="rsMail">بريد أرشفة الطلبات (اختياري)</label><input id="rsMail" class="inp ltr" style="text-align:left" type="email" placeholder="example@gmail.com" value="${esc(set.archiveEmail || '')}"><div class="hint">تصل عليه نسخة PDF من كل إقرار موقّع فور التسجيل. النسخ تُحفظ دائماً في Google Drive وفي الطلب نفسه.</div></div>
       <button type="button" class="btn btn-navy" id="rsConsent">📝 تعديل بنود الإقرار وموافقة التصوير</button>
+      <button type="button" class="btn btn-ghost" id="rsArch">🗂 فحص أرشفة التواقيع والملفات</button><div id="rsArchOut"></div>
     </form>`, sh => {
     $('#rsConsent', sh).onclick = () => { closeSheet(); setTimeout(() => consentEditor(set), 250); };
+    $('#rsArch', sh).onclick = async e => { const b = e.currentTarget; busy(b, true, 'جارٍ الفحص…');
+      try { const x = await api('archiveCheck', {}); busy(b, false);
+        $('#rsArchOut', sh).innerHTML = x.drive ? `<div class="card p-3 text-sm" style="background:#ECFDF5">✓ الأرشفة في Google Drive تعمل.${x.folderUrl ? ' <button type="button" class="btn btn-ghost btn-sm" id="rsFolder">📂 فتح مجلد الطلبات</button>' : ''}${x.lastMailError ? '<div class="mt-1" style="color:#B91C1C">آخر خطأ في إرسال البريد: ' + esc(x.lastMailError) + '</div>' : ''}</div>`
+          : `<div class="card p-3 text-sm" style="background:#FEF2F2;color:#991B1B">⚠️ تعذّر الحفظ في Google Drive: ${esc(x.error)}<div class="mt-1">التواقيع والنسخ تُحفظ مؤقتاً داخل ملف الشيت (ورقة «أرشيف مرفقات الطلبات») ويمكن فتحها من الطلب. للإصلاح: افتح محرر Apps Script وشغّل setup ووافق على صلاحية Drive.</div></div>`;
+        if($('#rsFolder', sh)) $('#rsFolder', sh).onclick = () => openExternal(x.folderUrl); }
+      catch(err){ toast(err.message, 'err'); busy(b, false); } };
     let open = set.open !== false;
     $$('#rsOpen button', sh).forEach(b => b.onclick = () => { open = b.dataset.v === '1'; $$('#rsOpen button', sh).forEach(x => x.setAttribute('aria-pressed', x === b)); });
     $('#rsF', sh).addEventListener('submit', async e => { e.preventDefault(); const b = $('#rsSave', sh); busy(b, true);
-      try { const r = await api('savePublicSettings', {settings: {open, notice: $('#rsNotice', sh).value, whatsapp: digits($('#rsWa', sh).value), partners: $('#rsPart', sh).value, maxChildren: +digits($('#rsMax', sh).value) || 5, pageUrl: $('#rsUrl', sh).value.trim()}});
+      try { const r = await api('savePublicSettings', {settings: {open, notice: $('#rsNotice', sh).value, whatsapp: digits($('#rsWa', sh).value), partners: $('#rsPart', sh).value, maxChildren: +digits($('#rsMax', sh).value) || 5, pageUrl: $('#rsUrl', sh).value.trim(), archiveEmail: $('#rsMail', sh).value.trim()}});
         if(ui.rq) ui.rq.settings = r.settings; state.regSettings = r.settings; persist(); closeSheet(); toast('تم حفظ إعدادات صفحة التسجيل'); render(true); }
       catch(err){ toast(err.message, 'err'); busy(b, false); } });
   });
