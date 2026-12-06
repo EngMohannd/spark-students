@@ -633,7 +633,7 @@ async function submit(opts){
     LAST = {r, kids: payload.children, g: payload.guardian, photo: F.photo, signer: F.signer, signature, method: opts.method, at: new Date()};
     const mine = lsGet(MINE, []); mine.unshift({ref: r.ref, phone: F.g.phone, at: r.createdAt}); lsSet(MINE, mine.slice(0, 10));
     let pdf = null; try { pdf = await makePdf(LAST); LAST.pdf = pdf; } catch(e){}
-    if(pdf) blobB64(pdf).then(b64 => api('pubAttach', {ref: r.ref, phone: F.g.phone, pdf: 'data:application/pdf;base64,' + b64})).catch(() => {});
+    if(pdf){ const ph = F.g.phone; blobB64(pdf).then(b64 => { const send = n => api('pubAttach', {ref: r.ref, phone: ph, pdf: 'data:application/pdf;base64,' + b64}).catch(() => { if(n < 2) setTimeout(() => send(n + 1), 4000 * (n + 1)); }); send(0); }); }
     const keepG = Object.assign({}, F.g);
     F = {kids:[blankKid()], g: keepG, photo:'', agree:false, signer:''}; saveDraft();
     showDone();

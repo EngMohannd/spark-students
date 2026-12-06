@@ -159,6 +159,8 @@ function setup() {
   try { dly.hideColumns(1, 1); dly.getRange(2, 1, 2000, SCHEMA.daily.keys.length).setWrap(true).setVerticalAlignment('top'); } catch (e) {}
   var rq = ensureSheet_(ss, 'requests');
   try { rq.hideColumns(1, 1); } catch (e) {}
+  archiveSheet_(); regFolder_(); // Drive folder for signed files (also triggers the Drive consent)
+  try { MailApp.getRemainingDailyQuota(); } catch (e) {} // consent for the optional archive e-mail
   var props = PropertiesService.getScriptProperties();
   if (!props.getProperty('salt')) props.setProperty('salt', Utilities.getUuid());
   try {
@@ -406,7 +408,7 @@ function dispatch_(p) {
     case 'saveDailyReport': need_(user, 1); return withLock_(function () { return saveDailyReport_(user, p.report || {}); }, true);
     case 'listDailyReports': need_(user, 1); return listDailyReports_(user, p);
     case 'reviewDailyReport': needP_(user, 'daily_review'); return withLock_(function () { return reviewDailyReport_(user, p.id, p.note, p.decision); }, true);
-    case 'listRequests': case 'reviewRequest': case 'requestDoc': case 'savePublicSettings': case 'uploadProgramImage': return requestAction_(user, a, p); // طلبات التسجيل الإلكتروني
+    case 'listRequests': case 'reviewRequest': case 'requestDoc': case 'attachRequestDoc': case 'archiveCheck': case 'savePublicSettings': case 'uploadProgramImage': return requestAction_(user, a, p); // طلبات التسجيل الإلكتروني
     case 'backupNow': needP_(user, 'admin'); return withLock_(function () { return backupNow_(user); }, true);
     default: throw err_('BAD', 'عملية غير معروفة: ' + a);
   }
@@ -1333,7 +1335,7 @@ function consentOf_(set) {
   if (!photo.some(function (o) { return o.on; })) photo.forEach(function (o) { o.on = true; });
   return { terms: terms, photoIntro: set.photoIntro === undefined ? DEFAULT_PHOTO_INTRO : String(set.photoIntro || ''), photo: photo, version: set.consentVersion || CONSENT_VERSION };
 }
-var PUB_DEFAULTS = { open: true, notice: '', whatsapp: '972593233308', partners: '', pageUrl: '', maxChildren: 5 };
+var PUB_DEFAULTS = { open: true, notice: '', whatsapp: '972593233308', partners: '', pageUrl: '', maxChildren: 5, archiveEmail: '' };
 
 function publicSettings_() {
   var o = {}; try { o = JSON.parse(PropertiesService.getScriptProperties().getProperty('publicSettings') || '{}'); } catch (e) {}
@@ -1411,6 +1413,53 @@ function regFolder_() {
   props.setProperty('regFolder', folder.getId());
   return folder;
 }
+/* signed files: Drive first; if Drive fails they are still archived inside the spreadsheet (hidden sheet, chunked base64) */
+var ARCH_SHEET = 'أرشيف مرفقات الطلبات';
+function b64Of_(dataUrl, mime, maxBytes) {
+  var m = String(dataUrl || '').match(/^data:([\w\/+.-]+);base64,([A-Za-z0-9+\/=]+)$/);
+  if (!m) m = [null, mime, String(dataUrl || '')];
+  if (m[1] !== mime || !m[2] || !/^[A-Za-z0-9+\/=]+$/.test(m[2]) || m[2].length > maxBytes * 1.37) return '';
+  return m[2];
+}
+function archiveSheet_() {
+  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(ARCH_SHEET);
+  if (!sh) { sh = ss.insertSheet(ARCH_SHEET); sh.getRange(1, 1, 1, 5).setValues([['رقم الطلب', 'النوع', 'التاريخ', 'الحجم', 'البيانات (مقسّمة على الأعمدة)']]); sh.setFrozenRows(1); try { sh.hideSheet(); } catch (e) {} }
+  return sh;
+}
+function archiveToSheet_(ref, kind, b64) {
+  var sh = archiveSheet_(), parts = [];
+  for (var i = 0; i < b64.length; i += 45000) parts.push(b64.slice(i, i + 45000));
+  var row = [ref, kind, nowIso_(), b64.length].concat(parts);
+  if (sh.getMaxColumns() < row.length) sh.insertColumnsAfter(sh.getMaxColumns(), row.length - sh.getMaxColumns());
+  sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setValues([row]);
+  return 'sheet:' + ref + ':' + kind;
+}
+function archiveFromSheet_(tag) {
+  var m = String(tag || '').match(/^sheet:(.+):(sig|pdf)$/); if (!m) return '';
+  var sh = archiveSheet_(), last = sh.getLastRow(); if (last < 2) return '';
+  var vals = sh.getRange(2, 1, last - 1, sh.getLastColumn()).getValues();
+  for (var r = vals.length - 1; r >= 0; r--) if (String(vals[r][0]) === m[1] && vals[r][1] === m[2]) return vals[r].slice(4).join('');
+  return '';
+}
+function storeFile_(b64, name, mime, ref, kind) {
+  if (!b64) return '';
+  try { return regFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(b64), mime, name)).getUrl(); }
+  catch (e) { PropertiesService.getScriptProperties().setProperty('driveErr', nowIso_() + ' — ' + (e.message || e)); }
+  try { return archiveToSheet_(ref, kind, b64); } catch (e2) { return ''; }
+}
+function docB64_(url) {
+  if (!url) return '';
+  if (/^sheet:/.test(url)) return archiveFromSheet_(url);
+  try { return Utilities.base64Encode(DriveApp.getFileById(driveIdOf_(url)).getBlob().getBytes()); } catch (e) { return ''; }
+}
+function mailArchive_(set, ref, guardianName, kids, b64) {
+  var to = String(set.archiveEmail || '').trim(); if (!to || !b64) return;
+  try {
+    MailApp.sendEmail({ to: to, name: ORG_NAME, subject: 'طلب تسجيل إلكتروني ' + ref + ' — ' + guardianName,
+      body: 'وصل طلب تسجيل إلكتروني جديد.\nرقم الطلب: ' + ref + '\nولي الأمر: ' + guardianName + '\nالطلاب: ' + kids + '\n\nمرفق نسخة الإقرار الموقّع (PDF) للأرشفة. راجع الطلب من تطبيق سبارك ← طلبات التسجيل.',
+      attachments: [Utilities.newBlob(Utilities.base64Decode(b64), 'application/pdf', 'إقرار ' + ref + ' - ' + guardianName + '.pdf')] });
+  } catch (e) { PropertiesService.getScriptProperties().setProperty('mailErr', nowIso_() + ' — ' + (e.message || e)); }
+}
 function saveDataUrl_(dataUrl, name, mime, maxBytes) {
   var m = String(dataUrl || '').match(/^data:([\w\/+.-]+);base64,([A-Za-z0-9+\/=]+)$/);
   if (!m) m = [null, mime, String(dataUrl || '')];
@@ -1482,7 +1531,7 @@ function pubSubmit_(p) {
   });
   var ref = nextRef_(), now = nowIso_(), batch = ref;
   var sigUrl = '';
-  try { var f = saveDataUrl_(p.signature, 'توقيع ' + ref + ' - ' + guardian.name + '.png', 'image/png', 300000); if (f) sigUrl = f.getUrl(); } catch (e) { sigUrl = ''; }
+  sigUrl = storeFile_(b64Of_(p.signature, 'image/png', 300000), 'توقيع ' + ref + ' - ' + guardian.name + '.png', 'image/png', ref, 'sig');
   var out = rows.map(function (o, i) {
     var r = {
       id: uid_(), ref: rows.length > 1 ? ref + '-' + (i + 1) : ref, createdAt: now, status: o.status, programId: o.programId, programName: o.programName,
@@ -1505,11 +1554,15 @@ function pubAttach_(p) {
   var rows = readAll_('requests').filter(function (r) { return r.batch === batch && digits_(r.phone) === phone; });
   if (!rows.length) throw err_('NOT_FOUND', 'الطلب غير موجود');
   if (rows[0].pdfUrl) return { saved: true };
-  if (Date.now() - new Date(rows[0].createdAt).getTime() > 3600000) throw err_('LATE', 'انتهت مهلة إرفاق الملف');
-  var f = saveDataUrl_(p.pdf, 'إقرار ' + batch + ' - ' + rows[0].guardianName + '.pdf', 'application/pdf', 4000000);
-  if (!f) throw err_('BAD', 'ملف غير صالح');
+  var t0 = new Date(rows[0].createdAt).getTime();
+  if (t0 && Date.now() - t0 > 2 * 86400000) throw err_('LATE', 'انتهت مهلة إرفاق الملف');
+  var b64 = b64Of_(p.pdf, 'application/pdf', 3000000);
+  if (!b64) throw err_('BAD', 'ملف غير صالح');
+  var url = storeFile_(b64, 'إقرار ' + batch + ' - ' + rows[0].guardianName + '.pdf', 'application/pdf', batch, 'pdf');
+  if (!url) throw err_('DRIVE', 'تعذّر حفظ الملف');
   var col = SCHEMA.requests.keys.indexOf('pdfUrl') + 1, sh = sheet_('requests');
-  rows.forEach(function (r) { sh.getRange(r._row, col).setValue(f.getUrl()); });
+  rows.forEach(function (r) { sh.getRange(r._row, col).setValue(url); });
+  mailArchive_(publicSettings_(), batch, rows[0].guardianName, rows.map(function (r) { return r.childName + ' (' + r.programName + ')'; }).join('، '), b64);
   return { saved: true };
 }
 function pubStatus_(p) {
@@ -1533,6 +1586,8 @@ function requestAction_(user, a, p) {
   if (!has_(user, 'students_add') && !has_(user, 'students_edit')) throw err_('FORBIDDEN', 'ليست لديك صلاحية طلبات التسجيل');
   if (a === 'listRequests') return listRequests_();
   if (a === 'requestDoc') return requestDoc_(p.id);
+  if (a === 'attachRequestDoc') return withLock_(function () { return attachRequestDoc_(user, p); });
+  if (a === 'archiveCheck') { needP_(user, 'admin'); return archiveCheck_(); }
   if (a === 'reviewRequest') return withLock_(function () { return reviewRequest_(user, p); });
 }
 function listRequests_() {
@@ -1546,13 +1601,29 @@ function listRequests_() {
   return { requests: list, seats: seats, settings: set, consent: PHOTO_CONSENT };
 }
 function driveIdOf_(url) { var m = String(url || '').match(/[-\w]{25,}/); return m ? m[0] : ''; }
+/** staff attach a copy (PDF the parent sent by WhatsApp, or a scanned paper form) to a request that has none */
+function attachRequestDoc_(user, p) {
+  var all = readAll_('requests'), r = all.filter(function (x) { return x.id === p.id; })[0];
+  if (!r) throw err_('NOT_FOUND', 'الطلب غير موجود');
+  var b64 = b64Of_(p.pdf, 'application/pdf', 3000000); if (!b64) throw err_('BAD', 'اختر ملف PDF (حتى 3 ميغابايت)');
+  var url = storeFile_(b64, 'إقرار ' + r.batch + ' - ' + r.guardianName + ' (أرفقه ' + user.username + ').pdf', 'application/pdf', r.batch, 'pdf');
+  if (!url) throw err_('DRIVE', 'تعذّر حفظ الملف');
+  var col = SCHEMA.requests.keys.indexOf('pdfUrl') + 1, sh = sheet_('requests');
+  all.filter(function (x) { return x.batch === r.batch; }).forEach(function (x) { sh.getRange(x._row, col).setValue(url); });
+  return { pdfUrl: url };
+}
+/** admin: is Drive archiving working? */
+function archiveCheck_() {
+  var props = PropertiesService.getScriptProperties(), out = { drive: false, folderUrl: '', error: '', lastDriveError: props.getProperty('driveErr') || '', lastMailError: props.getProperty('mailErr') || '' };
+  try { var f = regFolder_(), t = f.createFile(Utilities.newBlob('ok', 'text/plain', 'فحص الأرشفة.txt')); t.setTrashed(true); out.drive = true; out.folderUrl = f.getUrl(); props.deleteProperty('driveErr'); }
+  catch (e) { out.error = String(e.message || e); }
+  return out;
+}
 function requestDoc_(id) {
   var r = readAll_('requests').filter(function (x) { return x.id === id; })[0];
   if (!r) throw err_('NOT_FOUND', 'الطلب غير موجود');
-  var out = { signature: '', pdf: '' };
-  try { if (r.signatureUrl) out.signature = 'data:image/png;base64,' + Utilities.base64Encode(DriveApp.getFileById(driveIdOf_(r.signatureUrl)).getBlob().getBytes()); } catch (e) {}
-  try { if (r.pdfUrl) out.pdf = Utilities.base64Encode(DriveApp.getFileById(driveIdOf_(r.pdfUrl)).getBlob().getBytes()); } catch (e) {}
-  return out;
+  var sig = docB64_(r.signatureUrl);
+  return { signature: sig ? 'data:image/png;base64,' + sig : '', pdf: docB64_(r.pdfUrl), pdfUrl: /^https?:/.test(r.pdfUrl) ? r.pdfUrl : '', signatureUrl: /^https?:/.test(r.signatureUrl) ? r.signatureUrl : '' };
 }
 function categoryForAge_(age) {
   if (age === '' || age === null) return '';
@@ -1608,6 +1679,7 @@ function savePublicSettings_(user, s) {
   ['notice', 'partners'].forEach(function (k) { if (s[k] !== undefined) cur[k] = String(s[k] || '').trim().slice(0, 600); });
   if (s.whatsapp !== undefined) { var w = digits_(s.whatsapp); cur.whatsapp = w.length >= 9 ? w : ''; }
   if (s.pageUrl !== undefined) cur.pageUrl = /^https:\/\/\S+$/.test(String(s.pageUrl || '').trim()) ? String(s.pageUrl).trim() : '';
+  if (s.archiveEmail !== undefined) { var em = String(s.archiveEmail || '').trim(); if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) throw err_('BAD', 'بريد الأرشفة غير صحيح'); cur.archiveEmail = em.slice(0, 120); }
   if (s.maxChildren !== undefined) cur.maxChildren = Math.min(8, Math.max(1, Number(s.maxChildren) || 5));
   var before = JSON.stringify([cur.terms, cur.photo, cur.photoIntro]);
   if (s.terms !== undefined) cur.terms = (Array.isArray(s.terms) ? s.terms : String(s.terms || '').split('\n')).map(function (t) { return String(t || '').replace(/^\s*\d+[.)\-]\s*/, '').trim().slice(0, 1200); }).filter(String).slice(0, 25);
