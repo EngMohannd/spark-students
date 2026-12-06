@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import numpy as np
 
 APP_NAME = "Spark AI Caller"
-VERSION = "0.1"
+VERSION = "0.2"
 DEFAULT_SERVER = "https://script.google.com/macros/s/AKfycbzIyoGo8lPYvyzl_OIwqh9fjD4CpU8QycpbJuuqeVFDImUvd9-P8O4ximXxpnz-l9oH/exec"
 ORG = "مؤسسة سبارك للابتكار والإبداع"
 PORT = 8765
@@ -40,8 +40,11 @@ PURPOSES = {
     "confirm": "تأكيد تسجيل الطالب في البرنامج والتأكد من صحة بياناته والتزامه بالمواعيد",
     "info": "إبلاغ ولي الأمر بموعد أو نشاط قادم",
     "general": "مكالمة عامة",
+    "prospect": "التعريف ببرامج المؤسسة لولي أمر قد يرغب بتسجيل أطفاله، ومعرفة اسم كل طفل وعمره والبرنامج المناسب له ومنطقة السكن والوقت المناسب لمتابعة التسجيل",
 }
-PURPOSE_LABEL = {"follow": "متابعة غياب", "confirm": "تأكيد تسجيل", "info": "إبلاغ بموعد/نشاط", "general": "عام"}
+PURPOSE_LABEL = {"follow": "متابعة غياب", "confirm": "تأكيد تسجيل", "info": "إبلاغ بموعد/نشاط", "general": "عام",
+                 "prospect": "تسويق/طالب محتمل"}
+INTEREST = ("مهتم جداً", "ربما", "غير مهتم")
 
 
 def base_dir():
@@ -124,6 +127,8 @@ def digits(s):
 def load_students():
     d = api("bootstrap")
     CFG["me"] = d.get("me")
+    STATE["programs"] = [p for p in (d.get("programs") or []) if (p.get("status") or "") not in ("مغلق", "منتهي", "متوقف")]
+    STATE["categories"] = d.get("categories") or []
     att = {}
     for a in d.get("attendance") or []:
         att.setdefault(a.get("studentId"), []).append(a)
@@ -253,6 +258,9 @@ class Call:
         self.started = None
         self.ended = None
         self.saved = False
+        self.lead = not student.get("id")   # a new number (not a registered student)
+        self.prospects = None              # extracted after the call: {interest, guardianName, area, bestTime, children: [...]}
+        self.prospects_saved = 0
         self._answer = threading.Event()
         self._stop = threading.Event()
         self.thread = None
@@ -272,10 +280,13 @@ class Call:
     def view(self):
         return {"state": self.state, "lines": self.lines[-200:], "error": self.error, "summary": self.summary,
                 "elapsed": int((self.ended or time.time()) - self.started) if self.started else 0, "saved": self.saved,
-                "student": {"id": self.s["id"], "name": self.s["name"], "phone": self.s["phone"]},
-                "purpose": PURPOSE_LABEL.get(self.purpose, "")}
+                "student": {"id": self.s["id"], "name": self.s["name"] or "رقم جديد", "phone": self.s["phone"]},
+                "purpose": PURPOSE_LABEL.get(self.purpose, ""), "lead": self.lead,
+                "prospects": self.prospects, "prospects_saved": self.prospects_saved}
 
     def system_prompt(self):
+        if self.lead:
+            return self.lead_prompt()
         s = self.s
         first = (s["name"].split() or ["الطالب"])[0]
         st = s["st"]
@@ -302,6 +313,40 @@ class Call:
             "6) عندما يتحقق الهدف أو بعد 4 دقائق تقريباً: لخّص ما اتفقتم عليه في جملة، اشكره وودّعه، ثم استدعِ الأداة end_call.\n"
             % (ORG, me, first, PURPOSES.get(self.purpose, PURPOSES["general"]), "\n- ".join(facts),
                ("تعليمات إضافية من الموظف: %s\n" % self.extra) if self.extra else "", ORG)
+        )
+
+    def lead_prompt(self):
+        me = (CFG.get("me") or {}).get("name") or "فريق المؤسسة"
+        progs = []
+        for p in STATE.get("programs") or []:
+            bits = [p.get("name") or ""]
+            if p.get("minAge") or p.get("maxAge"):
+                bits.append("للأعمار %s-%s" % (p.get("minAge") or "?", p.get("maxAge") or "?"))
+            if p.get("startDate"):
+                bits.append("يبدأ %s" % str(p.get("startDate"))[:10])
+            if p.get("description"):
+                bits.append(str(p.get("description"))[:160])
+            progs.append(" · ".join(b for b in bits if b))
+        cats = ["%s (%s-%s سنة)" % (c.get("name"), c.get("min"), c.get("max")) for c in STATE.get("categories") or [] if c.get("name")]
+        who = ("اسم ولي الأمر حسب الموظف: %s\n" % self.s["name"]) if self.s.get("name") else ""
+        return (
+            "أنت مساعد صوتي آلي (ذكاء اصطناعي) تتصل نيابة عن %s، والموظف المسؤول هو %s. "
+            "أنت الآن في مكالمة هاتفية حقيقية مع ولي أمر أبدى اهتماماً بالمؤسسة أو ترك رقمه للتواصل.\n%s"
+            "هدف المكالمة: %s.\n"
+            "خدمات المؤسسة مجانية بالكامل بدون أي رسوم.\n"
+            "البرامج المتاحة:\n- %s\n"
+            "الفئات العمرية: %s\n"
+            "%s"
+            "قواعد إلزامية:\n"
+            "1) في أول جملة: سلّم، وعرّف بنفسك بوضوح أنك مساعد آلي بالذكاء الاصطناعي من %s، وأن المكالمة تُسجَّل نصياً، واسأل إن كان الوقت مناسباً.\n"
+            "2) إذا رفض التحدث مع مساعد آلي أو طلب موظفاً: اعتذر بلطف، أخبره أن موظفاً سيتصل به، ثم ودّعه واستدعِ end_call.\n"
+            "3) تكلّم باللهجة الفلسطينية البسيطة المهذبة، بجمل قصيرة جداً، واسأل سؤالاً واحداً في كل مرة.\n"
+            "4) اسأل عن: اسم كل طفل مهتم، عمره، هل هو ولد أو بنت، المنطقة، والوقت المناسب ليتواصل معه الموظف لإكمال التسجيل. اقترح البرنامج المناسب لعمر الطفل من القائمة فقط.\n"
+            "5) لا تطلب رقم الهوية ولا أي معلومات حساسة. لا تخترع برامج أو مواعيد أو وعوداً غير موجودة أعلاه؛ إذا سُئلت عن شيء لا تعرفه قل إن الموظف سيتابع معه.\n"
+            "6) إذا قال إنه غير مهتم: اشكره بلطف ولا تُلحّ، ثم ودّعه واستدعِ end_call.\n"
+            "7) عندما تجمع المعلومات أو بعد 4 دقائق تقريباً: كرّر له باختصار ما سجّلته، اشكره وودّعه، ثم استدعِ الأداة end_call.\n"
+            % (ORG, me, who, PURPOSES["prospect"], "\n- ".join(progs) or "يخبره الموظف بالتفاصيل لاحقاً",
+               "، ".join(cats) or "غير محددة", ("تعليمات إضافية من الموظف: %s\n" % self.extra) if self.extra else "", ORG)
         )
 
     def start(self):
@@ -332,6 +377,11 @@ class Call:
         except Exception as e:
             self.summary = ""
             self.error = "تعذّر التلخيص: %s" % e
+        try:
+            self.prospects = extract_prospects(self)
+        except Exception as e:
+            self.prospects = None
+            self.error = (self.error + " · " if self.error else "") + "تعذّر استخراج بيانات الطلاب المحتملين: %s" % e
         self.state = "done"
 
     async def _live(self):
@@ -483,9 +533,9 @@ class Call:
     def _save_transcript(self):
         try:
             os.makedirs(CALLS_DIR, exist_ok=True)
-            name = datetime.now().strftime("%Y-%m-%d_%H%M") + "_" + "".join(c for c in self.s["name"] if c.isalnum() or c == " ").strip().replace(" ", "_")[:40] + ".txt"
+            name = datetime.now().strftime("%Y-%m-%d_%H%M") + "_" + "".join(c for c in (self.s["name"] or self.s["phone"]) if c.isalnum() or c == " ").strip().replace(" ", "_")[:40] + ".txt"
             with open(os.path.join(CALLS_DIR, name), "w", encoding="utf-8") as f:
-                f.write("%s\n%s · %s\n\n%s\n" % (self.s["name"], self.s["phone"], PURPOSE_LABEL.get(self.purpose, ""), self.transcript_text()))
+                f.write("%s\n%s · %s\n\n%s\n" % (self.s["name"] or "رقم جديد", self.s["phone"], PURPOSE_LABEL.get(self.purpose, ""), self.transcript_text()))
         except Exception:
             pass
 
@@ -522,16 +572,98 @@ def summarize(call):
     prompt = ("لخّص هذه المكالمة الهاتفية بين مساعد آلي من %s وولي أمر الطالب \"%s\". هدفها: %s.\n"
               "اكتب من 2 إلى 4 نقاط قصيرة بالعربية تبدأ كل منها بـ \"- \": نتيجة المكالمة، ما قاله ولي الأمر، ما تم الاتفاق عليه، والمتابعة المطلوبة من الموظف إن وجدت. "
               "لا تخترع شيئاً غير موجود في النص، ولا تكتب مقدمة.\n\nنص المكالمة:\n%s"
-              % (ORG, call.s["name"], PURPOSES.get(call.purpose), text))
+              % (ORG, call.s["name"] or "(طالب محتمل)", PURPOSES.get(call.purpose), text))
     r = client.models.generate_content(model=CFG.get("text_model") or "gemini-flash-latest", contents=prompt,
                                        config=types.GenerateContentConfig(temperature=0.2))
     return (r.text or "").strip()
 
 
+def _json_obj(text):
+    text = (text or "").strip()
+    if text.startswith("```"):
+        text = text.strip("`")
+        text = text[text.find("{"):]
+    a, b = text.find("{"), text.rfind("}")
+    return json.loads(text[a:b + 1]) if a >= 0 and b > a else {}
+
+
+def clean_prospects(d):
+    """Normalise the extracted (or staff-edited) prospect data."""
+    d = d if isinstance(d, dict) else {}
+    interest = d.get("interest") if d.get("interest") in INTEREST else "ربما"
+    kids = []
+    for k in d.get("children") or []:
+        if not isinstance(k, dict):
+            continue
+        name = " ".join(str(k.get("name") or "").split())[:80]
+        age = digits(k.get("age"))[:2]
+        g = k.get("gender") if k.get("gender") in ("ذكر", "أنثى") else ""
+        prog = " ".join(str(k.get("program") or "").split())[:120]
+        if name or age:
+            kids.append({"name": name, "age": age, "gender": g, "program": prog, "on": k.get("on", True) is not False})
+    one = lambda k, n=120: " ".join(str(d.get(k) or "").split())[:n]
+    return {"interest": interest, "guardianName": one("guardianName"), "area": one("area"), "bestTime": one("bestTime"), "children": kids[:8]}
+
+
+def extract_prospects(call):
+    """Ask Gemini for the children the guardian wants to register. For a registered student's call this only
+    picks up NEW children (e.g. siblings); for a new number it is the whole point of the call."""
+    from google import genai
+    from google.genai import types
+    text = call.transcript_text()
+    if not text.strip():
+        return clean_prospects({"interest": "ربما"}) if call.lead else None
+    progs = "، ".join(p.get("name") or "" for p in STATE.get("programs") or [] if p.get("name")) or "غير محددة"
+    if call.lead:
+        scope = "استخرج كل طفل ذكر ولي الأمر أنه يريد تسجيله أو قد يسجّله."
+    else:
+        scope = ("هذه مكالمة مع ولي أمر الطالب المسجّل \"%s\". استخرج فقط أطفالاً آخرين (مثل إخوته) قال ولي الأمر إنه يريد تسجيلهم. "
+                 "لا تُدرج الطالب \"%s\" نفسه. إذا لم يُذكر أي طفل جديد فاجعل children قائمة فارغة." % (call.s["name"], call.s["name"]))
+    prompt = (
+        "حلّل نص هذه المكالمة الهاتفية من %s. %s\n"
+        "أعد JSON فقط بهذا الشكل:\n"
+        '{"interest": "مهتم جداً" أو "ربما" أو "غير مهتم", "guardianName": "", "area": "", "bestTime": "", '
+        '"children": [{"name": "", "age": "", "gender": "ذكر" أو "أنثى" أو "", "program": ""}]}\n'
+        "program يجب أن يكون من هذه البرامج فقط إن ذُكر أو كان واضحاً من العمر: %s. "
+        "اترك أي حقل فارغاً إذا لم يُذكر صراحة. لا تخترع أسماء أو أعماراً.\n\nنص المكالمة:\n%s"
+        % (ORG, scope, progs, text))
+    client = genai.Client(api_key=CFG["gemini_key"])
+    r = client.models.generate_content(model=CFG.get("text_model") or "gemini-flash-latest", contents=prompt,
+                                       config=types.GenerateContentConfig(temperature=0, response_mime_type="application/json"))
+    d = clean_prospects(_json_obj(r.text))
+    if not call.lead and not d["children"]:
+        return None
+    if call.lead and not d["guardianName"] and call.s.get("name"):
+        d["guardianName"] = call.s["name"]
+    return d
+
+
+def save_prospects(call, d, summary):
+    """Send the prospects to the Spark server (sheet «طلاب محتملون»). Returns how many rows were saved."""
+    d = clean_prospects(d)
+    if not call.lead and d["interest"] == "غير مهتم":
+        return 0
+    kids = [k for k in d["children"] if k["on"]]
+    if not kids:
+        if not call.lead:
+            return 0
+        kids = [{"name": "", "age": "", "gender": "", "program": ""}]
+    body = " · ".join(x.strip().lstrip("-• ").strip() for x in (summary or "").splitlines() if x.strip())
+    src = "مساعد الاتصال الآلي" + ("" if call.lead else " (ولي أمر %s)" % call.s["name"])
+    n = 0
+    for k in kids:
+        api("addProspect", prospect={
+            "interest": d["interest"], "guardianName": d["guardianName"], "phone": call.s["phone"],
+            "childName": k["name"], "childAge": k["age"], "gender": k["gender"], "program": k["program"],
+            "area": d["area"], "bestTime": d["bestTime"], "summary": body, "source": src})
+        n += 1
+    return n
+
+
 # ---------------------------------------------------------------- local web UI
 
 
-STATE = {"students": [], "call": None, "loaded_at": None}
+STATE = {"students": [], "programs": [], "categories": [], "call": None, "loaded_at": None}
 
 
 def ui_html():
@@ -608,7 +740,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/students":
             STATE["students"] = load_students()
             STATE["loaded_at"] = time.time()
-            return STATE["students"]
+            return {"students": STATE["students"], "programs": [{"name": p.get("name") or ""} for p in STATE["programs"] if p.get("name")]}
         if path == "/api/audiotest":
             return audio_test()
         if path == "/api/dial":
@@ -617,13 +749,22 @@ class Handler(BaseHTTPRequestHandler):
                 raise ApiError("BUSY", "توجد مكالمة جارية")
             if not CFG.get("gemini_key"):
                 raise ApiError("NOKEY", "أضف مفتاح Gemini من الإعدادات")
-            s = next((x for x in STATE["students"] if x["id"] == b.get("id")), None)
-            if not s:
-                raise ApiError("NOT_FOUND", "الطالب غير موجود")
+            if b.get("lead"):
+                # a new number: a prospective student's guardian
+                s = {"id": "", "name": " ".join(str(b.get("guardian") or "").split())[:60], "phone": digits(b.get("phone")),
+                     "category": "", "age": "", "gender": "", "notes": "", "flag": "",
+                     "st": {"total": 0, "absent": 0, "excused": 0, "present": 0, "late": 0, "rate": None}}
+                purpose = "prospect"
+            else:
+                s = next((x for x in STATE["students"] if x["id"] == b.get("id")), None)
+                if not s:
+                    raise ApiError("NOT_FOUND", "الطالب غير موجود")
+                purpose = b.get("purpose") or "general"
             phone = digits(b.get("phone") or s["phone"])
             if len(phone) < 9:
                 raise ApiError("BAD", "رقم الجوال غير صالح")
-            c = Call(s, b.get("purpose") or "general", b.get("extra") or "")
+            s = dict(s, phone=phone)
+            c = Call(s, purpose, b.get("extra") or "")
             STATE["call"] = c
             c.start()
             # Phone Link registers itself for tel: links on Windows
@@ -647,10 +788,20 @@ class Handler(BaseHTTPRequestHandler):
             summary = (b.get("summary") or c.summary or "").strip()
             if not summary:
                 raise ApiError("BAD", "الملخص فارغ")
-            note = c.note_text(summary)
-            api("addNote", id=c.s["id"], note=note)
-            c.saved = True
-            return note
+            note = ""
+            if not c.lead and not c.saved:
+                note = c.note_text(summary)
+                api("addNote", id=c.s["id"], note=note)
+                c.saved = True
+            pros = b.get("prospects") if "prospects" in b else c.prospects
+            if c.lead and not pros:
+                pros = {}   # still keep the number and the summary
+            if pros is not None and (pros or c.lead) and not c.prospects_saved:
+                c.prospects = clean_prospects(pros)
+                c.prospects_saved = save_prospects(c, c.prospects, summary)
+            if c.lead:
+                c.saved = True
+            return {"note": note, "prospects_saved": c.prospects_saved}
         if path == "/api/logout":
             CFG["token"] = ""
             CFG["me"] = None

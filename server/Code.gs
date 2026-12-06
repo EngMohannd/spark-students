@@ -330,6 +330,7 @@ function dispatch_(p) {
   var user = userFromToken_(p.token);
   switch (a) {
     case 'bootstrap': return bootstrap_(user);
+    case 'addProspect': case 'listProspects': case 'updateProspect': case 'convertProspect': return prospectAction_(user, a, p); // طلاب محتملون
     case 'changePin': return withLock_(function () { return changePin_(user, p); });
     case 'addStudent': need_(user, 2); return withLock_(function () { return addStudent_(user, p.student, p.force); });
     case 'importStudents': need_(user, 3); return withLock_(function () { return importStudents_(user, p.students || [], p.mode); });
@@ -1005,4 +1006,96 @@ function writeStats_(ss, students, programs, byProgram, catNames, attByProg) {
   });
   [220, 110, 260, 140, 90].forEach(function (w, i) { sh.setColumnWidth(i + 1, w); });
   try { sh.setTabColor(COLORS.amber); ss.setActiveSheet(sh); ss.moveActiveSheet(1); } catch (e) {}
+}
+
+/* ===================== طلاب محتملون (من مساعد الاتصال الآلي) =====================
+ * إضافة مستقلة: ورقة جديدة تُنشأ تلقائياً عند أول استخدام، ولا تغيّر أي ورقة أو عملية موجودة.
+ * addProspect (إضافة+) | listProspects (مشاهد+) | updateProspect (تعديل+) | convertProspect (إضافة+) */
+SH.prospects = 'طلاب محتملون';
+SCHEMA.prospects = {
+  keys: ['id', 'createdAt', 'status', 'interest', 'guardianName', 'phone', 'childName', 'childAge', 'gender', 'program', 'area', 'bestTime', 'summary', 'source', 'createdBy', 'studentId', 'updatedBy', 'updatedAt'],
+  heads: ['المعرف', 'تاريخ التسجيل', 'الحالة', 'درجة الاهتمام', 'اسم ولي الأمر', 'رقم الجوال', 'اسم الطفل', 'العمر', 'الجنس', 'البرنامج المطلوب', 'المنطقة', 'الوقت المناسب للتواصل', 'ملخص المكالمة', 'المصدر', 'سجّله', 'معرف الطالب بعد التسجيل', 'آخر تعديل بواسطة', 'تاريخ آخر تعديل'],
+  widths: [10, 135, 100, 100, 160, 115, 200, 60, 70, 170, 130, 160, 420, 130, 120, 110, 120, 135],
+  text: ['id', 'phone', 'studentId']
+};
+var PROSPECT_STATUS = ['جديد', 'تمت المتابعة', 'سُجّل', 'غير مهتم'];
+var PROSPECT_INTEREST = ['مهتم جداً', 'ربما', 'غير مهتم'];
+var PROSPECT_EDIT = ['status', 'interest', 'guardianName', 'phone', 'childName', 'childAge', 'gender', 'program', 'area', 'bestTime', 'summary'];
+
+function prospectAction_(user, a, p) {
+  if (a === 'listProspects') { need_(user, 1); return { prospects: readAll_('prospects').map(strip_) }; }
+  if (a === 'addProspect') { need_(user, 2); return withLock_(function () { return addProspect_(user, p.prospect || {}); }); }
+  if (a === 'updateProspect') { need_(user, 3); return withLock_(function () { return updateProspect_(user, p.prospect || {}); }); }
+  if (a === 'convertProspect') { need_(user, 2); return withLock_(function () { return convertProspect_(user, p.id, p.student || {}, p.force); }); }
+  throw err_('BAD', 'عملية غير معروفة: ' + a);
+}
+function sanitizeProspect_(x) {
+  var o = {};
+  PROSPECT_EDIT.forEach(function (k) { o[k] = x[k] === undefined || x[k] === null ? '' : x[k]; });
+  ['guardianName', 'childName', 'program', 'area', 'bestTime', 'gender'].forEach(function (k) { o[k] = clean_(o[k]).slice(0, 200); });
+  o.summary = String(o.summary || '').trim().slice(0, 3000);
+  o.phone = digits_(o.phone);
+  var age = digits_(o.childAge); o.childAge = age && Number(age) > 0 && Number(age) < 100 ? Number(age) : '';
+  if (o.gender && o.gender !== 'ذكر' && o.gender !== 'أنثى') o.gender = '';
+  if (PROSPECT_INTEREST.indexOf(o.interest) < 0) o.interest = o.interest ? 'ربما' : '';
+  if (PROSPECT_STATUS.indexOf(o.status) < 0) o.status = '';
+  return o;
+}
+function addProspect_(user, x) {
+  var o = sanitizeProspect_(x);
+  if (o.phone.length < 9) throw err_('BAD', 'رقم جوال ولي الأمر غير صالح');
+  if (!o.status) o.status = o.interest === 'غير مهتم' ? 'غير مهتم' : 'جديد';
+  o.source = clean_(x.source) || 'مساعد الاتصال الآلي';
+  var now = nowIso_(), child = normName_(o.childName);
+  // طالب مسجّل فعلاً بنفس الاسم ونفس رقم الجوال؟
+  var st = readAll_('students').filter(function (s) {
+    return digits_(s.phone).slice(-9) === o.phone.slice(-9) && child && normName_(s.name).indexOf(child) === 0;
+  })[0];
+  // نفس الطفل (أو نفس الرقم بدون اسم) موجود في المحتملين ولم يُسجَّل بعد: حدّثه بدل التكرار
+  var ex = readAll_('prospects').filter(function (r) {
+    return digits_(r.phone).slice(-9) === o.phone.slice(-9) && r.status !== 'سُجّل' && normName_(r.childName) === child;
+  })[0];
+  if (ex) {
+    PROSPECT_EDIT.forEach(function (k) {
+      if (k === 'summary' || k === 'status' || o[k] === '') return;
+      if ((k === 'childName' || k === 'guardianName') && ex[k]) return; // keep the name already on file
+      ex[k] = o[k];
+    });
+    if (o.summary) ex.summary = (String(ex.summary || '') + '\n' + tz_(new Date(), 'yyyy/MM/dd') + ': ' + o.summary).trim().slice(-3000);
+    if (o.interest === 'غير مهتم') ex.status = 'غير مهتم'; else if (ex.status === 'غير مهتم') ex.status = 'جديد';
+    ex.updatedBy = user.username; ex.updatedAt = now;
+    updateObj_('prospects', ex._row, ex);
+    log_(user.username, 'تحديث طالب محتمل', (ex.childName || ex.guardianName || '') + ' ' + ex.phone);
+    return { prospect: strip_(ex), updated: true, existingStudent: st ? { id: st.id, name: st.name } : null };
+  }
+  o.id = uid_(); o.createdAt = now; o.createdBy = user.username; o.studentId = st ? st.id : ''; o.updatedBy = ''; o.updatedAt = '';
+  if (st) o.summary = ('(مسجّل مسبقاً باسم: ' + st.name + ') ' + o.summary).trim();
+  appendObj_('prospects', o);
+  log_(user.username, 'إضافة طالب محتمل', (o.childName || o.guardianName || '') + ' ' + o.phone);
+  return { prospect: o, existingStudent: st ? { id: st.id, name: st.name } : null };
+}
+function updateProspect_(user, x) {
+  if (!x.id) throw err_('BAD', 'المعرف مفقود');
+  var row = findRow_('prospects', 'id', x.id);
+  if (row < 0) throw err_('NOT_FOUND', 'السجل غير موجود');
+  var cur = readAll_('prospects').filter(function (r) { return r.id === x.id; })[0], o = sanitizeProspect_(x);
+  PROSPECT_EDIT.forEach(function (k) { if (x[k] !== undefined) cur[k] = o[k]; });
+  if (!cur.status) cur.status = 'جديد';
+  cur.updatedBy = user.username; cur.updatedAt = nowIso_();
+  updateObj_('prospects', row, cur);
+  return { prospect: strip_(cur) };
+}
+function convertProspect_(user, id, s, force) {
+  var cur = readAll_('prospects').filter(function (r) { return r.id === id; })[0];
+  if (!cur) throw err_('NOT_FOUND', 'السجل غير موجود');
+  if (cur.status === 'سُجّل' && cur.studentId) throw err_('DUP', 'تم تسجيل هذا الطالب مسبقاً');
+  var st = {
+    name: s.name || cur.childName, nid: s.nid || '', dob: s.dob || '', age: s.age || cur.childAge, gender: s.gender || cur.gender,
+    category: s.category || '', phone: s.phone || cur.phone, address: s.address || cur.area, grade: s.grade || '',
+    courses: s.courses || cur.program, source: 'طالب محتمل (مساعد الاتصال)', notes: s.notes || ''
+  };
+  var r = addStudent_(user, st, force);
+  cur.status = 'سُجّل'; cur.studentId = r.student.id; cur.updatedBy = user.username; cur.updatedAt = nowIso_();
+  updateObj_('prospects', cur._row, cur);
+  return { student: r.student, prospect: strip_(cur) };
 }

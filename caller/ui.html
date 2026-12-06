@@ -38,6 +38,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .toast.err{background:var(--bad)}
 details summary{cursor:pointer;font-weight:700}
 ol{padding-inline-start:20px;line-height:1.9}
+.pbox{margin-top:14px;border:1px dashed var(--amber);border-radius:12px;padding:12px;background:#FFFBEB}
+.kid{display:grid;grid-template-columns:auto 2fr .7fr 1fr 1.6fr;gap:6px;align-items:center;margin-top:6px}
+.kid input,.kid select{padding:8px}
+@media(max-width:600px){.kid{grid-template-columns:auto 1fr 1fr}}
 </style>
 </head>
 <body>
@@ -53,7 +57,7 @@ ol{padding-inline-start:20px;line-height:1.9}
 
 <main id="app" class="hidden">
   <section class="card">
-    <div class="row"><h2 style="flex:0 0 auto;margin:0">الطلاب</h2><button id="reload" style="flex:0 0 auto">تحديث</button></div>
+    <div class="row"><h2 style="flex:0 0 auto;margin:0">الطلاب</h2><button id="reload" style="flex:0 0 auto">تحديث</button><button class="amber" id="newLead" style="flex:0 0 auto">➕ رقم جديد (طالب محتمل)</button></div>
     <input id="q" placeholder="ابحث بالاسم أو الجوال…" style="margin-top:10px">
     <div class="chips" id="flt" style="margin-top:8px">
       <button data-f="follow" aria-pressed="true">يحتاجون متابعة</button><button data-f="all" aria-pressed="false">الكل</button>
@@ -63,6 +67,15 @@ ol{padding-inline-start:20px;line-height:1.9}
 
   <section class="card">
     <div id="pick" class="muted">اختر طالباً من القائمة.</div>
+    <div id="leadSetup" class="hidden">
+      <h2>📣 اتصال بولي أمر جديد (طالب محتمل)</h2>
+      <p class="muted small">المساعد يعرّف بالبرامج المتاحة، ويسأل عن أسماء الأطفال وأعمارهم والبرنامج المناسب. بعد المكالمة تُحفظ البيانات في ورقة «طلاب محتملون» بسجل الطلاب.</p>
+      <label>رقم الجوال</label><input id="ldPhone" class="ltr" inputmode="tel" placeholder="059xxxxxxx">
+      <label>اسم ولي الأمر (اختياري)</label><input id="ldName">
+      <label>تعليمات إضافية للمساعد (اختياري)</label>
+      <textarea id="ldExtra" placeholder="مثال: ترك رقمه في معرض العلوم يوم الخميس. التسجيل للدورة القادمة يبدأ الأحد."></textarea>
+      <button class="amber" style="width:100%;margin-top:12px" id="ldDial">📞 اتصال الآن عبر Phone Link</button>
+    </div>
     <div id="setup" class="hidden">
       <h2 id="sName"></h2>
       <div class="muted small" id="sInfo"></div>
@@ -80,6 +93,17 @@ ol{padding-inline-start:20px;line-height:1.9}
       <div class="log" id="log"></div>
       <div id="sumBox" class="hidden">
         <label>الملخص (راجعه وعدّله قبل الحفظ)</label><textarea id="sum" style="min-height:120px"></textarea>
+        <div id="pBox" class="pbox hidden">
+          <b>🌱 طلاب محتملون من هذه المكالمة</b> <span class="small muted">(راجعها قبل الحفظ، وألغِ تحديد أي طفل لا تريد حفظه)</span>
+          <div class="row" style="margin-top:8px;flex-wrap:wrap">
+            <div style="min-width:130px"><span class="small">درجة الاهتمام</span><select id="pInt"><option>مهتم جداً</option><option>ربما</option><option>غير مهتم</option></select></div>
+            <div style="min-width:150px"><span class="small">اسم ولي الأمر</span><input id="pGuard"></div>
+            <div style="min-width:120px"><span class="small">المنطقة</span><input id="pArea"></div>
+            <div style="min-width:150px"><span class="small">الوقت المناسب للتواصل</span><input id="pTime"></div>
+          </div>
+          <div id="pKids"></div>
+          <button id="pAdd" style="margin-top:8px;padding:6px 12px">+ طفل</button>
+        </div>
         <div class="row" style="margin-top:10px"><button class="amber" id="save">حفظ في ملاحظات الطالب</button><button id="newc">مكالمة جديدة</button></div>
       </div>
     </div>
@@ -103,7 +127,7 @@ ol{padding-inline-start:20px;line-height:1.9}
 <script>
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S = {}, students = [], sel = null, purpose = 'general', filter = 'follow', poll = null, sumFilled = false;
+let S = {}, students = [], programs = [], sel = null, pros = null, prosFilled = false, purpose = 'general', filter = 'follow', poll = null, sumFilled = false;
 function toast(m, err){ const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = m; $('#toastBox').appendChild(t); setTimeout(() => t.remove(), 3500); }
 async function post(path, body){ const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body || {})}); const j = await r.json(); if(!j.ok){ if(j.code === 'AUTH') setTimeout(boot, 50); throw new Error(j.error || 'خطأ'); } return j.data; }
 async function boot(){
@@ -118,7 +142,7 @@ async function boot(){
   load();
   if(S.call){ showCall(S.call); startPoll(); }
 }
-async function load(){ try { students = await post('/api/students'); drawList(); } catch(e){ $('#list').innerHTML = '<p class="muted">' + esc(e.message) + '</p>'; } }
+async function load(){ try { const d = await post('/api/students'); students = d.students || d; programs = d.programs || []; drawList(); } catch(e){ $('#list').innerHTML = '<p class="muted">' + esc(e.message) + '</p>'; } }
 function drawList(){
   const q = $('#q').value.trim();
   let l = students.filter(s => s.phone);
@@ -130,7 +154,7 @@ function drawList(){
 function pick(id){
   sel = students.find(s => s.id === id); if(!sel) return;
   if(S.call && ['ringing','live','ending','summarizing'].includes(S.call.state)){ toast('انتظر انتهاء المكالمة الحالية', true); return; }
-  $('#pick').classList.add('hidden'); $('#live').classList.add('hidden'); $('#setup').classList.remove('hidden');
+  $('#pick').classList.add('hidden'); $('#live').classList.add('hidden'); $('#leadSetup').classList.add('hidden'); $('#setup').classList.remove('hidden');
   $('#sName').textContent = sel.name;
   const st = sel.st; $('#sInfo').textContent = [sel.category, sel.age ? sel.age + ' سنة' : '', st.total ? `غاب ${st.absent} من ${st.total}` : 'لا يوجد تحضير'].filter(Boolean).join(' · ');
   $('#sPhone').value = sel.phone;
@@ -141,7 +165,7 @@ function setPurpose(p){ purpose = p; $$('#pur button').forEach(b => b.setAttribu
 const STATES = {ready:'جاهز', ringing:'📞 يرن… بانتظار الرد', live:'🟢 المساعد يتحدث مع ولي الأمر', ending:'جارٍ الإنهاء…', summarizing:'✍️ جارٍ تلخيص المكالمة…', done:'✔ انتهت المكالمة', error:'⚠️ خطأ'};
 function showCall(c){
   S.call = c;
-  $('#pick').classList.add('hidden'); $('#setup').classList.add('hidden'); $('#live').classList.remove('hidden');
+  $('#pick').classList.add('hidden'); $('#setup').classList.add('hidden'); $('#leadSetup').classList.add('hidden'); $('#live').classList.remove('hidden');
   $('#st').textContent = STATES[c.state] + ' · ' + c.student.name;
   $('#tm').textContent = c.elapsed ? Math.floor(c.elapsed / 60) + ':' + String(c.elapsed % 60).padStart(2, '0') : '';
   $('#ans').disabled = c.state !== 'ringing'; $('#stop').disabled = !['ringing','live'].includes(c.state);
@@ -151,7 +175,29 @@ function showCall(c){
   const done = c.state === 'done';
   $('#sumBox').classList.toggle('hidden', !(done || c.state === 'error'));
   if(done && !sumFilled){ $('#sum').value = c.summary || ''; sumFilled = true; }
-  $('#save').disabled = !done || c.saved; $('#save').textContent = c.saved ? '✔ حُفظت في ملاحظات الطالب' : 'حفظ في ملاحظات الطالب';
+  if(done && !prosFilled){ pros = c.prospects || (c.lead ? {interest:'ربما', guardianName:'', area:'', bestTime:'', children:[]} : null); prosFilled = true; drawPros(); }
+  const all = c.saved && (!pros || c.prospects_saved || (!c.lead && pros.interest === 'غير مهتم'));
+  $('#save').disabled = !done || all;
+  $('#save').textContent = all ? (c.lead ? `✔ حُفظ في «طلاب محتملون» (${c.prospects_saved})` : '✔ حُفظت' + (c.prospects_saved ? ` + ${c.prospects_saved} طالب محتمل` : ''))
+    : c.lead ? 'حفظ في «طلاب محتملون»' : (pros ? 'حفظ الملاحظة + الطلاب المحتملين' : 'حفظ في ملاحظات الطالب');
+}
+function drawPros(){
+  $('#pBox').classList.toggle('hidden', !pros); if(!pros) return;
+  $('#pInt').value = pros.interest || 'ربما'; $('#pGuard').value = pros.guardianName || ''; $('#pArea').value = pros.area || ''; $('#pTime').value = pros.bestTime || '';
+  const opts = ['<option value=""></option>'].concat(programs.map(p => `<option>${esc(p.name)}</option>`));
+  $('#pKids').innerHTML = (pros.children || []).map((k, i) => `<div class="kid" data-i="${i}">
+    <input type="checkbox" class="kOn" style="width:auto" ${k.on === false ? '' : 'checked'}>
+    <input class="kName" placeholder="اسم الطفل" value="${esc(k.name)}">
+    <input class="kAge" placeholder="العمر" inputmode="numeric" value="${esc(k.age)}">
+    <select class="kG"><option value=""></option><option ${k.gender === 'ذكر' ? 'selected' : ''}>ذكر</option><option ${k.gender === 'أنثى' ? 'selected' : ''}>أنثى</option></select>
+    <select class="kP">${opts.join('')}${k.program && !programs.some(p => p.name === k.program) ? `<option>${esc(k.program)}</option>` : ''}</select></div>`).join('')
+    || '<p class="small muted" style="margin:8px 0 0">لم تُذكر أسماء أطفال. سيُحفظ الرقم والملخص فقط' + (S.call && !S.call.lead ? ' (لن يُحفظ شيء إذا لم تضف طفلاً)' : '') + '.</p>';
+  $$('#pKids .kid').forEach(el => { const k = pros.children[+el.dataset.i]; if(k.program) el.querySelector('.kP').value = k.program; });
+}
+function readPros(){
+  if(!pros) return null;
+  return {interest: $('#pInt').value, guardianName: $('#pGuard').value, area: $('#pArea').value, bestTime: $('#pTime').value,
+    children: $$('#pKids .kid').map(el => ({on: el.querySelector('.kOn').checked, name: el.querySelector('.kName').value, age: el.querySelector('.kAge').value, gender: el.querySelector('.kG').value, program: el.querySelector('.kP').value}))};
 }
 function startPoll(){ clearInterval(poll); poll = setInterval(async () => { const s = await (await fetch('/api/state')).json(); if(s.call) showCall(s.call); if(s.call && ['done','error'].includes(s.call.state)){ clearInterval(poll); } }, 700); }
 $('#lBtn').onclick = async () => { try { await post('/api/login', {username: $('#lUser').value, pin: $('#lPin').value}); boot(); } catch(e){ toast(e.message, true); } };
@@ -162,13 +208,30 @@ $$('#pur button').forEach(b => b.onclick = () => setPurpose(b.dataset.p));
 $('#dial').onclick = async () => {
   if(!S.has_key){ toast('أضف مفتاح Gemini من الإعدادات أولاً', true); $('#setBox').open = true; return; }
   $('#dial').disabled = true;
-  try { sumFilled = false; const c = await post('/api/dial', {id: sel.id, phone: $('#sPhone').value, purpose, extra: $('#extra').value}); showCall(c); startPoll(); }
+  try { sumFilled = false; prosFilled = false; const c = await post('/api/dial', {id: sel.id, phone: $('#sPhone').value, purpose, extra: $('#extra').value}); showCall(c); startPoll(); }
   catch(e){ toast(e.message, true); } finally { $('#dial').disabled = false; }
 };
 $('#ans').onclick = () => post('/api/answered').catch(e => toast(e.message, true));
 $('#stop').onclick = () => post('/api/stop').catch(e => toast(e.message, true));
-$('#save').onclick = async () => { $('#save').disabled = true; try { await post('/api/save', {summary: $('#sum').value}); toast('حُفظت الملاحظة في سجل الطالب'); const s = await (await fetch('/api/state')).json(); showCall(s.call); } catch(e){ toast(e.message, true); $('#save').disabled = false; } };
-$('#newc').onclick = () => { S.call = null; $('#live').classList.add('hidden'); if(sel) pick(sel.id); else $('#pick').classList.remove('hidden'); };
+$('#pAdd').onclick = () => { pros = readPros() || pros; pros.children.push({name:'', age:'', gender:'', program:'', on:true}); drawPros(); };
+$('#newLead').onclick = () => {
+  if(S.call && ['ringing','live','ending','summarizing'].includes(S.call.state)){ toast('انتظر انتهاء المكالمة الحالية', true); return; }
+  sel = null; drawList();
+  $('#pick').classList.add('hidden'); $('#setup').classList.add('hidden'); $('#live').classList.add('hidden'); $('#leadSetup').classList.remove('hidden');
+  $('#ldPhone').value = ''; $('#ldName').value = ''; $('#ldExtra').value = ''; $('#ldPhone').focus();
+};
+$('#ldDial').onclick = async () => {
+  if(!S.has_key){ toast('أضف مفتاح Gemini من الإعدادات أولاً', true); $('#setBox').open = true; return; }
+  const ph = $('#ldPhone').value.replace(/\D/g, '');
+  if(ph.length < 9){ toast('رقم الجوال غير صالح', true); return; }
+  const dup = students.find(s => s.phone && s.phone.slice(-9) === ph.slice(-9));
+  if(dup && !confirm(`هذا الرقم مسجّل لولي أمر الطالب «${dup.name}». متابعة كاتصال تسويقي؟`)) return;
+  $('#ldDial').disabled = true;
+  try { sumFilled = false; prosFilled = false; const c = await post('/api/dial', {lead: true, phone: ph, guardian: $('#ldName').value, extra: $('#ldExtra').value}); showCall(c); startPoll(); }
+  catch(e){ toast(e.message, true); } finally { $('#ldDial').disabled = false; }
+};
+$('#save').onclick = async () => { $('#save').disabled = true; try { const b = {summary: $('#sum').value}; const p = readPros(); if(p) b.prospects = p; const r = await post('/api/save', b); toast(r.prospects_saved ? `حُفظ ${r.prospects_saved} في «طلاب محتملون»` + (r.note ? ' + ملاحظة الطالب' : '') : 'حُفظت الملاحظة في سجل الطالب'); const s = await (await fetch('/api/state')).json(); showCall(s.call); } catch(e){ toast(e.message, true); $('#save').disabled = false; } };
+$('#newc').onclick = () => { S.call = null; pros = null; $('#live').classList.add('hidden'); if(sel) pick(sel.id); else $('#pick').classList.remove('hidden'); };
 $('#saveSet').onclick = async () => {
   const b = {voice: $('#voice').value, out_device: $('#outDev').value, live_model: $('#model').value, half_duplex: $('#half').checked};
   if($('#key').value.trim()) b.gemini_key = $('#key').value.trim();
