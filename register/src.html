@@ -418,24 +418,26 @@ function stepGuardian(){
     <div class="field" style="margin-bottom:0"><label for="ga">منطقة السكن / العنوان <span class="req">*</span></label><input id="ga" class="inp" data-g="address" autocomplete="street-address" value="${esc(g.address)}" placeholder="المدينة - الحي"><div class="hint" data-h="address"></div></div>
   </section>`;
 }
-function termsHtml(){
-  return `<ol>
-    <li>أقرّ بأن جميع البيانات المدخلة صحيحة، وأنني ولي أمر الطالب/الطلاب المذكورين أو المخوّل قانونياً بتسجيلهم.</li>
-    <li>أوافق على التزام الطالب بأنظمة المؤسسة وآدابها ومواعيد الجلسات، وأعلم أن الغياب المتكرر دون عذر قد يؤدي إلى منح المقعد لطالب على قائمة الانتظار.</li>
-    <li>أتحمّل مسؤولية توصيل الطالب واستلامه في المواعيد المحددة، وأُبلغ المؤسسة مسبقاً بأي شخص آخر مخوّل باستلامه.</li>
-    <li>أقرّ بأنني أفصحت عن أي حالة صحية أو حساسية تستدعي الانتباه، وأوافق على تقديم الإسعافات الأولية للطالب عند الحاجة مع إبلاغي فوراً.</li>
-    <li>أعلم أن برامج المؤسسة وخدماتها مجانية، وأن قبول الطلب يخضع لتوفر المقاعد ومناسبة البرنامج لعمر الطالب، وأن الطلب لا يُعد تسجيلاً نهائياً حتى يصلني تأكيد من المؤسسة.</li>
-    <li>أوافق على استخدام بياناتي وبيانات الطالب لأغراض التسجيل والمتابعة والتواصل فقط، دون مشاركتها مع أي جهة خارجية إلا بما تسمح به موافقة التصوير أدناه.</li>
-    <li>أقرّ بأن توقيعي الإلكتروني على هذا الطلب يُعادل توقيعي الخطي، وأنه يمكنني تعديل موافقة التصوير أو سحبها في أي وقت بالتواصل مع المؤسسة.</li>
-  </ol>`;
-}
-const PHOTO = [
+const DEFAULT_TERMS = [
+  'أقرّ بأن جميع البيانات المدخلة صحيحة، وأنني ولي أمر الطالب/الطلاب المذكورين أو المخوّل قانونياً بتسجيلهم.',
+  'أوافق على التزام الطالب بأنظمة المؤسسة وآدابها ومواعيد الجلسات، وأعلم أن الغياب المتكرر دون عذر قد يؤدي إلى منح المقعد لطالب على قائمة الانتظار.',
+  'أتحمّل مسؤولية توصيل الطالب واستلامه في المواعيد المحددة، وأُبلغ المؤسسة مسبقاً بأي شخص آخر مخوّل باستلامه.',
+  'أقرّ بأنني أفصحت عن أي حالة صحية أو حساسية تستدعي الانتباه، وأوافق على تقديم الإسعافات الأولية للطالب عند الحاجة مع إبلاغي فوراً.',
+  'أعلم أن برامج المؤسسة وخدماتها مجانية، وأن قبول الطلب يخضع لتوفر المقاعد ومناسبة البرنامج لعمر الطالب، وأن الطلب لا يُعد تسجيلاً نهائياً حتى يصلني تأكيد من المؤسسة.',
+  'أوافق على استخدام بياناتي وبيانات الطالب لأغراض التسجيل والمتابعة والتواصل فقط، دون مشاركتها مع أي جهة خارجية إلا بما تسمح به موافقة التصوير أدناه.',
+  'أقرّ بأن توقيعي الإلكتروني على هذا الطلب يُعادل توقيعي الخطي، وأنه يمكنني تعديل موافقة التصوير أو سحبها في أي وقت بالتواصل مع المؤسسة.'
+];
+const DEFAULT_PHOTO = [
   {k:'all', t:'أوافق على التصوير والنشر على صفحات سبارك وشركائها', d:'الصور والفيديوهات من الأنشطة تُنشر على صفحات المؤسسة ومنصاتها، ومنصات الشركاء والجهات الداعمة للبرامج.'},
   {k:'ours', t:'أوافق على النشر على صفحات سبارك فقط', d:'تُنشر على صفحات المؤسسة ومنصاتها الرسمية فقط، ولا تُشارك مع الشركاء.'},
   {k:'noface', t:'أوافق على التصوير دون إظهار وجه الطالب', d:'يُسمح بصور الأعمال والأنشطة من الخلف أو مع إخفاء الوجه.'},
   {k:'none', t:'لا أوافق على تصوير الطالب أو نشر صوره', d:'لن يظهر الطالب في أي مواد إعلامية أو إعلانية.'},
 ];
+const CONSENT = () => (INFO && INFO.consent) || {terms: DEFAULT_TERMS, photo: DEFAULT_PHOTO.map(o => Object.assign({on: true}, o)), photoIntro: 'نوثّق أنشطة الطلاب ونشارك إنجازاتهم في المواد الإعلامية والإعلانية. اختر ما يناسبك:', version: ''};
+const PHOTO_ON = () => CONSENT().photo.filter(o => o.on !== false);
+function termsHtml(){ return '<ol>' + CONSENT().terms.map(t => '<li>' + esc(t) + '</li>').join('') + '</ol>'; }
 function stepConsent(){
+  if(F.photo && !PHOTO_ON().some(o => o.k === F.photo)) F.photo = '';
   const rows = F.kids.map((k, i) => { const p = progById(k.programId) || {}; return `<tr><td>${fmtN(i + 1)}</td><td><b>${esc(k.name)}</b><div class="muted num" style="font-size:.8rem">${esc(k.nid)} · ${ageFrom(k.dob) != null ? fmtN(ageFrom(k.dob)) + ' سنة' : ''}</div></td><td>${esc(p.name || '')}<div>${p.state === 'full' ? '<span class="st st-w">قائمة انتظار</span>' : '<span class="st st-p">للمراجعة</span>'}</div></td></tr>`; }).join('');
   return `<section class="card fcard"><h3>📋 ملخص الطلب</h3>
       <table class="sum"><thead><tr><th>#</th><th>الطالب</th><th>البرنامج</th></tr></thead><tbody>${rows}</tbody></table>
@@ -443,8 +445,8 @@ function stepConsent(){
     <section class="card fcard"><h3>📝 إقرار ولي الأمر</h3><div class="terms" tabindex="0">${termsHtml()}</div>
       <label class="check" style="margin-top:12px"><input type="checkbox" id="agree"${F.agree ? ' checked' : ''}><span>قرأت الإقرار وأوافق على جميع بنوده</span></label><div class="hint" data-h="agree"></div></section>
     <section class="card fcard"><h3>📸 موافقة التصوير والنشر</h3>
-      <p class="muted" style="margin:-4px 0 12px;font-size:.92rem">نوثّق أنشطة الطلاب ونشارك إنجازاتهم في المواد الإعلامية والإعلانية. اختر ما يناسبك:</p>
-      ${PHOTO.map(o => `<label class="opt"><input type="radio" name="photo" value="${o.k}"${F.photo === o.k ? ' checked' : ''}><span><b>${o.t}</b><span>${o.d}${o.k === 'all' && INFO.partners ? '<br>الشركاء حالياً: ' + esc(INFO.partners) : ''}</span></span></label>`).join('')}
+      ${CONSENT().photoIntro ? `<p class="muted" style="margin:-4px 0 12px;font-size:.92rem;white-space:pre-line">${esc(CONSENT().photoIntro)}</p>` : ''}
+      ${PHOTO_ON().map(o => `<label class="opt"><input type="radio" name="photo" value="${esc(o.k)}"${F.photo === o.k ? ' checked' : ''}><span><b>${esc(o.t)}</b><span style="white-space:pre-line">${esc(o.d)}${o.k === 'all' && INFO.partners ? '\nالشركاء حالياً: ' + esc(INFO.partners) : ''}</span></span></label>`).join('')}
       <div class="hint" data-h="photo"></div></section>
     <section class="card fcard"><h3>✍️ التوقيع الإلكتروني</h3>
       <div class="field"><label for="signer">اسم الموقّع <span class="req">*</span></label><input id="signer" class="inp" value="${esc(F.signer || F.g.name)}"><div class="hint" data-h="signer"></div></div>
@@ -566,7 +568,7 @@ async function submit(){
   const signature = sigPng();
   const payload = {
     children: F.kids.map(k => ({name: clean(k.name), nid: k.nid, dob: k.dob, gender: k.gender, grade: k.grade, school: clean(k.school), health: k.health.trim(), programId: k.programId})),
-    guardian: Object.assign({}, F.g), consent: {agree: true, photo: F.photo, signer: F.signer}, signature,
+    guardian: Object.assign({}, F.g), consent: {agree: true, photo: F.photo, signer: F.signer, version: CONSENT().version || undefined}, signature,
     hp: $('#website').value, t: Math.max(Date.now() - T0, 0), src: new URLSearchParams(location.search).get('src') || (new URLSearchParams(location.search).get('p') ? 'رابط برنامج' : 'صفحة التسجيل')
   };
   try {
@@ -581,7 +583,7 @@ async function submit(){
     api('pubInfo').then(d => { INFO = d; renderLanding(); }).catch(() => {});
   } catch(e){
     $('#fErr').innerHTML = `<div class="errbox" role="alert">${esc(e.message)}</div>`; $('#form').scrollTop = 0;
-    if(e.code === 'DUP' || e.code === 'BAD'){ /* stay so the parent can fix it */ }
+    if(e.code === 'CHANGED'){ try { INFO = await api('pubInfo'); } catch(x){} F.agree = false; saveDraft(); renderStep(); $('#fErr').innerHTML = `<div class="errbox" role="alert">${esc(e.message)}</div>`; }
   } finally { SUBMITTING = false; btn.disabled = false; if(STEP === 3) btn.textContent = 'إرسال الطلب ✓'; }
 }
 const ST_CLASS = s => s === 'مقبول' ? 'st-o' : s === 'قائمة الانتظار' ? 'st-w' : s === 'مرفوض' ? 'st-n' : s === 'ملغى' ? 'st-c' : 'st-p';
@@ -671,8 +673,9 @@ async function makePdf(D){
   heading('الإقرار');
   const tmp = document.createElement('div'); tmp.innerHTML = termsHtml();
   [...tmp.querySelectorAll('li')].forEach((li, i) => para((i + 1) + '. ' + li.textContent, 21, 400, '#1E293B'));
+  if(CONSENT().version){ ensure(30); y += 28; txt('نسخة الإقرار: ' + CONSENT().version, 18, 400, '#94A3B8'); }
   heading('موافقة التصوير والنشر');
-  PHOTO.forEach(o => { ensure(40); y += 38; const on = o.k === D.photo; x.strokeStyle = '#0F172A'; x.lineWidth = 2.5; x.strokeRect(R - 30, y - 24, 28, 28); if(on){ x.fillStyle = '#F59E0B'; x.fillRect(R - 26, y - 20, 20, 20); }
+  PHOTO_ON().forEach(o => { ensure(40); y += 38; const on = o.k === D.photo; x.strokeStyle = '#0F172A'; x.lineWidth = 2.5; x.strokeRect(R - 30, y - 24, 28, 28); if(on){ x.fillStyle = '#F59E0B'; x.fillRect(R - 26, y - 20, 20, 20); }
     txt(o.t, 23, on ? 800 : 400, on ? '#0F172A' : '#64748B', 'right', R - 46); });
   if(D.photo === 'all' && INFO.partners) para('الشركاء: ' + INFO.partners, 20, 400, '#64748B', 46);
   ensure(250); y += 30;
