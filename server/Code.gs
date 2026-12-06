@@ -407,7 +407,7 @@ function dispatch_(p) {
     case 'rebuild': need_(user, 3); rebuildViews(); return { rebuilt: true };
     case 'saveDailyReport': need_(user, 1); return withLock_(function () { return saveDailyReport_(user, p.report || {}); }, true);
     case 'listDailyReports': need_(user, 1); return listDailyReports_(user, p);
-    case 'reviewDailyReport': needP_(user, 'daily_review'); return withLock_(function () { return reviewDailyReport_(user, p.id, p.note); }, true);
+    case 'reviewDailyReport': needP_(user, 'daily_review'); return withLock_(function () { return reviewDailyReport_(user, p.id, p.note, p.decision); }, true);
     case 'listRequests': case 'reviewRequest': case 'requestDoc': case 'attachRequestDoc': case 'archiveCheck': case 'savePublicSettings': case 'uploadProgramImage': return requestAction_(user, a, p); // طلبات التسجيل الإلكتروني
     case 'backupNow': needP_(user, 'admin'); return withLock_(function () { return backupNow_(user); }, true);
     default: throw err_('BAD', 'عملية غير معروفة: ' + a);
@@ -1242,7 +1242,7 @@ function saveDailyReport_(user, r) {
   if (!o.done) throw err_('BAD', 'اكتب ما أنجزته اليوم');
   var all = readAll_('daily');
   var cur = all.filter(function (x) { return String(x.date).slice(0, 10) === date && String(x.username).toLowerCase() === String(user.username).toLowerCase(); })[0];
-  if (cur && cur.status === 'تمت المراجعة') throw err_('BAD', 'راجعت الإدارة هذا التقرير، ولا يمكن تعديله');
+  if (cur && (cur.status === 'تمت المراجعة' || cur.status === 'مقبول')) throw err_('BAD', 'راجعت الإدارة هذا التقرير، ولا يمكن تعديله');
   var base = { date: date, username: user.username, name: user.name || user.username, title: user.title || '', role: user.role || '', status: 'مُرسل', submittedAt: nowIso_() };
   for (var k in o) base[k] = o[k];
   if (cur) {
@@ -1268,11 +1268,13 @@ function listDailyReports_(user, p) {
   if (all) out.staff = readAll_('users').filter(function (u) { return u.active !== 'لا'; }).map(function (u) { return { username: u.username, name: u.name, title: u.title || '', role: u.role }; });
   return out;
 }
-function reviewDailyReport_(user, id, note) {
+function reviewDailyReport_(user, id, note, decision) {
   var row = findRow_('daily', 'id', id);
   if (row < 0) throw err_('NOT_FOUND', 'التقرير غير موجود');
   var cur = readAll_('daily').filter(function (x) { return x.id === id; })[0];
-  cur.status = 'تمت المراجعة'; cur.reviewedBy = user.name || user.username; cur.reviewNote = String(note || '').trim().slice(0, 1000); cur.reviewedAt = nowIso_();
+  var n0 = String(note || '').trim();
+  if (decision === 'return' && !n0) throw err_('BAD', 'اكتب سبب إعادة التقرير للتعديل');
+  cur.status = decision === 'return' ? 'معاد للتعديل' : decision === 'accept' ? 'مقبول' : 'تمت المراجعة'; cur.reviewedBy = user.name || user.username; cur.reviewNote = String(note || '').trim().slice(0, 1000); cur.reviewedAt = nowIso_();
   updateObj_('daily', row, cur);
   log_(user.username, 'مراجعة تقرير يومي', cur.name + ' - ' + String(cur.date).slice(0, 10));
   return { report: strip_(cur) };
