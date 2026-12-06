@@ -1438,7 +1438,8 @@ function pubSubmit_(p) {
   if (!photoOpt) throw err_('BAD', 'اختر موافقة التصوير');
   if (c.version && String(c.version) !== String(CONS.version)) throw err_('CHANGED', 'تم تحديث نص الإقرار للتو. أعد تحميل الصفحة وراجع البنود ثم وقّع من جديد.');
   var consentText = 'نسخة الإقرار ' + CONS.version + '\n' + CONS.terms.map(function (t, i) { return (i + 1) + '. ' + t; }).join('\n') +
-    '\nموافقة التصوير: ' + photoOpt.t + (photoOpt.d ? ' — ' + photoOpt.d : '') + (c.photo === 'all' && set.partners ? '\nالشركاء: ' + set.partners : '');
+    '\nموافقة التصوير: ' + photoOpt.t + (photoOpt.d ? ' — ' + photoOpt.d : '') + (c.photo === 'all' && set.partners ? '\nالشركاء: ' + set.partners : '') +
+    (c.method === 'voice' ? '\nطريقة التوقيع: موافقة صوتية عبر المساعد الصوتي للتسجيل (تمت قراءة البنود صوتياً على ولي الأمر وأكّد موافقته، والتوقيع مولّد من اسمه)' : '');
   var signer = clean_(c.signer).slice(0, 120);
   if (signer.length < 5) throw err_('BAD', 'اكتب اسم الموقّع');
   if (!/^data:image\/png;base64,/.test(String(p.signature || '')) || String(p.signature).length < 1500) throw err_('BAD', 'التوقيع مطلوب');

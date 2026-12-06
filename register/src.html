@@ -34,7 +34,8 @@ img{max-width:100%;display:block}
 .tbtn{white-space:nowrap;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:12px;padding:8px 12px;font-weight:700;font-size:.85rem;min-height:42px}
 /* hero */
 .hero{background:radial-gradient(900px 300px at 85% -10%,rgba(245,158,11,.35),transparent 60%),linear-gradient(160deg,#0F172A,#1E293B 70%);color:#fff;padding:34px 0 64px;position:relative;overflow:hidden}
-.hero:after{content:"";position:absolute;inset:auto -40px -60px auto;width:260px;height:260px;border-radius:50%;border:38px solid rgba(245,158,11,.12)}
+.hero:after{content:"";position:absolute;inset:auto -40px -60px auto;width:260px;height:260px;border-radius:50%;border:38px solid rgba(245,158,11,.12);pointer-events:none}
+.hero .wrap{position:relative;z-index:1}
 .hero h1{font-size:clamp(1.6rem,5.4vw,2.5rem);line-height:1.3;margin:10px 0 8px;font-weight:800}
 .hero h1 b{color:var(--amber)}
 .hero p{color:#CBD5E1;max-width:640px;margin:0 0 18px}
@@ -173,14 +174,46 @@ footer{padding:36px 0 40px;color:var(--muted);font-size:.88rem;text-align:center
 .hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;opacity:0}
 :focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* voice assistant + large text */
+html.big{font-size:118%}
+.skip{position:absolute;top:-80px;right:12px;z-index:95;background:var(--amber);color:var(--navy);padding:12px 18px;border-radius:12px;font-weight:800;text-decoration:none}
+.skip:focus{top:12px}
+.btn-voice{background:transparent;color:#fff;border:2px solid var(--amber)}
+.tbtn[aria-pressed=true]{background:var(--amber);color:var(--navy)}
+.vo{position:fixed;inset:0;z-index:70;background:#0F172A;color:#fff;display:flex;flex-direction:column;overflow-y:auto;font-size:1.2rem}
+.vo[hidden]{display:none}
+.vo-top{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.12)}
+.vo-top button,.vo-bar button{background:#1E293B;color:#fff;border:1.5px solid #334155;border-radius:14px;padding:10px 14px;font:inherit;font-size:1rem;font-weight:700;min-height:48px;cursor:pointer}
+.vo-step{color:var(--amber);font-weight:800;font-size:1rem;text-align:center;flex:1}
+.vo-main{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 18px;max-width:760px;margin:0 auto;width:100%;text-align:center}
+.vo-q{font-size:clamp(1.5rem,4.6vw,2.2rem);line-height:1.55;font-weight:800;margin:6px 0 0;white-space:pre-line}
+.vo-heard{color:#FCD34D;font-size:1.25rem;min-height:1.6em;font-weight:700}
+.vo-wa{display:inline-block;background:#16A34A;color:#fff;border-radius:14px;padding:12px 18px;text-decoration:none;margin-top:6px}
+.vo-ch{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%}
+.vo-ch button{background:#1E293B;color:#fff;border:2px solid var(--amber);border-radius:16px;padding:14px 20px;font:inherit;font-size:1.25rem;font-weight:800;min-height:60px;min-width:120px;cursor:pointer;text-align:start}
+.vo-ch button:hover,.vo-ch button:focus-visible{background:var(--amber);color:var(--navy)}
+.vo-mic{width:168px;height:168px;border-radius:50%;border:0;background:var(--amber);color:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:inherit;cursor:pointer;box-shadow:0 10px 30px rgba(245,158,11,.35)}
+.vo-mic span{font-size:3.2rem;line-height:1}.vo-mic b{font-size:1rem;padding:0 12px}
+.vo-mic.on{background:#DC2626;color:#fff;animation:vop 1.2s infinite}
+@keyframes vop{0%{box-shadow:0 0 0 0 rgba(220,38,38,.6)}100%{box-shadow:0 0 0 28px rgba(220,38,38,0)}}
+.vo-go{background:var(--amber);color:var(--navy);border:0;border-radius:20px;padding:22px 40px;font:inherit;font-size:1.6rem;font-weight:800;cursor:pointer;min-width:240px}
+.vo-type{display:flex;gap:8px;width:100%;max-width:520px}
+.vo-type[hidden]{display:none}
+.vo-type .inp{flex:1;font-size:1.35rem;min-height:58px;background:#fff;color:var(--navy)}
+.vo-type .btn{font-size:1.15rem}
+.vo-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px;border-top:1px solid rgba(255,255,255,.12)}
+.vo-bar button[hidden],.vo-mic[hidden],.vo-go[hidden]{display:none}
+.vo-note{color:#CBD5E1;font-size:1rem}
 </style>
 </head>
 <body>
+<a href="#" class="skip" id="voSkipLink">التسجيل بالمساعد الصوتي (لذوي الإعاقة البصرية) — اضغط Enter</a>
 <header class="top">
   <div class="wrap">
     <div class="mark"><img src="/*LOGO_MARK*/" alt=""></div>
     <div><div class="t1">مؤسسة سبارك للابتكار والإبداع</div><div class="t2">بوابة التسجيل الإلكتروني</div></div>
-    <div class="act"><button class="tbtn" id="trackBtn">تتبّع طلبي</button></div>
+    <div class="act"><button class="tbtn" id="bigText" aria-pressed="false" aria-label="تكبير الخط" title="تكبير الخط">أ+</button><button class="tbtn" id="trackBtn">تتبّع طلبي</button></div>
   </div>
 </header>
 
@@ -193,7 +226,9 @@ footer{padding:36px 0 40px;color:var(--muted);font-size:.88rem;text-align:center
     <div class="row">
       <button class="btn btn-amber" id="startBtn">ابدأ التسجيل الآن</button>
       <a class="btn btn-ghost" href="#programs" style="text-decoration:none">تصفّح البرامج</a>
+      <button class="btn btn-voice" id="voiceBtn">🎙️ سجّل بالمساعد الصوتي</button>
     </div>
+    <p style="font-size:.88rem;margin:10px 0 0">🎙️ المساعد الصوتي يقرأ الأسئلة بصوت مسموع ويسجّل إجاباتك بالكلام — مناسب لذوي الإعاقة البصرية ولمن يفضّل الاستماع بدل القراءة والكتابة.</p>
   </div>
 </section>
 
@@ -234,6 +269,20 @@ footer{padding:36px 0 40px;color:var(--muted);font-size:.88rem;text-align:center
 </div>
 
 <!-- Track -->
+
+<div class="vo" id="vo" role="dialog" aria-modal="true" aria-labelledby="voQ" hidden>
+  <div class="vo-top"><button type="button" id="voExit">✕ خروج</button><div class="vo-step" id="voStep"></div><button type="button" id="voForm">📝 النموذج العادي</button></div>
+  <div class="vo-main">
+    <h2 class="vo-q" id="voQ" aria-live="polite"></h2>
+    <div class="vo-heard" id="voHeard" aria-live="polite"></div>
+    <button type="button" class="vo-go" id="voGo">▶ ابدأ</button>
+    <div class="vo-ch" id="voCh"></div>
+    <button type="button" class="vo-mic" id="voMic" hidden aria-label="اضغط وتكلّم"><span>🎙️</span><b id="voMicT">اضغط وتكلّم</b></button>
+    <div class="vo-note" id="voNoMic" hidden>اختر من الأزرار أو اكتب إجابتك</div>
+    <form class="vo-type" id="voType" hidden><input id="voIn" class="inp" aria-label="اكتب إجابتك هنا" autocomplete="off"><button class="btn btn-amber">تم ✓</button></form>
+  </div>
+  <div class="vo-bar"><button type="button" id="voRep">🔁 أعد السؤال</button><button type="button" id="voSlow" aria-pressed="false">🐢 أبطأ</button><button type="button" id="voSkip" hidden>⏭ تخطّي القراءة</button><button type="button" id="voHelp">🆘 مساعدة</button></div>
+</div>
 <div class="sheet" id="track" role="dialog" aria-modal="true" aria-labelledby="tTitle">
   <div class="fhead"><div class="wrap" style="max-width:720px"><button class="close" data-close="track" aria-label="إغلاق">×</button><h2 id="tTitle">تتبّع طلب التسجيل</h2></div></div>
   <div class="fbody" id="tBody"></div>
@@ -300,6 +349,7 @@ async function load(){
   // drop draft programs that are not offered anymore
   F.kids.forEach(k => { if(k.programId && !progById(k.programId)) k.programId = ''; });
   renderLanding();
+  if(new URLSearchParams(location.search).has('voice')) VO.open(false);
   const deep = new URLSearchParams(location.search).get('p');
   if(deep && progById(deep)){ setTimeout(() => { const el = document.querySelector(`[data-pid="${CSS.escape(deep)}"]`); if(el){ el.scrollIntoView({behavior:'smooth', block:'center'}); el.style.boxShadow = '0 0 0 4px #F59E0B'; } }, 300); }
 }
@@ -563,17 +613,17 @@ $('#fNext').onclick = async () => {
   if(SUBMITTING || !validateConsent()) return;
   submit();
 };
-async function submit(){
-  SUBMITTING = true; const btn = $('#fNext'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> جارٍ الإرسال…'; $('#fErr').innerHTML = '';
-  const signature = sigPng();
+async function submit(opts){
+  opts = opts || {}; SUBMITTING = true; const btn = $('#fNext'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> جارٍ الإرسال…'; $('#fErr').innerHTML = '';
+  const signature = opts.signature || sigPng();
   const payload = {
     children: F.kids.map(k => ({name: clean(k.name), nid: k.nid, dob: k.dob, gender: k.gender, grade: k.grade, school: clean(k.school), health: k.health.trim(), programId: k.programId})),
-    guardian: Object.assign({}, F.g), consent: {agree: true, photo: F.photo, signer: F.signer, version: CONSENT().version || undefined}, signature,
-    hp: $('#website').value, t: Math.max(Date.now() - T0, 0), src: new URLSearchParams(location.search).get('src') || (new URLSearchParams(location.search).get('p') ? 'رابط برنامج' : 'صفحة التسجيل')
+    guardian: Object.assign({}, F.g), consent: {agree: true, photo: F.photo, signer: F.signer, version: CONSENT().version || undefined, method: opts.method || undefined}, signature,
+    hp: ($('#website') || {}).value || '', t: Math.max(Date.now() - T0, 0), src: opts.method === 'voice' ? 'مساعد صوتي' : new URLSearchParams(location.search).get('src') || (new URLSearchParams(location.search).get('p') ? 'رابط برنامج' : 'صفحة التسجيل')
   };
   try {
     const r = await api('pubSubmit', payload);
-    LAST = {r, kids: payload.children, g: payload.guardian, photo: F.photo, signer: F.signer, signature, at: new Date()};
+    LAST = {r, kids: payload.children, g: payload.guardian, photo: F.photo, signer: F.signer, signature, method: opts.method, at: new Date()};
     const mine = lsGet(MINE, []); mine.unshift({ref: r.ref, phone: F.g.phone, at: r.createdAt}); lsSet(MINE, mine.slice(0, 10));
     let pdf = null; try { pdf = await makePdf(LAST); LAST.pdf = pdf; } catch(e){}
     if(pdf) blobB64(pdf).then(b64 => api('pubAttach', {ref: r.ref, phone: F.g.phone, pdf: 'data:application/pdf;base64,' + b64})).catch(() => {});
@@ -581,9 +631,11 @@ async function submit(){
     F = {kids:[blankKid()], g: keepG, photo:'', agree:false, signer:''}; saveDraft();
     showDone();
     api('pubInfo').then(d => { INFO = d; renderLanding(); }).catch(() => {});
+    return {ok: true};
   } catch(e){
     $('#fErr').innerHTML = `<div class="errbox" role="alert">${esc(e.message)}</div>`; $('#form').scrollTop = 0;
     if(e.code === 'CHANGED'){ try { INFO = await api('pubInfo'); } catch(x){} F.agree = false; saveDraft(); renderStep(); $('#fErr').innerHTML = `<div class="errbox" role="alert">${esc(e.message)}</div>`; }
+    return {ok: false, error: e.message, code: e.code};
   } finally { SUBMITTING = false; btn.disabled = false; if(STEP === 3) btn.textContent = 'إرسال الطلب ✓'; }
 }
 const ST_CLASS = s => s === 'مقبول' ? 'st-o' : s === 'قائمة الانتظار' ? 'st-w' : s === 'مرفوض' ? 'st-n' : s === 'ملغى' ? 'st-c' : 'st-p';
@@ -683,7 +735,7 @@ async function makePdf(D){
   const sy = y; y += 40; txt('توقيع ولي الأمر', 24, 800, '#0F172A', 'right', R - 20);
   y += 36; txt('الاسم: ' + D.signer, 22, 400, '#334155', 'right', R - 20);
   y += 34; txt('التاريخ: ' + D.at.toLocaleDateString('ar-EG') + ' ' + D.at.toLocaleTimeString('ar-EG'), 22, 400, '#334155', 'right', R - 20);
-  y += 34; txt('وُقّع إلكترونياً عبر بوابة التسجيل', 20, 400, '#64748B', 'right', R - 20);
+  y += 34; txt(D.method === 'voice' ? 'موافقة صوتية عبر المساعد الصوتي (قُرئت البنود على ولي الأمر)' : 'وُقّع إلكترونياً عبر بوابة التسجيل', 20, 400, '#64748B', 'right', R - 20);
   if(sigImg && sigImg.naturalWidth){ const mw = 460, mh = 170, s = Math.min(mw / sigImg.naturalWidth, mh / sigImg.naturalHeight); const w = sigImg.naturalWidth * s, h = sigImg.naturalHeight * s; x.drawImage(sigImg, M + 30 + (mw - w) / 2, sy + 20 + (mh - h) / 2, w, h); }
   y = sy + 210;
   // assemble PDF
@@ -701,6 +753,286 @@ async function makePdf(D){
   push(xr + 'trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
   return new Blob(parts, {type:'application/pdf'});
 }
+
+/* ---------- voice-assisted registration (المساعد الصوتي) ----------
+   Free: browser speechSynthesis + SpeechRecognition (Arabic). Every answer can also be tapped or typed,
+   so it still works (as a large-print, one-question-at-a-time wizard) where speech is not supported. */
+const VO = (() => {
+  const SRC = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const TTS = 'speechSynthesis' in window ? window.speechSynthesis : null;
+  let SRok = !!SRC, lang = 'ar-PS', rate = 0.95, voice = null, RUN = 0, pend = null, rec = null, listening = false, retries = 0, skipRead = false, D = null, busy = false;
+  const ABORT = {abort: true};
+  const DW = ['صفر', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة'];
+  const ORD = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'];
+  const MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
+  const norm = s => String(s || '').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[،,.؟?!:؛]/g, ' ').replace(/\s+/g, ' ').trim();
+  const WORDN = {'صفر':0,'زيرو':0,'واحد':1,'وحده':1,'اثنين':2,'اثنان':2,'اتنين':2,'ثنين':2,'ثلاثه':3,'ثلاث':3,'تلاته':3,'تلات':3,'اربعه':4,'اربع':4,'خمسه':5,'خمس':5,'سته':6,'ست':6,'سبعه':7,'سبع':7,'ثمانيه':8,'ثمان':8,'تمانيه':8,'تمنيه':8,'ثماني':8,'تسعه':9,'تسع':9};
+  const ORDN = {'الاول':1,'اول':1,'الثاني':2,'ثاني':2,'الثالث':3,'ثالث':3,'الرابع':4,'رابع':4,'الخامس':5,'خامس':5,'السادس':6,'سادس':6,'السابع':7,'سابع':7,'الثامن':8,'ثامن':8,'التاسع':9,'تاسع':9,'العاشر':10,'عاشر':10};
+  // spoken digit words -> digits ("صفر خمسة تسعة" -> "059"); Arabic-Indic digits -> ASCII
+  const toDigits = s => norm(digitsKeep(s)).split(' ').map(w => { const b = w.replace(/^و(?=\S{2,})/, ''); return WORDN[w] != null ? WORDN[w] : WORDN[b] != null ? WORDN[b] : w; }).join(' ');
+  const digitsKeep = s => String(s || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+  const onlyDigits = s => toDigits(s).replace(/\D/g, '');
+  const spell = s => String(s).split('').map(c => /\d/.test(c) ? DW[+c] : c === '-' ? '' : c).filter(Boolean).join('، ');
+  const $v = s => document.querySelector(s);
+  const chk = run => { if(run !== RUN) throw ABORT; };
+
+  /* ---------- speech out ---------- */
+  function pickVoice(){ if(!TTS) return; const vs = TTS.getVoices().filter(v => /^ar([-_]|$)/i.test(v.lang)); voice = vs.find(v => /PS|JO|SY|LB/i.test(v.lang)) || vs.find(v => /google|natural|online/i.test(v.name)) || vs[0] || null; }
+  if(TTS){ pickVoice(); TTS.onvoiceschanged = pickVoice; }
+  function chunks(t){ const out = []; String(t).split(/(?<=[.!؟?:،؛\n])\s+/).forEach(p => { if(out.length && (out[out.length - 1] + ' ' + p).length < 180) out[out.length - 1] += ' ' + p; else out.push(p); }); return out.filter(x => x.trim()); }
+  async function say(text, show){
+    const run = RUN; $v('#voQ').textContent = show != null ? show : text; $v('#voHeard').textContent = '';
+    if(!TTS){ await new Promise(r => setTimeout(r, 250)); chk(run); return; }
+    for(const c of chunks(text)){
+      chk(run); if(skipRead) break;
+      await new Promise(res => { const u = new SpeechSynthesisUtterance(c); u.lang = voice ? voice.lang : 'ar-SA'; if(voice) u.voice = voice; u.rate = rate;
+        let done = false; const fin = () => { if(!done){ done = true; clearTimeout(tm); res(); } }; const tm = setTimeout(fin, 2500 + c.length * 140);
+        u.onend = fin; u.onerror = fin; TTS.speak(u); });
+    }
+    chk(run);
+  }
+  const hush = () => { if(TTS) TTS.cancel(); };
+
+  /* ---------- input: voice / tap / type ---------- */
+  function setUI(o){
+    const ch = $v('#voCh'); ch.innerHTML = (o.choices || []).map((c, i) => `<button type="button" data-i="${i}">${esc(c.label)}</button>`).join('');
+    $$('#voCh button').forEach(b => b.onclick = () => give({value: o.choices[+b.dataset.i].value, text: o.choices[+b.dataset.i].label, via: 'tap'}));
+    const f = $v('#voType'), inp = $v('#voIn'); f.hidden = o.type === 'none';
+    if(o.type !== 'none'){ inp.value = ''; inp.type = o.type === 'date' ? 'date' : o.type === 'tel' ? 'tel' : 'text'; inp.inputMode = o.type === 'tel' ? 'numeric' : 'text'; inp.placeholder = o.ph || 'أو اكتب إجابتك هنا'; }
+    $v('#voMic').hidden = !SRok; $v('#voNoMic').hidden = SRok;
+    const first = $v('#voCh button') || (!f.hidden && inp); if(first && !SRok) setTimeout(() => first.focus(), 30);
+  }
+  function waitInput(o){ curOpt = o; return new Promise(res => { pend = res; retries = 0; setUI(o); if(SRok) listen(); }); }
+  function give(a){ if(!pend) return; const r = pend; pend = null; stopListen(); r(a); }
+  function micUI(){ const m = $v('#voMic'); m.classList.toggle('on', listening); $v('#voMicT').textContent = listening ? 'أستمع إليك… تكلّم الآن' : 'اضغط وتكلّم'; m.setAttribute('aria-label', listening ? 'المساعد يستمع، تكلّم الآن' : 'اضغط وتكلّم'); }
+  function listen(){
+    if(!SRok || listening || !pend) return;
+    let got = false, err = '';
+    try { rec = new SRC(); } catch(e){ SRok = false; return; }
+    rec.lang = lang; rec.interimResults = true; rec.maxAlternatives = 4; rec.continuous = false;
+    rec.onresult = e => { const r = e.results[e.results.length - 1]; $v('#voHeard').textContent = '🗣 ' + r[0].transcript; if(r.isFinal){ got = true; give({text: r[0].transcript, alts: Array.from(r).slice(1).map(x => x.transcript), conf: r[0].confidence, via: 'voice'}); } };
+    rec.onerror = e => { err = e.error; };
+    rec.onend = () => { listening = false; micUI(); if(got || !pend) return;
+      if(err === 'not-allowed' || err === 'service-not-allowed'){ SRok = false; setUI(curOpt); $v('#voHeard').textContent = 'لم يُسمح باستخدام الميكروفون — استخدم الأزرار أو اكتب الإجابة.'; return; }
+      if(err === 'language-not-supported' && lang !== 'ar-SA'){ lang = 'ar-SA'; return listen(); }
+      if(retries < 1 && err !== 'aborted'){ retries++; return listen(); }
+      $v('#voHeard').textContent = 'لم أسمع شيئاً. اضغط الزر الكبير ثم تكلّم، أو اكتب الإجابة.'; };
+    try { rec.start(); listening = true; micUI(); } catch(e){ listening = false; }
+  }
+  function stopListen(){ if(rec){ try { rec.onend = null; rec.abort(); } catch(e){} rec = null; } listening = false; micUI(); }
+  let currentChoices = [], curOpt = {};
+
+  /* ---------- parsers ---------- */
+  const YES = ['نعم', 'ايوه', 'ايوا', 'ايو', 'اه', 'اي', 'صح', 'صحيح', 'تمام', 'اكيد', 'موافق', 'موافقه', 'بالتاكيد', 'طبعا', 'يس', 'اوكي', 'طيب', 'بالزبط', 'مزبوط', 'اعتمد', 'ارسل'];
+  const NO = ['لا', 'كلا', 'غلط', 'خطا', 'مش', 'ليس', 'مو', 'مب', 'لأ', 'ما'];
+  function yn(t){ const w = norm(t).split(' '); if(w.some(x => NO.includes(x))) return false; if(w.some(x => YES.includes(x) || YES.includes(x.replace(/^و/, '')))) return true; return null; }
+  function cmdOf(t){ const n = norm(t); if(/^(كرر|اعد|عيد|اعد السوال|كرر السوال|ما فهمت|مش فاهم)$/.test(n)) return 'repeat'; if(/^(مساعده|ساعدني|النجده)$/.test(n)) return 'help'; return ''; }
+  function pickNum(t){ const n = norm(t); for(const w of n.split(' ')) if(ORDN[w]) return ORDN[w]; const d = onlyDigits(n); return d && d.length <= 2 ? +d : null; }
+  function choose(list, t, nameOf){ const i = pickNum(t); if(i && i >= 1 && i <= list.length) return list[i - 1]; const n = norm(t); if(n.length < 2) return null;
+    let best = null, bs = 0; list.forEach(x => { const nm = norm(nameOf(x)); let s = 0; if(nm && (n.includes(nm) || (n.length >= 3 && nm.includes(n)))) s = 100; else nm.split(' ').forEach(w => { if(w.length > 2 && n.split(' ').includes(w)) s += w.length; }); if(s > bs){ bs = s; best = x; } }); return bs >= 3 ? best : null; }
+  function pName(t, min){ let v = clean(String(t).replace(/^(اسمه|اسمها|اسمي|اسم الطالب|الاسم|انا)\s+/, '')); v = v.replace(/[0-9٠-٩.،,]/g, '').replace(/\s+/g, ' ').trim();
+    if(v.split(' ').length < min || v.length < 6) return {err: min >= 3 ? 'أحتاج الاسم كاملاً: ثلاثة أسماء على الأقل، الاسم الأول ثم اسم الأب ثم الجد ثم العائلة.' : 'أحتاج الاسم كاملاً.'}; return {ok: true, value: v, speak: v}; }
+  const UN = {'واحد':1,'وحده':1,'احد':1,'احدي':1,'اثنين':2,'اثنان':2,'اثنا':2,'اثني':2,'اتنين':2,'ثلاثه':3,'ثلاث':3,'تلاته':3,'اربعه':4,'اربع':4,'خمسه':5,'خمس':5,'سته':6,'ست':6,'سبعه':7,'سبع':7,'ثمانيه':8,'ثماني':8,'ثمان':8,'تمانيه':8,'تسعه':9,'تسع':9,
+    'عشرين':20,'ثلاثين':30,'تلاتين':30,'اربعين':40,'خمسين':50,'ستين':60,'سبعين':70,'ثمانين':80,'تمانين':80,'تسعين':90,'الفين':2000,'الف':1000,
+    'حداشر':11,'احدعشر':11,'اطناشر':12,'طناشر':12,'تلطاشر':13,'ثلطاشر':13,'اربعطاشر':14,'خمسطاشر':15,'ستاشر':16,'سطاشر':16,'سبعطاشر':17,'ثمنطاشر':18,'تمنطاشر':18,'تسعطاشر':19};
+  // "خمسه عشر اذار الفين وخمسه عشر" -> [15, 2015]; digits pass through
+  function wordNums(n){ const out = []; let cur = null;
+    for(let w of n.split(' ')){ if(!w) continue; const join = /^و\S/.test(w) && cur != null; const b = join ? w.slice(1) : w;
+      if(/^\d+$/.test(b)){ if(cur != null) out.push(cur); out.push(+b); cur = null; continue; }
+      if(b === 'عشر' || b === 'عشره'){ if(cur != null && cur % 100 < 10) cur += 10; else { if(cur != null) out.push(cur); cur = 10; } continue; }
+      const v = UN[b] != null ? UN[b] : ORDN[b]; if(v == null){ if(cur != null){ out.push(cur); cur = null; } continue; }
+      if(cur != null && (join || (cur >= 1000 && v < 1000))) cur += v; else { if(cur != null) out.push(cur); cur = v; } }
+    if(cur != null) out.push(cur); return out; }
+  function pDate(t){
+    const raw = digitsKeep(t).trim(); let d, m, y;
+    let x = raw.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/); if(x){ y = +x[1]; m = +x[2]; d = +x[3]; }
+    if(!y){ let n = ' ' + norm(raw).replace(/(\d)([^\d\s])/g, '$1 $2').replace(/([^\d\s])(\d)/g, '$1 $2') + ' ';
+      const MN = [['كانون الثاني', 1], ['كانون الاول', 12], ['تشرين الثاني', 11], ['تشرين الاول', 10], ['يناير', 1], ['فبراير', 2], ['شباط', 2], ['مارس', 3], ['اذار', 3], ['ابريل', 4], ['نيسان', 4], ['مايو', 5], ['ايار', 5], ['يونيو', 6], ['حزيران', 6], ['يوليو', 7], ['تموز', 7], ['اغسطس', 8], ['اب', 8], ['سبتمبر', 9], ['ايلول', 9], ['اكتوبر', 10], ['نوفمبر', 11], ['ديسمبر', 12]];
+      for(const [k, v] of MN){ const re = new RegExp('(^|\\s|\\d)ب?' + k + '(?=\\s|\\d|$)'); if(re.test(n)){ m = v; n = n.replace(re, (a, b) => b + ' '); break; } }
+      const nums = wordNums(n);
+      if(m && nums.length >= 2){ d = nums[0]; y = nums[nums.length - 1]; }
+      else if(!m && nums.length >= 3){ d = nums[0]; m = nums[1]; y = nums[2]; }
+      if(y && y < 100) y += y > (new Date().getFullYear() % 100) ? 1900 : 2000;
+    }
+    const dt = new Date(y, (m || 0) - 1, d); if(!y || !m || !d || dt.getMonth() !== m - 1 || dt.getDate() !== d) return {err: 'لم أفهم التاريخ. قل اليوم ثم الشهر ثم السنة، مثلاً: خمسة عشر، آذار، ألفين وخمسة عشر. أو اكتبه في المربع.'};
+    const iso = y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'), a = ageFrom(iso);
+    if(a == null || a < 3 || a > 30) return {err: 'هذا التاريخ يعني أن العمر ' + (a == null ? 'غير منطقي' : a + ' سنة') + '. تأكد من سنة الميلاد وأعد قولها.'};
+    return {ok: true, value: iso, speak: d + ' ' + MONTHS[m - 1] + ' ' + y + '، أي أن العمر ' + a + ' سنة', show: d + ' ' + MONTHS[m - 1] + ' ' + y + ' (العمر ' + fmtN(a) + ')'};
+  }
+  function pNid(t, kids){ const v = onlyDigits(t); if(v.length !== 9) return {err: v.length ? 'سمعت ' + v.length + ' أرقام فقط. رقم الهوية تسعة أرقام، قلها رقماً رقماً وببطء.' : 'لم أسمع أرقاماً. قل رقم الهوية رقماً رقماً.'};
+    if(!nidValid(v)) return {err: 'الرقم ' + spell(v) + ' غير صحيح حسب رقم التحقق في الهوية. راجع الهوية وأعد قوله.'};
+    if(kids && kids.some(k => k.nid === v)) return {err: 'هذا الرقم مسجّل لطالب آخر في نفس الطلب.'};
+    return {ok: true, value: v, speak: spell(v), show: v}; }
+  function pPhone(t){ let v = onlyDigits(t); if(/^(970|972)5/.test(v)) v = '0' + v.slice(3); else if(/^5[69]\d{7}$/.test(v)) v = '0' + v;
+    if(!phoneValid(v)) return {err: (v.length ? 'سمعت ' + spell(v) + '. ' : '') + 'رقم الجوال عشرة أرقام ويبدأ بصفر خمسة تسعة أو صفر خمسة ستة. أعد قوله رقماً رقماً.'};
+    return {ok: true, value: v, speak: spell(v), show: v}; }
+  function pGender(t){ const w = norm(t).split(' '); if(w.some(x => ['انثي', 'بنت', 'فتاه', 'ابنه', 'ابنتي', 'بنتي', 'طالبه'].includes(x))) return {ok: true, value: 'أنثى', speak: 'أنثى'}; if(w.some(x => ['ذكر', 'ولد', 'شب', 'صبي', 'ابن', 'ابني', 'طالب'].includes(x))) return {ok: true, value: 'ذكر', speak: 'ذكر'}; return {err: 'قل: ذكر، أو: أنثى.'}; }
+  function pRel(t){ const w = norm(t).split(' ').map(x => x.replace(/^و(?=\S{3,})/, ''));
+    if(w.some(x => ['ام', 'الام', 'امه', 'امها', 'امي', 'والدته', 'والدتها', 'الوالده'].includes(x))) return {ok: true, value: 'الأم', speak: 'الأم'};
+    if(w.some(x => ['اب', 'الاب', 'ابو', 'ابوه', 'ابوها', 'ابوي', 'والده', 'الوالد', 'والد', 'والدها'].includes(x))) return {ok: true, value: 'الأب', speak: 'الأب'};
+    if(norm(t).length > 1) return {ok: true, value: 'أخرى', speak: 'صلة أخرى'}; return {err: 'قل: الأب، أو: الأم، أو: غير ذلك.'}; }
+
+  /* ---------- question engine ---------- */
+  async function ask(q){
+    const run = RUN; let tries = 0, first = true;
+    for(;;){
+      chk(run); $v('#voStep').textContent = q.step || '';
+      await say(first || !q.again ? q.say : q.again, q.show); first = false;
+      currentChoices = q.choices || [];
+      const a = await waitInput({type: q.type || 'text', choices: currentChoices, ph: q.ph}); chk(run);
+      if(a.cmd === 'repeat'){ first = true; continue; }
+      if(a.cmd === 'help'){ await help(); continue; }
+      if(a.via === 'voice'){ const c = cmdOf(a.text); if(c === 'repeat'){ first = true; continue; } if(c === 'help'){ await help(); continue; } }
+      let r = null;
+      if(a.value !== undefined) r = q.fromChoice ? q.fromChoice(a.value) : {ok: true, value: a.value, speak: a.text};
+      else for(const t of [a.text].concat(a.alts || [])){ if(!t) continue; const x = q.parse(t); if(x.info){ r = x; break; } if(x.ok){ r = x; break; } if(!r) r = x; }
+      if(r && r.info){ await say(r.info); continue; }
+      if(!r || !r.ok){ tries++; await say((r && r.err || 'لم أفهم الإجابة.') + (tries >= 2 ? ' يمكنك أيضاً كتابة الإجابة في المربع، أو الضغط على زر المساعدة.' : '')); continue; }
+      const need = !r.sure && (q.confirm === 'always' || (q.confirm !== 'never' && a.via === 'voice'));
+      if(!need){ if(a.via === 'voice' && r.speak) await say('تم: ' + r.speak, r.show || r.speak); return r.value; }
+      if(await yesNo('سمعت: ' + r.speak + '. هل هذا صحيح؟', 'سمعت: ' + (r.show || r.speak) + '\nهل هذا صحيح؟')) return r.value;
+      tries = 0; await say('حسناً، لنُعد المحاولة.');
+    }
+  }
+  async function yesNo(text, show, labels){
+    const run = RUN;
+    for(;;){
+      await say(text, show); const L = labels || ['نعم ✓', 'لا ✗']; currentChoices = [{label: L[0], value: true}, {label: L[1], value: false}];
+      const a = await waitInput({type: 'none', choices: currentChoices}); chk(run);
+      if(a.cmd === 'help'){ await help(); continue; } if(a.cmd === 'repeat') continue;
+      if(a.value !== undefined) return a.value;
+      if(cmdOf(a.text) === 'repeat') continue; if(cmdOf(a.text) === 'help'){ await help(); continue; }
+      const v = [a.text].concat(a.alts || []).map(yn).find(x => x != null); if(v != null) return v;
+      await say('لم أفهم. قل: نعم، أو: لا. أو اضغط أحد الزرّين.');
+    }
+  }
+  async function help(){
+    const w = INFO && INFO.whatsapp ? digits(INFO.whatsapp) : '';
+    $v('#voHeard').innerHTML = w ? `<a class="vo-wa" href="${waUrl(w, 'مرحباً، أحتاج مساعدة في التسجيل الإلكتروني لبرامج سبارك')}" target="_blank" rel="noopener">💬 تواصل مع فريق سبارك عبر واتساب</a>` : '';
+    await say('مساعدة: بعد كل سؤال تكلّم عندما يصبح الزر الكبير أحمر. قل: كرّر، لإعادة السؤال. يمكنك أيضاً كتابة الإجابة في المربع، أو الضغط على زر: النموذج العادي، لإكمال الطلب بنفسك أو بمساعدة أحد.' + (w ? ' وللتواصل مع فريق سبارك عبر واتساب: اضغط الرابط الظاهر على الشاشة.' : ''), 'المساعدة');
+  }
+  async function reading(title, items){
+    skipRead = false; $v('#voSkip').hidden = false;
+    try { await say(title); for(let i = 0; i < items.length && !skipRead; i++) await say('البند ' + (i + 1) + ': ' + items[i], (i + 1) + '. ' + items[i]); }
+    finally { skipRead = false; $v('#voSkip').hidden = true; }
+  }
+
+  /* ---------- the conversation ---------- */
+  async function kid(i){
+    const k = blankKid(); D.kids.push(k); const who = 'الطالب ' + (ORD[i] || i + 1);
+    const st = s => who + ' · ' + s;
+    k.name = await ask({step: st('الاسم'), say: i ? 'الآن الطالب ' + (ORD[i] || i + 1) + '. ما اسمه الرباعي؟' : 'لنبدأ ببيانات الطالب. ما اسم الطالب الرباعي؟ الاسم الأول، ثم اسم الأب، ثم الجد، ثم العائلة.', parse: t => pName(t, 3), confirm: 'voice'});
+    k.nid = await ask({step: st('رقم الهوية'), say: 'ما رقم هوية الطالب؟ تسعة أرقام. قلها رقماً رقماً.', type: 'tel', ph: '9 أرقام', parse: t => pNid(t, D.kids.filter(x => x !== k)), confirm: 'always'});
+    k.dob = await ask({step: st('تاريخ الميلاد'), say: 'ما تاريخ ميلاد الطالب؟ قل اليوم ثم الشهر ثم السنة. مثلاً: خمسة عشر، آذار، ألفين وخمسة عشر.', type: 'date', parse: pDate, confirm: 'always'});
+    k.gender = await ask({step: st('الجنس'), say: 'هل الطالب ذكر أم أنثى؟', type: 'none', choices: [{label: 'ذكر', value: 'ذكر'}, {label: 'أنثى', value: 'أنثى'}], parse: pGender, confirm: 'never'});
+    const age = ageFrom(k.dob), open = INFO.programs.filter(p => p.state !== 'closed');
+    let list = open.filter(p => fitsAge(p, age)); const fit = list.length > 0; if(!fit) list = open;
+    const line = (p, n) => 'رقم ' + (n + 1) + ': ' + p.name + (p.state === 'full' ? '، مكتمل وسيكون التسجيل على قائمة الانتظار' : '');
+    const intro = fit ? 'البرامج المناسبة لعمر ' + age + ' سنة هي: ' : 'لا يوجد برنامج مخصص لهذا العمر بالضبط. البرامج المتاحة هي: ';
+    k.programId = await ask({step: st('البرنامج'), say: intro + list.map(line).join('. ') + '. قل رقم البرنامج أو اسمه. ولسماع شرح عن برنامج قل: اشرح، ثم رقمه.', again: 'قل رقم البرنامج الذي تختاره، أو قل: كرّر، لسماع القائمة من جديد.',
+      show: intro + '\n' + list.map((p, n) => (n + 1) + '. ' + p.name + (p.state === 'full' ? ' (قائمة انتظار)' : '')).join('\n'), type: 'none',
+      choices: list.map((p, n) => ({label: (n + 1) + '. ' + p.name + (p.state === 'full' ? ' ⏳' : ''), value: p.id})),
+      fromChoice: id => { const p = progById(id); return {ok: true, value: id, speak: p.name}; },
+      parse: t => { const n = norm(t); if(/^(اشرح|شرح|وصف|عرفني|احكيلي|احكي)/.test(n)){ const p = choose(list, n.replace(/^\S+\s*(عن\s*)?/, ''), p => p.name); return p ? {info: p.name + '. ' + (p.description || 'لا يوجد وصف مكتوب لهذا البرنامج.') + (p.schedule ? ' المواعيد: ' + p.schedule + '.' : '') + ' ' + (p.state === 'full' ? 'المقاعد مكتملة والتسجيل على قائمة الانتظار.' : p.left != null ? 'المقاعد المتبقية: ' + p.left + '.' : '')} : {err: 'أي برنامج تريد شرحه؟ قل: اشرح، ثم رقمه.'}; }
+        const p = choose(list, t, p => p.name); return p ? {ok: true, value: p.id, speak: p.name + (p.state === 'full' ? '، على قائمة الانتظار' : '')} : {err: 'لم أعرف البرنامج. قل رقمه من القائمة، مثلاً: رقم واحد.'}; }, confirm: 'voice'});
+    const health = await ask({step: st('ملاحظات صحية'), say: 'هل لدى الطالب أي حالة صحية أو حساسية يجب أن ننتبه لها؟ اذكرها، أو قل: لا يوجد.', choices: [{label: 'لا يوجد', value: ''}], parse: t => { const n = norm(t); return /^(لا|لا يوجد|لا شي|لا شيء|ما في|مافي|ما في اشي|مافي اشي|سليم|سليمه|الحمد لله|لا الحمد لله)$/.test(n) ? {ok: true, value: '', speak: 'لا يوجد', sure: true} : {ok: true, value: clean(t), speak: clean(t)}; }, confirm: 'voice'});
+    k.health = health || '';
+  }
+  async function flow(){
+    const run = ++RUN; D = {kids: [], g: {name: '', relation: '', nid: '', phone: '', phone2: '', address: '', heardFrom: ''}, photo: '', agree: false};
+    const max = INFO.maxChildren || 5;
+    await say('أهلاً بك في المساعد الصوتي للتسجيل في برامج مؤسسة سبارك للابتكار والإبداع. سأسألك الأسئلة واحداً تلو الآخر، وأعيد عليك كل إجابة للتأكد منها. ' + (SRok ? 'بعد كل سؤال تكلّم عندما يصبح الزر الكبير أحمر.' : 'اختر من الأزرار أو اكتب إجابتك في المربع.') + ' ويمكنك في أي وقت أن تقول: كرّر، أو: مساعدة.', 'أهلاً بك 👋\nسأسألك سؤالاً سؤالاً وأتأكد من كل إجابة.');
+    let i = 0; do { await kid(i++); } while(D.kids.length < max && await yesNo('هل تريد تسجيل أخ أو أخت آخر في نفس الطلب؟'));
+    const g = D.g, st = s => 'ولي الأمر · ' + s;
+    g.name = await ask({step: st('الاسم'), say: 'الآن بيانات ولي الأمر. ما اسمك الثلاثي؟', parse: t => pName(t, 3), confirm: 'voice'});
+    g.relation = await ask({step: st('صلة القرابة'), say: 'ما صلة قرابتك بالطالب؟ الأب، أم الأم، أم غير ذلك؟', type: 'none', choices: [{label: 'الأب', value: 'الأب'}, {label: 'الأم', value: 'الأم'}, {label: 'أخرى', value: 'أخرى'}], parse: pRel, confirm: 'never'});
+    g.phone = await ask({step: st('رقم الجوال'), say: 'ما رقم جوالك للتواصل وعلى الواتساب؟ عشرة أرقام، قلها رقماً رقماً.', type: 'tel', ph: '059xxxxxxx', parse: pPhone, confirm: 'always'});
+    g.address = await ask({step: st('السكن'), say: 'ما منطقة سكنك؟ المدينة ثم الحي.', parse: t => clean(t).length >= 3 ? {ok: true, value: clean(t), speak: clean(t)} : {err: 'اذكر المدينة والحي.'}, confirm: 'voice'});
+    await consent(run);
+  }
+  async function consent(run){
+    const C = CONSENT(); $v('#voStep').textContent = 'الإقرار';
+    for(;;){
+      await reading('الآن سأقرأ عليك إقرار ولي الأمر. عدد بنوده ' + C.terms.length + '.', C.terms);
+      if(await yesNo('هل توافق على جميع بنود الإقرار التي سمعتها؟', 'هل توافق على جميع بنود الإقرار؟', ['نعم، أوافق ✓', 'لا أوافق'])){ D.agree = true; break; }
+      const again = await yesNo('لا يمكن إرسال الطلب دون الموافقة على الإقرار. هل تريد أن أعيد قراءته عليك؟ قل نعم للإعادة، أو لا للخروج.', null, ['أعد القراءة', 'خروج']);
+      if(!again){ exit(); throw ABORT; }
+    }
+    const ops = PHOTO_ON(), ptxt = o => o.t + '. ' + o.d + (o.k === 'all' && INFO.partners ? ' الشركاء حالياً: ' + INFO.partners + '.' : '');
+    D.photo = await ask({step: 'موافقة التصوير', say: (C.photoIntro || 'موافقة التصوير والنشر.') + ' ' + ops.map((o, n) => 'الخيار رقم ' + (n + 1) + ': ' + ptxt(o)).join(' ') + ' قل رقم الخيار الذي يناسبك.', again: 'قل رقم خيار التصوير الذي يناسبك، أو: كرّر، لسماع الخيارات.',
+      show: 'موافقة التصوير والنشر\n' + ops.map((o, n) => (n + 1) + '. ' + o.t).join('\n'), type: 'none', choices: ops.map((o, n) => ({label: (n + 1) + '. ' + o.t, value: o.k})),
+      fromChoice: k => ({ok: true, value: k, speak: ops.find(o => o.k === k).t}), parse: t => { const o = choose(ops, t, o => o.t); return o ? {ok: true, value: o.k, speak: o.t} : {err: 'قل رقم الخيار، مثلاً: رقم اثنين.'}; }, confirm: 'always'});
+    const sig = await ask({step: 'التوقيع', say: 'التوقيع: سنعتمد موافقتك الصوتية، ونكتب اسمك، ' + D.g.name + '، توقيعاً إلكترونياً على الطلب، مع تاريخ اليوم. هل توافق على اعتماد ذلك توقيعاً لك؟ قل نعم. وإن كنت تفضّل التوقيع بإصبعك على الشاشة قل: إصبع.', show: 'التوقيع الإلكتروني باسم:\n' + D.g.name,
+      type: 'none', choices: [{label: 'نعم، أعتمد توقيعي ✓', value: 'voice'}, {label: '✍️ أوقّع بإصبعي', value: 'finger'}], fromChoice: v => ({ok: true, value: v}),
+      parse: t => /اصبع|بيدي|ارسم|اوقع بنفسي/.test(norm(t)) ? {ok: true, value: 'finger'} : yn(t) === true ? {ok: true, value: 'voice'} : yn(t) === false ? {ok: true, value: 'finger'} : {err: 'قل: نعم، لاعتماد التوقيع. أو قل: إصبع.'}, confirm: 'never'});
+    if(sig === 'finger'){ await say('حسناً. سأفتح لك صفحة التوقيع، وكل بياناتك محفوظة. وقّع داخل المربع ثم اضغط إرسال الطلب.'); handoff(3); throw ABORT; }
+    await review(run);
+  }
+  async function review(run){
+    const rows = D.kids.map((k, n) => { const p = progById(k.programId) || {}; return 'الطالب ' + (ORD[n] || n + 1) + ': ' + k.name + '، رقم الهوية ' + spell(k.nid) + '، العمر ' + ageFrom(k.dob) + ' سنة، برنامج ' + p.name + (p.state === 'full' ? '، على قائمة الانتظار' : '') + '.'; });
+    const txt = 'ملخص الطلب. ' + rows.join(' ') + ' ولي الأمر: ' + D.g.name + '، ' + D.g.relation + '، الجوال ' + spell(D.g.phone) + '، السكن ' + D.g.address + '. هل أرسل الطلب الآن؟';
+    const show = 'ملخص الطلب\n' + D.kids.map(k => '• ' + k.name + ' — ' + ((progById(k.programId) || {}).name || '')).join('\n') + '\nولي الأمر: ' + D.g.name + ' · ' + D.g.phone;
+    const v = await ask({step: 'المراجعة والإرسال', say: txt, show, type: 'none', choices: [{label: '📤 نعم، أرسل الطلب', value: 'send'}, {label: '✏️ أريد تعديل شيء', value: 'edit'}], fromChoice: v => ({ok: true, value: v}),
+      parse: t => /عدل|تعديل|غير|صحح/.test(norm(t)) ? {ok: true, value: 'edit'} : yn(t) === true ? {ok: true, value: 'send'} : yn(t) === false ? {ok: true, value: 'edit'} : {err: 'قل: نعم، للإرسال. أو: تعديل.'}, confirm: 'never'});
+    if(v === 'edit'){ await say('حسناً. سأفتح لك النموذج وفيه كل ما أدخلته، عدّل ما تريد ثم اضغط التالي حتى الإرسال.'); handoff(1); throw ABORT; }
+    await say('جارٍ إرسال الطلب، لحظة من فضلك.', '⏳ جارٍ الإرسال…'); $v('#voCh').innerHTML = ''; $v('#voType').hidden = true; $v('#voMic').hidden = true;
+    commit(); F.signer = D.g.name;
+    STEP = 3; openSheet('form'); renderStep();
+    const res = await submit({signature: typedSig(D.g.name), method: 'voice'}); chk(run);
+    if(res.ok){ const r = LAST.r; exit(true);
+      const w = r.items.filter(x => x.status === 'قائمة الانتظار').length;
+      sayFree('تم استلام طلبك بنجاح. رقم الطلب: ' + spellRef(r.ref) + '. أكرر: ' + spellRef(r.ref) + '. ' + (w ? 'بعض الطلاب على قائمة الانتظار، وسنتواصل معك فور توفر مقعد. ' : '') + 'سيتواصل معك فريق سبارك على الرقم ' + spell(D.g.phone) + ' لتأكيد التسجيل. شكراً لك.');
+      return; }
+    if(res.code === 'CHANGED'){ await say('تم تحديث نص الإقرار للتو، سأقرأ عليك النص الجديد.'); D.agree = false; return consent(run); }
+    const again = await yesNo('تعذّر إرسال الطلب: ' + res.error + '. هل تريد المحاولة مرة أخرى؟', null, ['حاول مرة أخرى', 'افتح النموذج']);
+    if(again) return review(run); handoff(3); throw ABORT;
+  }
+  const spellRef = ref => 'إس بي، ' + spell(String(ref).replace(/^SP-?/i, ''));
+  function sayFree(t){ if(!TTS) return; hush(); chunks(t).forEach(c => { const u = new SpeechSynthesisUtterance(c); u.lang = voice ? voice.lang : 'ar-SA'; if(voice) u.voice = voice; u.rate = rate; TTS.speak(u); }); }
+  function typedSig(name){
+    const c = document.createElement('canvas'); c.width = 900; c.height = 230; const x = c.getContext('2d');
+    x.direction = 'rtl'; x.textAlign = 'center'; x.fillStyle = '#0F172A'; let fs = 74; do { x.font = 'italic 700 ' + fs + 'px Tajawal, "Segoe UI", Tahoma, sans-serif'; fs -= 4; } while(x.measureText(name).width > 840 && fs > 28);
+    x.fillText(name, 450, 120); x.strokeStyle = '#0F172A'; x.lineWidth = 3; x.beginPath(); x.moveTo(120, 150); x.quadraticCurveTo(450, 175, 780, 146); x.stroke();
+    x.font = '600 26px Tajawal, "Segoe UI", Tahoma, sans-serif'; x.fillStyle = '#B45309'; x.fillText('🎙️ موافقة صوتية عبر المساعد الصوتي — ' + new Date().toLocaleDateString('ar-EG'), 450, 205);
+    return c.toDataURL('image/png');
+  }
+  function commit(){
+    if(!D) return;
+    const kids = D.kids.filter(k => k.name || k.nid || k.dob || k.programId);
+    if(kids.length) F.kids = kids.map(k => Object.assign(blankKid(), k));
+    Object.keys(D.g).forEach(f => { if(D.g[f]) F.g[f] = D.g[f]; });
+    if(D.photo) F.photo = D.photo; if(D.agree) F.agree = true; if(D.g.name) F.signer = D.g.name; saveDraft();
+  }
+  function handoff(step){ commit(); exit(true); const d = D || {kids: [], g: {}}; STEP = step; if(step >= 3 && !d.g.phone) STEP = d.kids.length ? 2 : 1; openSheet('form'); renderStep(); }
+
+  /* ---------- open / close ---------- */
+  function open(autostart){
+    if(!INFO || !INFO.open){ toast('التسجيل الإلكتروني مغلق حالياً'); return; }
+    const o = $v('#vo'); o.hidden = false; document.body.style.overflow = 'hidden'; $v('#voForm').hidden = false;
+    $v('#voStep').textContent = ''; $v('#voCh').innerHTML = ''; $v('#voType').hidden = true; $v('#voMic').hidden = true; $v('#voNoMic').hidden = true;
+    $v('#voQ').textContent = 'المساعد الصوتي للتسجيل';
+    $v('#voHeard').textContent = (!TTS ? 'القراءة الصوتية غير مدعومة في هذا المتصفح — ستظهر الأسئلة مكتوبة بخط كبير. ' : '') + (!SRC ? 'الإجابة بالصوت غير مدعومة هنا؛ استخدم الأزرار أو الكتابة (للتحدث استخدم متصفح Chrome).' : '');
+    const go = $v('#voGo'); go.hidden = false; go.focus();
+    if(autostart) start();
+  }
+  function start(){ $v('#voGo').hidden = true; if(busy) return; busy = true; flow().catch(e => { if(e !== ABORT) { console.error(e); $v('#voQ').textContent = 'حدث خطأ غير متوقع: ' + (e.message || e); } }).finally(() => { busy = false; }); }
+  function exit(keep){ RUN++; hush(); stopListen(); skipRead = false; if(pend){ const r = pend; pend = null; r({cmd: 'abort'}); } busy = false; $v('#vo').hidden = true; if(!$$('.sheet.on').length) document.body.style.overflow = ''; if(!keep) { const b = $v('#voiceBtn'); if(b) b.focus(); } }
+  $v('#voGo').onclick = start;
+  $v('#voExit').onclick = () => exit();
+  $v('#voForm').onclick = () => handoff(D && D.agree ? 3 : D && D.g.phone ? 3 : D && D.kids.length && D.kids[0].programId ? 2 : 1);
+  $v('#voMic').onclick = () => { if(listening){ stopListen(); return; } if(!pend){ hush(); return; } listen(); };
+  $v('#voRep').onclick = () => { if(pend) give({cmd: 'repeat'}); else hush(); };
+  $v('#voHelp').onclick = () => { if(pend) give({cmd: 'help'}); };
+  $v('#voSkip').onclick = () => { skipRead = true; hush(); };
+  $v('#voSlow').onclick = () => { rate = rate > 0.8 ? 0.75 : 0.95; $v('#voSlow').textContent = rate < 0.8 ? '🐇 أسرع' : '🐢 أبطأ'; $v('#voSlow').setAttribute('aria-pressed', rate < 0.8); };
+  $v('#voType').addEventListener('submit', e => { e.preventDefault(); const v = $v('#voIn').value.trim(); if(v) give({text: v, via: 'type'}); });
+  $v('#vo').addEventListener('keydown', e => { if(e.key === 'Escape') exit(); });
+  return {open, exit, _t: {pDate, pNid, pPhone, pName, pGender, pRel, yn, choose, onlyDigits}};
+})();
+window.VO = VO; $('#voiceBtn').onclick = () => VO.open(true);
+$('#voSkipLink').onclick = e => { e.preventDefault(); VO.open(true); };
+$('#bigText').onclick = () => { const on = document.documentElement.classList.toggle('big'); $('#bigText').setAttribute('aria-pressed', on); lsSet('spark_reg_big', on ? 1 : 0); };
+if(lsGet('spark_reg_big', 0)) { document.documentElement.classList.add('big'); $('#bigText').setAttribute('aria-pressed', 'true'); }
 
 load();
 if(new URLSearchParams(location.search).get('track') !== null) setTimeout(() => openTrack(), 200);
