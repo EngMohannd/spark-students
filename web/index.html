@@ -2516,7 +2516,7 @@ var qrcode = function() {
 document.documentElement.lang = 'ar';
 document.documentElement.dir = 'rtl';
 const EMBEDDED_SERVER = "https://script.google.com/macros/s/AKfycbzIyoGo8lPYvyzl_OIwqh9fjD4CpU8QycpbJuuqeVFDImUvd9-P8O4ximXxpnz-l9oH/exec";
-const APP_VERSION = '4.1';
+const APP_VERSION = '4.1.1';
 const REG_PAGE_DEFAULT = 'https://engmohannd.github.io/spark-students/register/';
 
 /* ============ PWA: inline manifest + icon ============ */
@@ -3675,6 +3675,7 @@ function renderProgram(v){
       ${has('students_edit') ? '<button class="btn btn-navy" id="autoGroup">تقسيم إلى مجموعات</button>' : ''}
       ${canAttendProg(p) && members.length ? `<button class="btn btn-ghost" id="takeAtt">✓ التحضير${pAtt.total ? ' · ' + rateTxt(pAtt.rate) : ''}</button>` : ''}
       ${has('messages') && members.length ? '<button class="btn" style="background:#16A34A;color:#fff" id="waProg">💬 تذكير الأهالي</button>' : ''}
+      ${state.mode === 'server' && has('programs') ? `<button class="btn btn-ghost" id="pubToggle">${p.isPublic === 'نعم' ? '🙈 إخفاء من صفحة التسجيل' : '🌐 إظهار في صفحة التسجيل'}</button>` : ''}
       ${p.isPublic === 'نعم' && state.mode === 'server' ? '<button class="btn btn-ghost" id="regLinkProg">🔗 رابط التسجيل و QR</button>' : ''}
       ${has('print') && members.length ? '<button class="btn btn-ghost" id="certProg">🏅 الشهادات</button><button class="btn btn-ghost" id="cardProg">🪪 البطاقات</button>' : ''}
     </div>
@@ -3683,9 +3684,9 @@ function renderProgram(v){
   $$('#gTabs .chip', v).forEach(c => c.onclick = () => { ui.progGroup = c.dataset.g; render(true); });
   if($('#editProg', v)) $('#editProg', v).onclick = () => programForm(p);
   if($('#regLinkProg', v)) $('#regLinkProg', v).onclick = () => qrSheet(p);
+  if($('#pubToggle', v)) $('#pubToggle', v).onclick = e => setProgramPublic(p, p.isPublic !== 'نعم', e.currentTarget);
   if($('#delProg', v)) $('#delProg', v).onclick = async () => {
-    const ok = await confirmBox({title:'حذف «' + p.name + '»؟', text:'سيُحذف البرنامج وتسجيل ' + members.length + ' طالب فيه. الطلاب أنفسهم يبقون في السجل.', okText:'حذف البرنامج', danger:true});
-    if(!ok) return; try { await mutate('deleteProgram', {id: p.id}); toast('حُذف البرنامج', 'warn'); go('programs'); } catch(e){ toast(e.message, 'err'); }
+    deleteProgramFlow(p, members.length);
   };
   if($('#addMembers', v)) $('#addMembers', v).onclick = () => pickStudents(p);
   if($('#autoGroup', v)) $('#autoGroup', v).onclick = () => autoGroup(p);
@@ -5041,6 +5042,55 @@ function prospectSheet(p){
   });
 }
 
+/* ---------- show / hide / delete programs on the public registration page ---------- */
+async function setProgramPublic(p, on, btn){
+  if(btn) busy(btn, true);
+  try { await mutate('saveProgram', {program: Object.assign({}, p, {isPublic: on ? 'نعم' : 'لا'})}); p.isPublic = on ? 'نعم' : 'لا'; persist();
+    toast(on ? 'ظهر «' + p.name + '» في صفحة التسجيل' : 'أُخفي «' + p.name + '» من صفحة التسجيل', on ? 'ok' : 'warn'); render(true); }
+  catch(e){ toast(e.message, 'err'); if(btn) busy(btn, false); }
+}
+async function deleteProgramFlow(p, nMembers){
+  let open = [];
+  if(state.mode === 'server' && (has('students_add') || has('students_edit'))){ try { if(!ui.rq || Date.now() - ui.rq.t > 30000){ const r = await api('listRequests'); ui.rq = Object.assign(r, {t: Date.now()}); } open = (ui.rq.requests || []).filter(r => r.programId === p.id && (r.status === 'بانتظار المراجعة' || r.status === 'قائمة الانتظار')); } catch(e){} }
+  const nAtt = state.attendance.filter(a => a.programId === p.id).length;
+  const doDelete = async b => { if(b) busy(b, true);
+    try {
+      for(const r of open){ try { await api('reviewRequest', {id: r.id, decision: 'cancel', note: 'أُلغي البرنامج «' + p.name + '»'}); } catch(e){} }
+      await mutate('deleteProgram', {id: p.id}); if(ui.rq) ui.rq.t = 0; closeSheet(); toast('حُذف البرنامج' + (open.length ? ' وأُلغيت ' + open.length + ' طلبات مرتبطة به' : ''), 'warn'); go('programs');
+    } catch(e){ toast(e.message, 'err'); if(b) busy(b, false); } };
+  if(!nMembers && !open.length && !nAtt){
+    if(await confirmBox({title:'حذف «' + p.name + '»؟', text:'البرنامج فارغ: لا طلاب ولا حضور ولا طلبات تسجيل.', okText:'حذف البرنامج', danger:true})) doDelete();
+    return;
+  }
+  const facts = [nMembers ? nMembers + ' طالب مسجّل' : '', nAtt ? nAtt + ' سجل حضور' : '', open.length ? open.length + ' طلب تسجيل مفتوح (مراجعة/انتظار)' : ''].filter(Boolean);
+  openSheet(`<h3 class="text-lg font-extrabold mb-2">حذف «${esc(p.name)}»؟</h3>
+    <div class="card p-3 mb-3 text-sm leading-7" style="background:var(--warn-bg)">في هذا البرنامج: <b>${esc(facts.join('، '))}</b>.<br>الحذف يمسح تسجيلهم في البرنامج وسجلات حضوره نهائياً${open.length ? '، ويُلغي الطلبات المفتوحة' : ''}. الطلاب أنفسهم يبقون في السجل.</div>
+    ${p.isPublic === 'نعم' && has('programs') ? '<button class="btn btn-amber w-full mb-2" style="min-height:54px" id="dfHide">🙈 إخفاؤه من صفحة التسجيل فقط (مستحسن)</button>' : ''}
+    ${has('programs') && (p.status || 'نشط') !== 'منتهي' ? '<button class="btn btn-ghost w-full mb-2" id="dfEnd">🏁 تحويله إلى «منتهي» مع حفظ بياناته</button>' : ''}
+    <button class="btn btn-danger w-full mb-2" id="dfDel">حذف نهائي</button><button class="btn btn-ghost w-full mb-2" id="dfBack">رجوع</button><div class="pb-2"></div>`, sh => {
+    if($('#dfHide', sh)) $('#dfHide', sh).onclick = () => { closeSheet(); setProgramPublic(p, false); };
+    if($('#dfEnd', sh)) $('#dfEnd', sh).onclick = async e => { const b = e.currentTarget; busy(b, true); try { await mutate('saveProgram', {program: Object.assign({}, p, {status: 'منتهي'})}); p.status = 'منتهي'; closeSheet(); toast('أصبح البرنامج «منتهي» واختفى من صفحة التسجيل'); render(true); } catch(err){ toast(err.message, 'err'); busy(b, false); } };
+    $('#dfBack', sh).onclick = closeSheet;
+    $('#dfDel', sh).onclick = async e => { const b = e.currentTarget; if(await confirmBox({title:'تأكيد الحذف النهائي', text:'لا يمكن التراجع عن حذف «' + p.name + '».', okText:'حذف نهائي', danger:true})) doDelete(b); };
+  });
+}
+function publishCardHtml(){
+  if(!has('programs')) return '';
+  const list = [...state.programs].sort((a, b) => (b.isPublic === 'نعم') - (a.isPublic === 'نعم') || collator.compare(a.name, b.name)); const seats = (ui.rq && ui.rq.seats) || {};
+  const n = list.filter(p => p.isPublic === 'نعم').length;
+  return `<details class="card mb-4 overflow-hidden" ${ui.pubOpen ? 'open' : ''} id="pubCard"><summary class="p-4 font-extrabold flex items-center justify-between cursor-pointer"><span>📚 البرامج المعروضة في الصفحة</span><span class="tag ${n ? 'ok' : 'warn'} num">${fmtNum(n)} من ${fmtNum(list.length)}</span></summary>
+    <div class="px-4 pb-2 muted text-sm leading-6">اضغط الزر لإظهار البرنامج أو إخفائه فوراً، واضغط اسم البرنامج لتعديله. البرامج «المنتهية» تختفي تلقائياً، و«المتوقفة» تظهر بدون تسجيل.</div>
+    ${list.map(p => { const s = seats[p.id]; const pub = p.isPublic === 'نعم';
+      return `<div class="row-item" style="align-items:center"><button class="flex-1 min-w-0 text-right" data-ped="${esc(p.id)}"><span class="font-bold block truncate">${esc(p.name)}</span><span class="muted text-xs num">${p.capacity !== '' && p.capacity != null ? (s ? fmtNum(s.enrolled + s.pending) : fmtNum(enrolledIn(p.id).length)) + ' / ' + fmtNum(p.capacity) + ' مقعد' : 'بدون حد مقاعد'}${(p.status || 'نشط') !== 'نشط' ? ' · ' + esc(p.status) : ''} · تعديل ✎</span></button>
+        <button class="chip shrink-0" style="min-height:40px;${pub ? 'background:var(--ok-bg);color:var(--ok);border-color:var(--ok)' : ''}" data-pub="${esc(p.id)}" aria-pressed="${pub}">${pub ? '🌐 ظاهر' : '🙈 مخفي'}</button></div>`; }).join('') || emptyState('لا توجد برامج', '')}</details>`;
+}
+function bindPublishCard(v){
+  const d = $('#pubCard', v); if(!d) return;
+  d.addEventListener('toggle', () => { ui.pubOpen = d.open; });
+  $$('[data-pub]', d).forEach(b => b.onclick = () => { const p = programById(b.dataset.pub); if(p) setProgramPublic(p, p.isPublic !== 'نعم', b); });
+  $$('[data-ped]', d).forEach(b => b.onclick = () => { const p = programById(b.dataset.ped); if(p) programForm(p); });
+}
+
 /* ---------- التسجيل الإلكتروني للأهالي (v4.1): طلبات، قائمة انتظار، رابط و QR ---------- */
 const REQ_ST = ['بانتظار المراجعة', 'قائمة الانتظار', 'مقبول', 'مرفوض', 'ملغى'];
 const reqTag = s => s === 'مقبول' ? 'ok' : s === 'قائمة الانتظار' ? 'warn' : s === 'مرفوض' ? 'bad' : s === 'ملغى' ? '' : 'amber';
@@ -5088,6 +5138,7 @@ function renderRequests(v){
       <div class="grid grid-cols-3 gap-2"><button class="btn btn-amber" style="min-height:44px" id="rqQr">QR وملصق</button><button class="btn" style="min-height:44px;background:rgba(255,255,255,.12);color:#fff" id="rqCopy">نسخ الرابط</button><button class="btn" style="min-height:44px;background:rgba(255,255,255,.12);color:#fff" id="rqOpen">فتح الصفحة</button></div>
       ${has('admin') ? '<button class="btn" style="min-height:44px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2)" id="rqSet">⚙️ إعدادات صفحة التسجيل</button>' : ''}
     </div></section>
+    ${publishCardHtml()}
     ${!pubProgs.length ? `<section class="card p-4 mb-4" style="border:2px dashed var(--amber)"><div class="font-extrabold mb-1">لا توجد برامج منشورة بعد</div><div class="muted text-sm leading-6">افتح أي برنامج ← «تعديل البرنامج» واختر «يظهر في صفحة التسجيل: نعم»، وحدد عدد المقاعد وأضف صورة.</div>${has('programs') ? '<button class="btn btn-navy w-full mt-3" id="rqToProgs">الذهاب للبرامج</button>' : ''}</section>` : ''}
     ${free.length ? `<section class="card p-4 mb-4" style="background:var(--ok-bg)"><div class="font-extrabold mb-2" style="color:var(--ok)">🎉 مقاعد شاغرة لقائمة الانتظار</div>${free.map(p => { const s = seats[p.id]; const first = (all || []).filter(r => r.programId === p.id && r.status === 'قائمة الانتظار').sort((a, b) => (a.waitPos || 0) - (b.waitPos || 0))[0];
       return first ? `<div class="flex items-center justify-between gap-2 py-2" style="border-top:1px solid rgba(21,128,61,.2)"><span class="text-sm"><b>${esc(p.name)}</b><span class="muted block">${s.left == null ? 'بدون حد مقاعد' : fmtNum(s.left) + ' مقعد شاغر'} · الأول بالانتظار: ${esc(first.childName.split(' ').slice(0, 2).join(' '))}${first.notifiedAt ? ' · أُبلغ ' + fmtDate(first.notifiedAt) : ''}</span></span><button class="btn btn-ghost shrink-0" style="min-height:40px" data-rq="${esc(first.id)}">فتح</button></div>` : ''; }).join('')}</section>` : ''}
@@ -5098,6 +5149,7 @@ function renderRequests(v){
       <span class="flex-1 min-w-0 flex flex-col gap-1"><span class="font-bold truncate">${esc(r.childName)}${r.age !== '' ? ` <span class="muted text-sm num">· ${esc(r.age)} سنة</span>` : ''}</span>
       <span class="flex flex-wrap gap-1.5 text-xs"><span class="tag ${reqTag(r.status)}">${esc(r.status)}${r.status === 'قائمة الانتظار' && r.waitPos ? ' · ' + fmtNum(r.waitPos) : ''}</span><span class="tag">${esc(r.programName)}</span><span class="tag num ltr">${esc(r.ref)}</span>${Number(r.siblings) > 1 ? `<span class="tag">👨‍👧‍👦 ${fmtNum(r.siblings)} إخوة</span>` : ''}${r.existing ? '<span class="tag warn">مسجّل سابقاً</span>' : ''}${r.health ? '<span class="tag bad">⚕️ صحية</span>' : ''}</span>
       <span class="muted text-xs">${esc(r.guardianName)} · <span class="num">${fmtDate(r.createdAt)} ${fmtTime(r.createdAt)}</span></span></span></button>`).join('') : emptyState(ui.rqF === 'بانتظار المراجعة' ? 'لا توجد طلبات بانتظار المراجعة' : 'لا توجد طلبات هنا', 'شارك رابط صفحة التسجيل أو رمز QR مع الأهالي.')}</section>`;
+  bindPublishCard(v);
   $('#rqQr', v).onclick = () => qrSheet(null);
   $('#rqCopy', v).onclick = () => { try { navigator.clipboard.writeText(regPageUrl()).then(() => toast('نُسخ رابط صفحة التسجيل')); } catch(e){ toast(regPageUrl(), 'warn'); } };
   $('#rqOpen', v).onclick = () => openExternal(regPageUrl());
