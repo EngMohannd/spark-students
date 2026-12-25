@@ -75,7 +75,7 @@
 document.documentElement.lang = 'ar';
 document.documentElement.dir = 'rtl';
 const EMBEDDED_SERVER = /*SERVER_URL*/'';
-const APP_VERSION = '4.3';
+const APP_VERSION = '4.4';
 const REG_PAGE_DEFAULT = 'https://engmohannd.github.io/spark-students/register/';
 
 /* ============ PWA: inline manifest + icon ============ */
@@ -149,7 +149,7 @@ const ALIASES = {
   phone: ['رقم جوال ولي الأمر','جوال ولي الأمر','رقم الجوال','الجوال','رقم التواصل','رقم الهاتف','الهاتف','الموبايل','جوال','تواصل','phone','mobile','phone number'],
   address: ['منطقة السكن','العنوان','السكن','مكان السكن','المنطقة','السكن العنوان','address','city','area'],
   category: ['الفئة البرنامج','البرنامج التدريبي','البرنامج','الفئة','الفئة العمرية','المرحلة','المجموعة','المستوى','category','program','group'],
-  grade: ['الصف الدراسي','الصف','التخصص','المرحلة الدراسية','grade','class'],
+  grade: ['الصف الدراسي','الصف الدراسي / الصفة','الصفة','الصف','التخصص','المرحلة الدراسية','grade','class'],
   courses: ['المساقات','المواد المسجلة','المواد','الورشات','الدورات','المساقات المسجلة','courses','subjects','workshops'],
   source: ['مصدر الكشف','المصدر','الكشف','source'],
   notes: ['ملاحظات','ملاحظة','ملاحظات إضافية','تفاصيل','notes','remarks','comments'],
@@ -193,6 +193,24 @@ const norm = s => clean(s).toLowerCase()
   .replace(/[ً-ٰٟـ]/g, '')
   .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
   .replace(/[\/\\\-_|،,.:;()\[\]{}"'«»؟?!*+]/g, ' ').replace(/\s+/g, ' ').trim();
+/* Study level / status list. Known spellings ("ثامن", "صف ثامن", "8", "جامعي"…) map to one label; anything else is kept as typed. */
+const GRADE_CLASSES = ['روضة', ...['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر', 'الحادي عشر', 'الثاني عشر'].map(x => 'الصف ' + x)];
+const GRADE_STATUSES = ['طالب جامعي', 'خريج', 'متدرب'];
+const gradeKey = v => norm(v).replace(/^(ال)?صف /, '').replace(/^ال/, '').replace(/ ال/g, ' ');
+const GRADE_MAP = (() => {
+  const m = {};
+  GRADE_CLASSES.forEach((g, i) => { m[gradeKey(g)] = g; if(i) m[String(i)] = g; });
+  const also = {'روضة': ['رياض أطفال', 'تمهيدي', 'بستان'], 'الصف الأول': ['أول ابتدائي'], 'الصف الحادي عشر': ['أول ثانوي', 'حادي عشر ثانوي'], 'الصف الثاني عشر': ['ثاني ثانوي', 'توجيهي', 'ثانوية عامة'],
+    'طالب جامعي': ['طالب جامعي', 'طالبة جامعية', 'جامعي', 'جامعية', 'جامعة', 'طالب جامعة', 'طالبة جامعة'], 'خريج': ['خريج', 'خريجة', 'خريج جامعي', 'خريجة جامعية', 'خريج جامعة', 'خريجة جامعة'], 'متدرب': ['متدرب', 'متدربة']};
+  Object.keys(also).forEach(g => also[g].forEach(x => { m[gradeKey(x)] = g; }));
+  return m;
+})();
+const canonGrade = v => { const c = clean(v), k = gradeKey(c); return Object.prototype.hasOwnProperty.call(GRADE_MAP, k) ? GRADE_MAP[k] : c; };
+function gradeOptions(value){
+  const cur = canonGrade(value), opt = g => `<option value="${esc(g)}" ${g === cur ? 'selected' : ''}>${esc(g)}</option>`;
+  const other = cur && !GRADE_CLASSES.includes(cur) && !GRADE_STATUSES.includes(cur);
+  return `<option value="">اختر…</option>${other ? `<optgroup label="القيمة المسجلة حالياً">${opt(cur)}</optgroup>` : ''}<optgroup label="الحالة">${GRADE_STATUSES.map(opt).join('')}</optgroup><optgroup label="الصف الدراسي">${GRADE_CLASSES.map(opt).join('')}</optgroup>`;
+}
 const normName = s => norm(s).replace(/\s/g, '').replace(/^ال/, '');
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const collator = new Intl.Collator('ar', {sensitivity:'base', numeric:true});
@@ -717,7 +735,7 @@ function openStudent(id){
     </div>
     <div class="mb-3 text-[.95rem]">
       ${row('رقم الهوية', s.nid, 'num ltr')}${row('تاريخ الميلاد', s.dob ? fmtDate(s.dob) : '', 'num')}${row('العمر', age != null ? age + ' سنة' : '', 'num')}
-      ${row('جوال ولي الأمر', s.phone, 'num ltr')}${row('العنوان', s.address)}${row('الصف الدراسي', s.grade)}${row('المساقات', s.courses)}${row('مصدر الكشف', s.source)}${s.photoConsent ? row('📸 موافقة التصوير', s.photoConsent, /غير موافق/.test(s.photoConsent) ? 'text-red-700' : /بدون إظهار/.test(s.photoConsent) ? 'text-amber-700' : '') : ''}
+      ${row('جوال ولي الأمر', s.phone, 'num ltr')}${row('العنوان', s.address)}${row('الصف الدراسي / الصفة', canonGrade(s.grade))}${row('المساقات', s.courses)}${row('مصدر الكشف', s.source)}${s.photoConsent ? row('📸 موافقة التصوير', s.photoConsent, /غير موافق/.test(s.photoConsent) ? 'text-red-700' : /بدون إظهار/.test(s.photoConsent) ? 'text-amber-700' : '') : ''}
       ${row('أضيف بواسطة', s.createdBy)}${row('تاريخ الإضافة', s.createdAt ? fmtDate(s.createdAt) : '', 'num')}
     </div>
     ${allSt.total ? `<div class="grid grid-cols-4 gap-2 mb-3 text-center">${[['الالتزام', rateTxt(allSt.rate)], ['حاضر', allSt.present + allSt.late], ['غائب', allSt.absent], ['بعذر', allSt.excused]].map(([l, n]) => `<div class="card p-2"><div class="font-extrabold num">${n}</div><div class="muted text-xs">${l}</div></div>`).join('')}</div>` : ''}
@@ -1033,7 +1051,7 @@ function renderRegister(v){
       <div class="field"><label for="fPhone">رقم جوال ولي الأمر <span class="req">*</span></label>
         <input id="fPhone" class="inp num ltr" style="text-align:right" inputmode="tel" maxlength="10" placeholder="059xxxxxxx أو 056xxxxxxx" value="${esc(s.phone)}"><div class="hint" id="hPhone"></div></div>
       <div class="field"><label for="fAddr">منطقة السكن / العنوان</label><input id="fAddr" class="inp" placeholder="مثال: دير البلح - شارع البيئة" value="${esc(s.address)}"></div>
-      <div class="field"><label for="fGrade">الصف الدراسي</label><input id="fGrade" class="inp" placeholder="مثال: الصف الخامس" value="${esc(s.grade || '')}"></div>
+      <div class="field"><label for="fGrade">الصف الدراسي / الصفة</label><select id="fGrade" class="inp">${gradeOptions(s.grade)}</select></div>
       <div class="field"><label for="fNotes">ملاحظات</label><textarea id="fNotes" class="inp" placeholder="صحية، صلة قرابة، ظروف خاصة، اهتمامات…">${esc(s.notes)}</textarea></div>
     </section>
     ${progPick}
@@ -3256,6 +3274,7 @@ function rowsToRecords(rows, det, sheetName){
     rec.gender = /^(ذكر|ولد|m|male|boy|ذ)$/.test(g) ? 'ذكر' : /^(انثي|انثى|بنت|f|female|girl|ا|ث)$/.test(g) ? 'أنثى' : '';
     rec.genderGuessed = false;
     ['address','grade','courses','source','category'].forEach(k => { const val = get(k); rec[k] = typeof val === 'number' && k !== 'grade' ? '' : clean(val); });
+    rec.grade = canonGrade(rec.grade);
     if(rec.courses === 'غير محدد') rec.courses = '';
     let notes = clean(get('notes')); if(notes === '-') notes = '';
     const extras = [];
@@ -3523,6 +3542,7 @@ function studentsSheet(title, list){
     if(c.k === 'createdAt') return s.createdAt ? fmtDate(s.createdAt) : '';
     if(c.k === 'category') return s.category || UNCAT;
     if(c.k === 'programs') return progText(s.id);
+    if(c.k === 'grade') return canonGrade(s.grade);
     return s[c.k] == null ? '' : String(s[c.k]);
   }));
   return styledSheet(title, EXPORT_COLS.map(c => c.h), EXPORT_COLS.map(c => c.w), rows, [1, 7, 9, 11]);
