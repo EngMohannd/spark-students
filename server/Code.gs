@@ -52,22 +52,22 @@ var SH = {
 
 var SCHEMA = {
   students: {
-    keys: ['id', 'name', 'nid', 'dob', 'age', 'gender', 'category', 'programs', 'phone', 'address', 'grade', 'courses', 'source', 'notes', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt', 'photoConsent'],
-    heads: ['المعرف', 'الاسم الرباعي', 'رقم الهوية', 'تاريخ الميلاد', 'العمر', 'الجنس', 'الفئة العمرية', 'البرامج والمجموعات', 'رقم جوال ولي الأمر', 'العنوان', 'الصف الدراسي', 'المساقات', 'مصدر الكشف', 'ملاحظات', 'أضيف بواسطة', 'تاريخ الإضافة', 'آخر تعديل بواسطة', 'تاريخ آخر تعديل', 'موافقة التصوير'],
-    widths: [110, 220, 110, 105, 60, 70, 130, 220, 135, 150, 120, 180, 170, 260, 120, 135, 120, 135, 170],
-    text: ['id', 'nid', 'dob', 'phone']
+    keys: ['id', 'name', 'nid', 'dob', 'age', 'gender', 'category', 'programs', 'phone', 'address', 'grade', 'courses', 'source', 'notes', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt', 'photoConsent', 'wa'],
+    heads: ['المعرف', 'الاسم الرباعي', 'رقم الهوية', 'تاريخ الميلاد', 'العمر', 'الجنس', 'الفئة العمرية', 'البرامج والمجموعات', 'رقم جوال ولي الأمر', 'العنوان', 'الصف الدراسي', 'المساقات', 'مصدر الكشف', 'ملاحظات', 'أضيف بواسطة', 'تاريخ الإضافة', 'آخر تعديل بواسطة', 'تاريخ آخر تعديل', 'موافقة التصوير', 'رقم واتساب'],
+    widths: [110, 220, 110, 105, 60, 70, 130, 220, 135, 150, 120, 180, 170, 260, 120, 135, 120, 135, 170, 140],
+    text: ['id', 'nid', 'dob', 'phone', 'wa']
   },
   programs: {
-    keys: ['id', 'name', 'description', 'target', 'minAge', 'maxAge', 'trainer', 'startDate', 'groups', 'status', 'count', 'createdBy', 'createdAt', 'schedule', 'capacity', 'image', 'isPublic'],
-    heads: ['المعرف', 'اسم البرنامج', 'شرح البرنامج', 'الفئة المستهدفة', 'العمر من', 'العمر إلى', 'المدرب / المسؤول', 'تاريخ البدء', 'المجموعات', 'الحالة', 'عدد الطلاب', 'أنشئ بواسطة', 'تاريخ الإنشاء', 'موعد الجلسات', 'عدد المقاعد', 'صورة البرنامج (رابط)', 'يظهر في صفحة التسجيل'],
-    widths: [110, 180, 320, 140, 70, 70, 150, 105, 200, 80, 85, 120, 135, 200, 90, 220, 110],
-    text: ['id', 'startDate']
+    keys: ['id', 'name', 'description', 'target', 'minAge', 'maxAge', 'trainer', 'startDate', 'groups', 'status', 'count', 'createdBy', 'createdAt', 'schedule', 'capacity', 'image', 'isPublic', 'waGroups'],
+    heads: ['المعرف', 'اسم البرنامج', 'شرح البرنامج', 'الفئة المستهدفة', 'العمر من', 'العمر إلى', 'المدرب / المسؤول', 'تاريخ البدء', 'المجموعات', 'الحالة', 'عدد الطلاب', 'أنشئ بواسطة', 'تاريخ الإنشاء', 'موعد الجلسات', 'عدد المقاعد', 'صورة البرنامج (رابط)', 'يظهر في صفحة التسجيل', 'روابط مجموعات واتساب'],
+    widths: [110, 180, 320, 140, 70, 70, 150, 105, 200, 80, 85, 120, 135, 200, 90, 220, 110, 320],
+    text: ['id', 'startDate', 'waGroups']
   },
   enroll: {
-    keys: ['id', 'programId', 'programName', 'studentId', 'studentName', 'group', 'createdAt', 'createdBy'],
-    heads: ['المعرف', 'معرف البرنامج', 'اسم البرنامج', 'معرف الطالب', 'اسم الطالب', 'المجموعة', 'تاريخ الإضافة', 'بواسطة'],
-    widths: [110, 110, 180, 110, 220, 130, 135, 120],
-    text: ['id', 'programId', 'studentId']
+    keys: ['id', 'programId', 'programName', 'studentId', 'studentName', 'group', 'createdAt', 'createdBy', 'waWelcome', 'waInvite', 'waJoined'],
+    heads: ['المعرف', 'معرف البرنامج', 'اسم البرنامج', 'معرف الطالب', 'اسم الطالب', 'المجموعة', 'تاريخ الإضافة', 'بواسطة', 'تاريخ ترحيب واتساب', 'رابط المجموعة المُرسل', 'انضم إلى المجموعة'],
+    widths: [110, 110, 180, 110, 220, 130, 135, 120, 135, 260, 260],
+    text: ['id', 'programId', 'studentId', 'waWelcome', 'waInvite', 'waJoined']
   },
   cats: {
     keys: ['name', 'min', 'max'],
@@ -118,12 +118,17 @@ var DEFAULT_CATS = [['البراعم', 6, 9], ['الناشئين', 10, 13], ['ا
 /* ===================== Menu & setup ===================== */
 function onOpen() {
   try {
-    SpreadsheetApp.getUi().createMenu('سبارك')
-      .addItem('تحديث الكشوفات المنسقة الآن', 'rebuildViews')
-      .addItem('إعداد / إصلاح النظام', 'setup')
-      .addItem('نسخة احتياطية الآن (Google Drive)', 'weeklyBackup')
+    SpreadsheetApp.getUi().createMenu('⚡ سبارك')
+      .addItem('🏠 الصفحة الرئيسية', 'goHome')
+      .addItem('🔎 بحث عن طالب', 'goSearch')
+      .addItem('🔄 تحديث الكشوفات الآن', 'rebuildViews')
+      .addItem('🎨 إعادة ترتيب وتنسيق الملف', 'formatWorkbook')
+      .addItem('👁️ إظهار / إخفاء أوراق النظام', 'toggleSystemSheets')
+      .addItem('💾 نسخة احتياطية الآن (Google Drive)', 'weeklyBackup')
+      .addItem('🛠️ إعداد / إصلاح النظام', 'setup')
       .addToUi();
   } catch (e) {}
+  goHome();
 }
 
 function setup() {
@@ -168,7 +173,7 @@ function setup() {
     if (!has) ScriptApp.newTrigger('rebuildIfDirty').timeBased().everyMinutes(1).create();
   } catch (e) {}
   installBackupTrigger_();
-  rebuildViews();
+  formatWorkbook(); // includes rebuildViews
   return 'تم إعداد النظام';
 }
 
@@ -399,6 +404,7 @@ function dispatch_(p) {
     case 'deleteUser': needP_(user, 'admin'); return withLock_(function () { return deleteUser_(user, p.username); });
     case 'clock': need_(user, 1); return withLock_(function () { return clock_(user, p); });
     case 'saveStaffSettings': needP_(user, 'admin'); return withLock_(function () { return saveStaffSettings_(user, p.settings || {}); });
+    case 'setWaCode': case 'saveWaGroup': case 'markWa': needP_(user, 'messages'); return withLock_(function () { return waAction_(user, a, p); });
     case 'logSms': needP_(user, 'messages'); return withLock_(function () { return logSms_(user, p.entries || []); }, true);
     case 'saveAttendance':
       if (!has_(user, 'attendance') && !(has_(user, 'attendance_own') && ownPrograms_(user).indexOf(String(p.programId)) >= 0))
@@ -447,6 +453,7 @@ function bootstrap_(user) {
   else if (has_(user, 'programs')) data.users = readAll_('users').filter(function (u) { return u.active !== 'لا'; }).map(function (u) { return { username: u.username, name: u.name, title: u.title || '', role: u.role, active: u.active }; });
   if (has_(user, 'messages')) data.smsLog = smsRecent_();
   data.staffSettings = staffSettings_();
+  data.waSettings = waSettings_();
   if (has_(user, 'students_add') || has_(user, 'students_edit')) { try { data.regPending = pendingRequests_(); } catch (e) {} }
   var shifts = shiftsRecent_(user.level >= 4 ? 62 : 45);
   data.shifts = user.level >= 4 ? shifts : shifts.filter(function (x) { return x.username === user.username; });
@@ -454,7 +461,7 @@ function bootstrap_(user) {
 }
 
 /* ===================== Students ===================== */
-var STUDENT_FIELDS = ['name', 'nid', 'dob', 'age', 'gender', 'category', 'phone', 'address', 'grade', 'courses', 'source', 'notes'];
+var STUDENT_FIELDS = ['name', 'nid', 'dob', 'age', 'gender', 'category', 'phone', 'address', 'grade', 'courses', 'source', 'notes', 'wa'];
 function sanitizeStudent_(s) {
   var o = {};
   STUDENT_FIELDS.forEach(function (k) { o[k] = s[k] === undefined || s[k] === null ? '' : s[k]; });
@@ -465,6 +472,7 @@ function sanitizeStudent_(s) {
   if (o.age !== '' && (isNaN(o.age) || o.age < 0 || o.age > 120)) o.age = '';
   ['address', 'grade', 'courses', 'source', 'category', 'gender'].forEach(function (k) { o[k] = clean_(o[k]); });
   o.notes = String(o.notes || '').trim();
+  o.wa = waNumber_(o.phone, waCodeOf_(s.wa) || waSettings_().code);
   if (o.gender && o.gender !== 'ذكر' && o.gender !== 'أنثى') o.gender = '';
   return o;
 }
@@ -525,6 +533,7 @@ function updateStudent_(user, s) {
   if (row < 0) throw err_('NOT_FOUND', 'الطالب غير موجود، ربما حذفه موظف آخر');
   var all = readAll_('students');
   var cur = all.filter(function (x) { return x.id === s.id; })[0];
+  if (s.wa === undefined) s.wa = cur.wa; // older app versions don't send it: keep the stored prefix
   var o = sanitizeStudent_(s);
   var oldName = cur.name;
   if (o.name.length < 3) throw err_('BAD', 'اسم الطالب إجباري');
@@ -565,6 +574,87 @@ function syncEnrollNames_() {
   var st = {}; readAll_('students').forEach(function (s) { st[s.id] = s.name; });
   var en = readAll_('enroll'); var sh = sheet_('enroll');
   en.forEach(function (e) { if (st[e.studentId] && st[e.studentId] !== e.studentName) sh.getRange(e._row, 5).setValue(st[e.studentId]); });
+}
+
+/* ===================== WhatsApp: country prefix, course groups, invitations ===================== */
+// Local numbers (059/056) may be registered on WhatsApp under +970 or +972, so the prefix is stored per number.
+var WA_CODES = ['970', '972'];
+function waSettings_() {
+  var c = PropertiesService.getScriptProperties().getProperty('waCode');
+  return { code: WA_CODES.indexOf(c) >= 0 ? c : '970' };
+}
+function waCodeOf_(wa) { var m = digits_(wa).match(/^(970|972)5/); return m ? m[1] : ''; }
+function waNumber_(phone, code) { var d = digits_(phone); return phoneValid_(d) ? '+' + code + d.slice(1) : ''; }
+/** Fill the WhatsApp number of students added before this column existed (or edited by hand in the sheet) */
+function waFill_() {
+  var list = readAll_('students'), sh = sheet_('students'), col = SCHEMA.students.keys.indexOf('wa') + 1, def = waSettings_().code;
+  var last = sh.getLastRow(); if (!list.length || last < 2) return;
+  var range = sh.getRange(2, col, last - 1, 1), vals = range.getValues(), changed = false;
+  list.forEach(function (s) {
+    var want = waNumber_(s.phone, waCodeOf_(s.wa) || def);
+    if (String(vals[s._row - 2][0] || '') !== want) { vals[s._row - 2][0] = want; changed = true; }
+  });
+  if (changed) { range.setNumberFormat('@'); range.setValues(vals); }
+}
+function waAction_(user, a, p) {
+  if (a === 'setWaCode') return setWaCode_(user, p);
+  if (limited_(user) && ownPrograms_(user).indexOf(String(p.programId)) < 0) throw err_('FORBIDDEN', 'هذا البرنامج غير مسند إليك');
+  return a === 'saveWaGroup' ? saveWaGroup_(user, p) : markWa_(user, p);
+}
+/** p.phone: change one number. p.asDefault (admin): change the default, and every student when p.all is set */
+function setWaCode_(user, p) {
+  var code = String(p.code || ''); if (WA_CODES.indexOf(code) < 0) throw err_('BAD', 'مقدمة واتساب غير صالحة');
+  var phone = digits_(p.phone);
+  if (p.asDefault) {
+    needP_(user, 'admin');
+    waFill_(); // numbers without a stored prefix keep the old default
+    PropertiesService.getScriptProperties().setProperty('waCode', code);
+  } else if (!phoneValid_(phone)) throw err_('BAD', 'رقم الجوال غير صالح');
+  var own = null;
+  if (!p.asDefault && limited_(user)) { var progs = ownPrograms_(user); own = {}; readAll_('enroll').forEach(function (e) { if (progs.indexOf(e.programId) >= 0) own[e.studentId] = true; }); }
+  var n = 0;
+  if (!p.asDefault || p.all) {
+    var sh = sheet_('students'), col = SCHEMA.students.keys.indexOf('wa') + 1;
+    var last = sh.getLastRow(), list = readAll_('students');
+    if (own && !list.some(function (s) { return digits_(s.phone) === phone && own[s.id]; })) throw err_('FORBIDDEN', 'هذا الرقم ليس لطالب في برامجك');
+    if (list.length) {
+      var range = sh.getRange(2, col, last - 1, 1), vals = range.getValues();
+      list.forEach(function (s) { if (p.asDefault || digits_(s.phone) === phone) { vals[s._row - 2][0] = waNumber_(s.phone, code); n++; } });
+      if (n) { range.setNumberFormat('@'); range.setValues(vals); }
+    }
+  }
+  log_(user.username, 'مقدمة واتساب', '+' + code + (p.asDefault ? ' (افتراضي)' : ' - ' + phone) + ' - ' + n + ' طالب');
+  return { changed: n, waSettings: waSettings_() };
+}
+/** programs.waGroups holds one "group | link" line per WhatsApp group; WA_ALL = the whole program */
+var WA_ALL = 'كل البرنامج';
+function waLinkClean_(v) { var m = String(v || '').match(/chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9_-]{10,40})/); return m ? 'https://chat.whatsapp.com/' + m[1] : ''; }
+function saveWaGroup_(user, p) {
+  var prog = readAll_('programs').filter(function (x) { return x.id === p.programId; })[0];
+  if (!prog) throw err_('NOT_FOUND', 'البرنامج غير موجود');
+  var g = clean_(p.group) || WA_ALL, link = waLinkClean_(p.link);
+  if (p.link && !link) throw err_('BAD', 'رابط المجموعة غير صالح. يجب أن يبدأ بـ https://chat.whatsapp.com/');
+  var lines = String(prog.waGroups || '').split('\n').filter(function (l) { var i = l.lastIndexOf('|'); return i > 0 && clean_(l.slice(0, i)) !== g; });
+  if (link) lines.push(g + ' | ' + link);
+  prog.waGroups = lines.join('\n');
+  sheet_('programs').getRange(prog._row, SCHEMA.programs.keys.indexOf('waGroups') + 1).setValue(prog.waGroups);
+  log_(user.username, link ? 'ربط مجموعة واتساب' : 'إزالة رابط مجموعة واتساب', prog.name + ' - ' + g);
+  return { program: strip_(prog) };
+}
+/** p.set: { waWelcome: ISO date, waInvite: link, waJoined: link } — only the keys that are sent are changed */
+function markWa_(user, p) {
+  var ids = {}; (p.studentIds || []).forEach(function (i) { ids[i] = true; });
+  var set = p.set || {}, vals = {};
+  if (set.waWelcome !== undefined) vals.waWelcome = /^\d{4}-\d{2}-\d{2}T/.test(String(set.waWelcome)) ? String(set.waWelcome).slice(0, 24) : '';
+  if (set.waInvite !== undefined) vals.waInvite = waLinkClean_(set.waInvite);
+  if (set.waJoined !== undefined) vals.waJoined = waLinkClean_(set.waJoined);
+  var sh = sheet_('enroll'), n = 0;
+  readAll_('enroll').forEach(function (e) {
+    if (e.programId !== p.programId || !ids[e.studentId]) return;
+    for (var k in vals) sh.getRange(e._row, SCHEMA.enroll.keys.indexOf(k) + 1).setValue(vals[k]);
+    n++;
+  });
+  return { changed: n };
 }
 
 /* ===================== Programs ===================== */
@@ -919,13 +1009,14 @@ function rebuildIfDirty() {
   try {
     if (props.getProperty('dirty') !== dirty) { /* still changing; rebuild anyway */ }
     props.deleteProperty('dirty');
+    waFill_();
     rebuildViewsInner_();
   } finally { lock.releaseLock(); }
 }
 function rebuildViews() {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
-  try { PropertiesService.getScriptProperties().deleteProperty('dirty'); rebuildViewsInner_(); } finally { lock.releaseLock(); }
+  try { PropertiesService.getScriptProperties().deleteProperty('dirty'); waFill_(); rebuildViewsInner_(true); } finally { lock.releaseLock(); }
 }
 function ageOf_(s) {
   if (s.dob) {
@@ -934,8 +1025,10 @@ function ageOf_(s) {
   }
   return s.age === '' || s.age === null ? '' : Number(s.age);
 }
-function rebuildViewsInner_() {
+/** force = rewrite every view; otherwise only the views whose data changed (keeps the lock short for the app). */
+function rebuildViewsInner_(force) {
   var ss = SpreadsheetApp.getActive();
+  VIEW_STATE = { force: !!force, old: JSON.parse(PropertiesService.getScriptProperties().getProperty('viewSigs') || '{}'), sigs: {}, created: false };
   var students = readAll_('students'), programs = readAll_('programs'), enroll = readAll_('enroll'), cats = readAll_('cats').filter(function (c) { return c.name; });
   var byStudent = {}, byProgram = {};
   var progName = {}; programs.forEach(function (p) { progName[p.id] = p.name; byProgram[p.id] = []; });
@@ -973,7 +1066,7 @@ function rebuildViewsInner_() {
     var c = cats.filter(function (x) { return x.name === k; })[0];
     var range = c && c.min !== '' ? ' (' + c.min + ' - ' + (Number(c.max) >= 99 ? 'فما فوق' : c.max) + ' سنة)' : '';
     var rows = list.map(function (s, i) { return [i + 1, s.name, ageOf_(s), s.gender, s.nid, s.phone, s.address, s.grade, (byStudent[s.id] || []).join('، '), s.notes]; });
-    var name = 'كشف - ' + k;
+    var name = viewName_('كشف - ' + k);
     writeView_(ss, name, 'كشف الفئة العمرية: ' + k + range, ['م', 'الاسم الرباعي', 'العمر', 'الجنس', 'رقم الهوية', 'جوال ولي الأمر', 'العنوان', 'الصف الدراسي', 'البرامج', 'ملاحظات'], [45, 220, 55, 65, 110, 125, 150, 120, 220, 280], rows, null);
     made.push(name);
   });
@@ -981,7 +1074,7 @@ function rebuildViewsInner_() {
   programs.forEach(function (p) {
     var list = byProgram[p.id].sort(function (a, b) { return String(a.group || 'ي').localeCompare(String(b.group || 'ي'), 'ar') || collator(a.s, b.s); });
     var rows = list.map(function (x, i) { return [i + 1, x.group || '—', x.s.name, ageOf_(x.s), x.s.gender, x.s.category, x.s.phone, x.s.notes]; });
-    var name = 'برنامج - ' + p.name;
+    var name = viewName_('برنامج - ' + p.name);
     var sub = 'برنامج: ' + p.name + (p.trainer ? '   |   المسؤول: ' + p.trainer : '') + (p.description ? '   |   ' + String(p.description).slice(0, 180) : '');
     writeView_(ss, name, sub, ['م', 'المجموعة', 'الاسم الرباعي', 'العمر', 'الجنس', 'الفئة العمرية', 'جوال ولي الأمر', 'ملاحظات'], [45, 120, 220, 55, 65, 130, 125, 260], rows, 2);
     made.push(name);
@@ -998,16 +1091,16 @@ function rebuildViewsInner_() {
   var order = { 'يحتاج متابعة': 0, 'تنبيه': 1, 'منتظم': 2 };
   absRows.sort(function (x, y) { return order[x.flag] - order[y.flag] || y.absent - x.absent || String(x.row[1]).localeCompare(String(y.row[1]), 'ar'); });
   var needFollow = absRows.filter(function (x) { return x.flag === 'يحتاج متابعة'; }).length;
-  writeView_(ss, SH.absence, 'تقرير الحضور والغياب   |   يحتاج متابعة: ' + needFollow + ' (3 غيابات أو أكثر، أو التزام أقل من 75%)',
+  writeView_(ss, viewName_(SH.absence), 'تقرير الحضور والغياب   |   يحتاج متابعة: ' + needFollow + ' (3 غيابات أو أكثر، أو التزام أقل من 75%)',
     ['م', 'الاسم الرباعي', 'البرنامج', 'المجموعة', 'الجلسات', 'حاضر', 'متأخر', 'غائب', 'بعذر', 'نسبة الالتزام', 'آخر غياب', 'الحالة', 'جوال ولي الأمر'],
     [45, 220, 170, 110, 70, 60, 60, 60, 60, 95, 100, 110, 125], absRows.map(function (x, i) { x.row[0] = i + 1; return x.row; }), 12);
-  made.push(SH.absence);
+  made.push(viewName_(SH.absence));
   // monthly staff attendance report (current + previous month)
   var shiftsAll = readAll_('shifts'), usersAll = readAll_('users');
   var nowD = new Date(), m0 = tz_(nowD, 'yyyy-MM'), m1 = tz_(new Date(nowD.getFullYear(), nowD.getMonth() - 1, 15), 'yyyy-MM');
   [m0, m1].forEach(function (m, idx) {
     if (idx === 1 && !shiftsAll.some(function (x) { return String(x.date).slice(0, 7) === m; })) return;
-    var nm = 'دوام - ' + m.replace('-', '/');
+    var nm = viewName_('دوام - ' + m.replace('-', '/'));
     writeView_(ss, nm, 'تقرير دوام الموظفين لشهر ' + m.replace('-', '/') + '   |   بدء الدوام: ' + staffSettings_().workStart,
       ['م', 'اسم الموظف', 'اسم المستخدم', 'أيام الحضور', 'مجموع الساعات', 'متوسط الساعات/يوم', 'مرات التأخير', 'دقائق التأخير', 'نسيان الانصراف', 'خارج المركز', 'بدون اتصال'],
       [45, 180, 120, 90, 100, 120, 95, 95, 105, 95, 90], staffMonthRows_(shiftsAll, usersAll, m), null);
@@ -1015,41 +1108,58 @@ function rebuildViewsInner_() {
   });
   var attByProg = {}; att.forEach(function (a) { (attByProg[a.programId] = attByProg[a.programId] || []).push(a); });
   writeStats_(ss, students, programs, byProgram, catNames, attByProg);
-  made.push(SH.stats);
+  made.push(viewName_(SH.stats));
   // remove views that no longer exist
   prev.forEach(function (n) { if (made.indexOf(n) < 0) { var sh = ss.getSheetByName(n); if (sh) ss.deleteSheet(sh); } });
   props.setProperty('views', JSON.stringify(made));
+  props.setProperty('viewSigs', JSON.stringify(VIEW_STATE.sigs));
+  spareRows_(ss);
+  writeHome_(ss, { students: students.length, programs: programs, byProgram: byProgram, groups: groups, follow: needFollow });
+  if (VIEW_STATE.created) orderSheets_(ss);
 }
 function writeView_(ss, name, subtitle, heads, widths, rows, groupCol) {
-  var sh = ss.getSheetByName(name) || ss.insertSheet(name);
   var n = heads.length;
+  if (viewUnchanged_(ss, name, [subtitle, heads, rows])) return;
+  var sh = viewSheet_(ss, name);
+  var oldFilter = takeFilter_(sh);
   sh.clear();
+  try { sh.getRange(1, 1, 4, sh.getMaxColumns()).breakApart(); } catch (e) {}
   try { sh.getBandings().forEach(function (b) { b.remove(); }); } catch (e) {}
   sh.setRightToLeft(true);
   var dateTxt = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy/MM/dd HH:mm');
-  sh.getRange(1, 1, 1, n).merge().setValue(ORG_NAME).setBackground(COLORS.navy).setFontColor(COLORS.white).setFontSize(15).setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle');
-  sh.getRange(2, 1, 1, n).merge().setValue(subtitle + '   |   عدد الطلاب: ' + rows.length + '   |   آخر تحديث: ' + dateTxt).setBackground(COLORS.amberLight).setFontColor(COLORS.navy).setFontWeight('bold').setHorizontalAlignment('center').setWrap(true);
+  homeLink_(ss, sh);
+  sh.getRange(1, 2, 1, n - 1).merge().setValue(ORG_NAME).setBackground(COLORS.navy).setFontColor(COLORS.white).setFontSize(15).setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle');
+  sh.getRange(2, 1, 1, n).merge().setValue(subtitle + '   |   العدد: ' + rows.length + '   |   آخر تحديث: ' + dateTxt).setBackground(COLORS.amberLight).setFontColor(COLORS.navy).setFontWeight('bold').setHorizontalAlignment('center').setWrap(true);
   sh.getRange(3, 1, 1, n).setValues([heads]).setBackground(COLORS.amber).setFontColor('#1A1200').setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle');
   sh.setRowHeight(1, 38); sh.setRowHeight(2, 30); sh.setRowHeight(3, 30);
   if (rows.length) {
     var body = sh.getRange(4, 1, rows.length, n);
-    body.setNumberFormat('@');
-    body.setValues(rows.map(function (r) { return r.map(function (v) { return v === null || v === undefined ? '' : String(v); }); }));
+    // real numbers stay numbers (so sorting by age or absences works); everything else is text
+    var isNum = heads.map(function (h, c) { return rows.some(function (r) { return typeof r[c] === 'number'; }) && rows.every(function (r) { return typeof r[c] === 'number' || r[c] === '' || r[c] === null || r[c] === undefined; }); });
+    var fmts = isNum.map(function (x) { return x ? '0.##' : '@'; }), aligns = heads.map(function (h) { return /ملاحظات|الاسم|اسم الموظف|البرامج/.test(h) ? 'right' : 'center'; });
+    fmts = fmts.map(function (f, c) { return f !== '@' && rows.every(function (r) { return typeof r[c] !== 'number' || r[c] % 1 === 0; }) ? '0' : f; });
+    body.setNumberFormats(rows.map(function () { return fmts; }));
+    body.setValues(rows.map(function (r) { return r.map(function (v, c) { return v === null || v === undefined ? '' : isNum[c] ? v : String(v); }); }));
+    body.setHorizontalAlignments(rows.map(function () { return aligns; })).setWrap(true);
     body.setVerticalAlignment('middle').setBorder(true, true, true, true, true, true, COLORS.line, SpreadsheetApp.BorderStyle.SOLID);
     sh.getRange(4, 1, rows.length, n).applyRowBanding(SpreadsheetApp.BandingTheme.LIGHT_GREY, false, false).setFirstRowColor(COLORS.white).setSecondRowColor(COLORS.zebra);
     sh.getRange(4, 1, rows.length, 1).setHorizontalAlignment('center');
     if (groupCol) sh.getRange(4, groupCol, rows.length, 1).setFontWeight('bold').setFontColor('#B45309');
   } else {
-    sh.getRange(4, 1, 1, n).merge().setValue('لا يوجد طلاب بعد').setHorizontalAlignment('center').setFontColor('#64748B');
+    sh.getRange(4, 1, 1, n).merge().setValue('لا توجد بيانات بعد').setHorizontalAlignment('center').setFontColor('#64748B');
   }
-  for (var i = 0; i < n; i++) sh.setColumnWidth(i + 1, widths[i] || 120);
+  for (var i = 0; i < n; i++) sh.setColumnWidth(i + 1, i ? Math.max(widths[i] || 120, 90) : 45); // room for the filter button beside the title
   sh.setFrozenRows(3);
+  sh.getRange(1, 1, Math.max(rows.length, 1) + 3, n).setFontFamily(FONT);
+  if (rows.length) putFilter_(sh, sh.getRange(3, 1, rows.length + 1, n), oldFilter);
+  statusColors_(sh, heads, 4);
+  finishView_(sh);
   try { sh.setTabColor(groupCol ? COLORS.navy : COLORS.amber); } catch (e) {}
 }
 function writeStats_(ss, students, programs, byProgram, catNames, attByProg) {
   attByProg = attByProg || {};
-  var sh = ss.getSheetByName(SH.stats) || ss.insertSheet(SH.stats, 0);
-  sh.clear(); try { sh.getBandings().forEach(function (b) { b.remove(); }); } catch (e) {}
+  var sh = viewSheet_(ss, viewName_(SH.stats));
+  sh.clear(); try { sh.getRange(1, 1, sh.getMaxRows(), 5).breakApart(); } catch (e) {} try { sh.getBandings().forEach(function (b) { b.remove(); }); } catch (e) {}
   sh.setRightToLeft(true);
   var total = students.length;
   var boys = students.filter(function (s) { return s.gender === 'ذكر'; }).length, girls = students.filter(function (s) { return s.gender === 'أنثى'; }).length;
@@ -1078,14 +1188,17 @@ function writeStats_(ss, students, programs, byProgram, catNames, attByProg) {
   sh.getRange(1, 1, rows.length, 5).setNumberFormat('@').setValues(rows.map(function (r) { return r.map(String); }));
   fmt.forEach(function (f, i) {
     var r = sh.getRange(i + 1, 1, 1, 5);
-    if (f === 'title') { r.merge().setBackground(COLORS.navy).setFontColor(COLORS.white).setFontSize(15).setFontWeight('bold').setHorizontalAlignment('center'); sh.setRowHeight(i + 1, 38); }
+    if (f === 'title') { r = sh.getRange(i + 1, 2, 1, 4); r.merge().setValue(ORG_NAME).setBackground(COLORS.navy).setFontColor(COLORS.white).setFontSize(15).setFontWeight('bold').setHorizontalAlignment('center'); sh.setRowHeight(i + 1, 38); }
     else if (f === 'sub') r.merge().setBackground(COLORS.amberLight).setFontWeight('bold').setHorizontalAlignment('center');
     else if (f === 'head') r.setBackground(COLORS.amber).setFontWeight('bold').setHorizontalAlignment('center');
     else if (f === 'big') r.setFontSize(18).setFontWeight('bold').setHorizontalAlignment('center').setBorder(true, true, true, true, true, true, COLORS.line, SpreadsheetApp.BorderStyle.SOLID);
     else if (f === 'row') r.setHorizontalAlignment('center').setBorder(true, true, true, true, true, true, COLORS.line, SpreadsheetApp.BorderStyle.SOLID);
   });
   [220, 110, 260, 140, 90].forEach(function (w, i) { sh.setColumnWidth(i + 1, w); });
-  try { sh.setTabColor(COLORS.amber); ss.setActiveSheet(sh); ss.moveActiveSheet(1); } catch (e) {}
+  sh.getRange(1, 1, rows.length, 5).setFontFamily(FONT).setVerticalAlignment('middle').setWrap(true);
+  homeLink_(ss, sh);
+  finishView_(sh);
+  try { sh.setTabColor(COLORS.amber); } catch (e) {}
 }
 
 
@@ -1708,4 +1821,249 @@ function uploadProgramImage_(user, p) {
   if (prog) { prog.image = url; updateObj_('programs', prog._row, prog); }
   try { CacheService.getScriptCache().remove('pubInfo'); } catch (e) {}
   return { url: url };
+}
+
+
+/* ===================== مظهر ملف Google Sheet: الصفحة الرئيسية والترتيب والتنسيق =====================
+ * أسماء أوراق البيانات (SH) ثابتة لأن التطبيق يقرأ منها؛ الأيقونات تُضاف لأوراق الكشوفات المولّدة فقط.
+ * formatWorkbook: من القائمة أو setup. الصفحة الرئيسية والكشوفات تتحدّث تلقائياً مع rebuildIfDirty. */
+var FONT = 'Cairo';
+var HOME = '🏠 الرئيسية', SEARCH = '🔎 بحث عن طالب';
+var VIEW_STATE = { force: true, old: {}, sigs: {}, created: false };
+var SYSTEM_KEYS = ['enroll', 'att', 'shifts', 'sms', 'cats', 'users', 'log'];
+var SPARE_ROWS = 300;
+var HIDE_KEYS = { id: 1, programId: 1, studentId: 1, batch: 1, pinHash: 1, inAt: 1, outAt: 1 };
+var STATUS_COLORS = [
+  ['#DCFCE7', '#166534', ['حاضر', 'مقبول', 'منتظم', 'نشط', 'سُجّل', 'مهتم جداً', 'تمت المراجعة', 'نعم']],
+  ['#FEF3C7', '#92400E', ['متأخر', 'بانتظار المراجعة', 'قائمة الانتظار', 'تنبيه', 'جديد', 'ربما', 'معاد للتعديل']],
+  ['#FEE2E2', '#991B1B', ['غائب', 'مرفوض', 'يحتاج متابعة', 'غير مهتم', 'ملغى', 'لا']],
+  ['#E2E8F0', '#334155', ['بعذر', 'منتهي', 'تمت المتابعة']]
+];
+
+function viewName_(base) {
+  var icon = base === SH.stats ? '📊' : base === SH.absence ? '🚨' : base.indexOf('برنامج - ') === 0 ? '🎓' : base.indexOf('دوام - ') === 0 ? '🕘' : '👥';
+  return icon + ' ' + base;
+}
+/** Sheet of a view; a view from before the icons is renamed, so its gid and links stay the same. */
+function viewSheet_(ss, name) {
+  var sh = ss.getSheetByName(name);
+  if (sh) return sh;
+  VIEW_STATE.created = true;
+  sh = ss.getSheetByName(name.slice(name.indexOf(' ') + 1));
+  if (sh) { sh.setName(name); return sh; }
+  return ss.insertSheet(name, ss.getSheets().length);
+}
+function viewUnchanged_(ss, name, data) {
+  var d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(data), Utilities.Charset.UTF_8);
+  var sig = d.slice(0, 6).map(function (b) { return ((b + 256) % 256).toString(16); }).join('.');
+  VIEW_STATE.sigs[name] = sig;
+  return !VIEW_STATE.force && VIEW_STATE.old[name] === sig && !!ss.getSheetByName(name);
+}
+function sheetLink_(sh, label) { return '=HYPERLINK("#gid=' + sh.getSheetId() + '","' + String(label).replace(/"/g, '""') + '")'; }
+function homeLink_(ss, sh) {
+  var home = ss.getSheetByName(HOME) || ss.insertSheet(HOME, 0);
+  sh.getRange(1, 1).setNumberFormat('General').setFormula(sheetLink_(home, sh.getColumnWidth(1) > 100 ? '🏠 الرئيسية' : '🏠'))
+    .setBackground(COLORS.navy).setFontColor(COLORS.white).setFontSize(13).setFontLine('none').setHorizontalAlignment('center').setVerticalAlignment('middle');
+}
+/** Removes the sheet's filter and returns the choices the user had made in it. */
+function takeFilter_(sh) {
+  var keep = [], f = sh.getFilter();
+  if (!f) return keep;
+  try {
+    var rg = f.getRange();
+    for (var c = rg.getColumn(); c <= rg.getLastColumn(); c++) { var cr = f.getColumnFilterCriteria(c); if (cr) keep.push([c, cr.copy().build()]); }
+  } catch (e) {}
+  f.remove();
+  return keep;
+}
+function putFilter_(sh, range, keep) {
+  try {
+    var f = range.createFilter();
+    (keep || []).forEach(function (k) { if (k[0] <= range.getLastColumn()) f.setColumnFilterCriteria(k[0], k[1]); });
+  } catch (e) {}
+}
+/** Colours the words of the status columns (present / absent, accepted / rejected ...). */
+function statusColors_(sh, heads, firstRow) {
+  try {
+    var ranges = [], rules = [];
+    heads.forEach(function (h, i) { if (/^(الحالة|درجة الاهتمام|فعّال|يظهر في صفحة التسجيل)$/.test(h)) ranges.push(sh.getRange(firstRow, i + 1, sh.getMaxRows() - firstRow + 1, 1)); });
+    if (ranges.length) STATUS_COLORS.forEach(function (g) {
+      g[2].forEach(function (w) { rules.push(SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(w).setBackground(g[0]).setFontColor(g[1]).setBold(true).setRanges(ranges).build()); });
+    });
+    sh.setConditionalFormatRules(rules);
+  } catch (e) {}
+}
+/** Generated sheets are rewritten by the system, so Google warns before a manual edit (scripts are not affected). */
+function warnOnEdit_(target, text) {
+  try { target.protect().setDescription(text).setWarningOnly(true); } catch (e) {}
+}
+function finishView_(sh) {
+  try {
+    sh.setHiddenGridlines(true);
+    if (!sh.getProtections(SpreadsheetApp.ProtectionType.SHEET).length) warnOnEdit_(sh, 'ورقة تتحدّث تلقائياً: عدّل البيانات من التطبيق');
+  } catch (e) {}
+}
+/** Keeps empty rows at the end of the data sheets: a write past the last row of the grid fails. */
+function spareRows_(ss) {
+  Object.keys(SCHEMA).forEach(function (key) {
+    var sh = ss.getSheetByName(SH[key]);
+    if (!sh || sh.getMaxRows() - sh.getLastRow() >= SPARE_ROWS) return;
+    sh.insertRowsAfter(sh.getMaxRows(), 1000);
+    styleTable_(sh, SCHEMA[key]); dressTable_(sh, key);
+  });
+}
+
+/* ---- أوراق البيانات ---- */
+function dressTable_(sh, key) {
+  var def = SCHEMA[key], n = def.heads.length, max = sh.getMaxRows();
+  try {
+    sh.getRange(1, 1, max, n).setFontFamily(FONT).setVerticalAlignment('middle');
+    if (key !== 'daily' && max > 1) sh.getRange(2, 1, max - 1, n).setWrapStrategy(key === 'programs' ? SpreadsheetApp.WrapStrategy.WRAP : SpreadsheetApp.WrapStrategy.CLIP);
+    def.widths.forEach(function (w, i) { if (w < 95) sh.setColumnWidth(i + 1, 95); }); // room for the filter button
+    sh.setRowHeight(1, 42);
+    def.keys.forEach(function (k, i) { if (HIDE_KEYS[k]) sh.hideColumns(i + 1); });
+    var nameCol = def.keys.indexOf('name') + 1;
+    if (key === 'programs') sh.setColumnWidth(nameCol, 270);
+    if (key === 'students' || key === 'programs') sh.setFrozenColumns(nameCol);
+    sh.setHiddenGridlines(true);
+    putFilter_(sh, sh.getRange(1, 1, max, n), takeFilter_(sh));
+    if (!sh.getProtections(SpreadsheetApp.ProtectionType.RANGE).length) warnOnEdit_(sh.getRange(1, 1, 1, n), 'صف العناوين: التطبيق يعتمد على ترتيب الأعمدة');
+    sh.setTabColor(SYSTEM_KEYS.indexOf(key) >= 0 ? '#94A3B8' : '#2563EB');
+  } catch (e) { console.warn('dressTable_ ' + key + ': ' + e.message); }
+  statusColors_(sh, def.heads, 2);
+}
+
+/** 🎨 Tidies the whole workbook. Changes the look only: no data row is added, moved or removed. */
+function formatWorkbook() {
+  var ss = SpreadsheetApp.getActive();
+  Object.keys(SCHEMA).forEach(function (key) {
+    var sh = ss.getSheetByName(SH[key]);
+    if (sh) { styleTable_(sh, SCHEMA[key]); dressTable_(sh, key); }
+  });
+  writeSearch_(ss);
+  rebuildViews();
+  orderSheets_(ss);
+  SYSTEM_KEYS.forEach(function (key) { var sh = ss.getSheetByName(SH[key]); if (sh) sh.hideSheet(); });
+  goHome();
+}
+function toggleSystemSheets() {
+  var ss = SpreadsheetApp.getActive();
+  var list = SYSTEM_KEYS.map(function (k) { return ss.getSheetByName(SH[k]); }).filter(Boolean);
+  var show = list.some(function (sh) { return sh.isSheetHidden(); });
+  if (!show) goHome();
+  list.forEach(function (sh) { if (show) sh.showSheet(); else sh.hideSheet(); });
+}
+function goTo_(name) {
+  try { var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(name); if (sh) ss.setActiveSheet(sh); } catch (e) {}
+}
+function goHome() { goTo_(HOME); }
+function goSearch() { goTo_(SEARCH); }
+
+/** Tab order: home, search, statistics, daily work, programs, age lists, staff months, system sheets. */
+function orderSheets_(ss) {
+  var first = [HOME, SEARCH, viewName_(SH.stats), SH.students, SH.programs, SH.requests, SH.prospects, viewName_(SH.absence), SH.daily];
+  var rank = function (sh) {
+    var n = sh.getName(), i = first.indexOf(n);
+    if (i >= 0) return i;
+    if (n.indexOf('🎓') === 0) return 20;
+    if (n.indexOf('👥') === 0) return 21;
+    if (n.indexOf('🕘') === 0) return 22;
+    return 30;
+  };
+  var sheets = ss.getSheets();
+  var want = sheets.map(function (sh, i) { return { sh: sh, r: rank(sh), i: i }; }).filter(function (x) { return !x.sh.isSheetHidden(); });
+  want.sort(function (a, b) { return a.r - b.r || a.i - b.i; });
+  var now = sheets.map(function (sh) { return sh.getSheetId(); });
+  want.forEach(function (x, pos) {
+    var id = x.sh.getSheetId(), at = now.indexOf(id);
+    if (at === pos) return;
+    ss.setActiveSheet(x.sh); ss.moveActiveSheet(pos + 1);
+    now.splice(at, 1); now.splice(pos, 0, id);
+  });
+}
+
+/* ---- الصفحة الرئيسية ---- */
+function writeHome_(ss, d) {
+  var sh = ss.getSheetByName(HOME) || ss.insertSheet(HOME, 0), COLS = 4, row = 1;
+  sh.clear();
+  try { sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).breakApart(); } catch (e) {}
+  sh.setRightToLeft(true);
+  sh.setColumnWidth(1, 24);
+  for (var c = 2; c <= COLS + 1; c++) sh.setColumnWidth(c, 215);
+  var full = function (r) { return sh.getRange(r, 2, 1, COLS); };
+  full(row).merge().setValue('⚡ ' + ORG_NAME).setBackground(COLORS.navy).setFontColor(COLORS.white).setFontSize(20).setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle');
+  sh.setRowHeight(row++, 64);
+  full(row).merge().setValue('سجل الطلاب   |   آخر تحديث: ' + tz_(new Date(), 'yyyy/MM/dd HH:mm') + '   |   اضغط أي زر للانتقال إلى ورقته').setBackground(COLORS.amberLight).setFontColor(COLORS.navy).setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle');
+  sh.setRowHeight(row++, 34);
+  sh.setRowHeight(row++, 14);
+  // key numbers
+  full(row).setValues([['👦 إجمالي الطلاب', '🎓 البرامج', '📝 طلبات بانتظار المراجعة', '🚨 يحتاجون متابعة غياب']]).setBackground(COLORS.zebra).setFontColor('#475569').setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle');
+  sh.setRowHeight(row, 32);
+  full(row + 1).setValues([[d.students, d.programs.length, pendingRequests_(), d.follow]]).setNumberFormat('#,##0').setBackground(COLORS.zebra).setFontColor(COLORS.navy).setFontSize(26).setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle');
+  sh.setRowHeight(row + 1, 58);
+  sh.getRange(row, 2, 2, COLS).setBorder(true, true, true, true, true, null, COLORS.line, SpreadsheetApp.BorderStyle.SOLID);
+  row += 2;
+
+  var section = function (title, items, bg, fg) {
+    items = items.filter(function (x) { return x[0]; });
+    if (!items.length) return;
+    sh.setRowHeight(row++, 14);
+    full(row).merge().setValue(title).setFontColor(COLORS.navy).setFontSize(14).setFontWeight('bold').setHorizontalAlignment('right').setVerticalAlignment('middle')
+      .setBorder(null, null, true, null, null, null, COLORS.amber, SpreadsheetApp.BorderStyle.SOLID_THICK);
+    sh.setRowHeight(row++, 36);
+    for (var i = 0; i < items.length; i += COLS) {
+      var part = items.slice(i, i + COLS);
+      sh.getRange(row, 2, 1, part.length).setFormulas([part.map(function (x) { return sheetLink_(x[0], x[1]); })])
+        .setBackground(bg).setFontColor(fg).setFontLine('none').setFontSize(12).setFontWeight('bold').setWrap(true)
+        .setHorizontalAlignment('center').setVerticalAlignment('middle')
+        .setBorder(true, true, true, true, true, true, COLORS.white, SpreadsheetApp.BorderStyle.SOLID_THICK);
+      sh.setRowHeight(row++, 58);
+    }
+  };
+  var by = function (n) { return ss.getSheetByName(n); };
+  section('العمل اليومي', [
+    [by(SEARCH), '🔎 بحث عن طالب'], [by(SH.students), '👦 كل الطلاب'], [by(SH.requests), '📝 طلبات التسجيل الإلكتروني'], [by(SH.prospects), '📞 طلاب محتملون'],
+    [by(SH.programs), '📚 بيانات البرامج'], [by(SH.daily), '🗒️ التقارير اليومية']
+  ], COLORS.navy, COLORS.white);
+  section('كشوفات البرامج', d.programs.map(function (p) { return [by(viewName_('برنامج - ' + p.name)), '🎓 ' + p.name + '\n' + d.byProgram[p.id].length + ' طالب']; }), COLORS.amberLight, '#78350F');
+  section('كشوفات الفئات العمرية', Object.keys(d.groups).map(function (k) { return [by(viewName_('كشف - ' + k)), '👥 ' + k + '\n' + d.groups[k].length + ' طالب']; }), '#DBEAFE', '#1E3A8A');
+  section('التقارير', [[by(viewName_(SH.stats)), '📊 لوحة الإحصائيات'], [by(viewName_(SH.absence)), '🚨 تقرير الغياب']].concat(
+    ss.getSheets().filter(function (x) { return x.getName().indexOf('🕘') === 0; }).map(function (x) { return [x, x.getName().replace('دوام - ', 'دوام الموظفين ')]; })), '#DCFCE7', '#14532D');
+  sh.setRowHeight(row++, 14);
+  full(row).merge().setValue('أوراق النظام (سجل الحضور، الموظفون، الرسائل، العمليات...) مخفية. لإظهارها: قائمة «⚡ سبارك» ثم «إظهار / إخفاء أوراق النظام».').setFontColor('#64748B').setFontSize(10).setWrap(true).setHorizontalAlignment('center').setVerticalAlignment('middle');
+  sh.setRowHeight(row, 40);
+  sh.getRange(1, 1, row, COLS + 1).setFontFamily(FONT);
+  sh.setFrozenRows(2);
+  finishView_(sh);
+  try { sh.setTabColor(COLORS.navy); } catch (e) {}
+}
+
+/* ---- شاشة البحث ---- */
+var SEARCH_COLS = [['name', 230], ['phone', 130], ['category', 110], ['age', 60], ['gender', 70], ['programs', 260], ['grade', 120], ['nid', 115], ['address', 160], ['notes', 280]];
+function writeSearch_(ss) {
+  var sh = ss.getSheetByName(SEARCH) || ss.insertSheet(SEARCH, 1), n = SEARCH_COLS.length, def = SCHEMA.students;
+  var typed = sh.getRange(3, 2).getValue();
+  sh.clear();
+  try { sh.getRange(1, 1, 4, sh.getMaxColumns()).breakApart(); } catch (e) {}
+  sh.setRightToLeft(true);
+  SEARCH_COLS.forEach(function (c, i) { sh.setColumnWidth(i + 1, c[1]); });
+  var col = function (k) { var i = def.keys.indexOf(k), L = i < 26 ? String.fromCharCode(65 + i) : 'A' + String.fromCharCode(39 + i); return "'" + SH.students + "'!$" + L + '$2:$' + L; };
+  var norm = function (x) { return 'REGEXREPLACE(REGEXREPLACE(REGEXREPLACE(LOWER(' + x + '),"[أإآ]","ا"),"ة","ه"),"ى","ي")'; };
+  sh.getRange(1, 1, 1, n).setBackground(COLORS.navy);
+  sh.getRange(2, 1, 1, n).setBackground(COLORS.amberLight);
+  sh.getRange(1, 2, 1, 5).merge().setValue('🔎 بحث عن طالب').setBackground(COLORS.navy).setFontColor(COLORS.white).setFontSize(16).setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle');
+  sh.getRange(2, 1, 1, 6).merge().setValue('اكتب جزءاً من الاسم أو رقم الجوال أو رقم الهوية في الخانة الصفراء ثم اضغط Enter').setBackground(COLORS.amberLight).setFontColor(COLORS.navy).setHorizontalAlignment('center').setVerticalAlignment('middle');
+  sh.getRange(3, 1).setValue('كلمة البحث ⬅').setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle');
+  sh.getRange(3, 2, 1, 2).merge().setNumberFormat('@').setValue(typed).setBackground('#FEF08A').setFontSize(14).setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle')
+    .setBorder(true, true, true, true, null, null, COLORS.amber, SpreadsheetApp.BorderStyle.SOLID_THICK);
+  sh.getRange(4, 1, 1, n).setValues([SEARCH_COLS.map(function (c) { return def.heads[def.keys.indexOf(c[0])]; })]).setBackground(COLORS.amber).setFontColor('#1A1200').setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle');
+  sh.getRange(5, 1).setFormula('=IF(TRIM($B$3)="","",IFERROR(FILTER({' + SEARCH_COLS.map(function (c) { return col(c[0]); }).join(',') + '},ISNUMBER(FIND(' + norm('TRIM($B$3)') + ',' +
+    norm(col('name') + '&" "&' + col('phone') + '&" "&' + col('nid')) + '))),"لا توجد نتائج"))');
+  sh.setRowHeight(1, 44); sh.setRowHeight(2, 30); sh.setRowHeight(3, 44); sh.setRowHeight(4, 32);
+  sh.getRange(5, 1, sh.getMaxRows() - 4, n).setVerticalAlignment('middle').setHorizontalAlignment('center').setWrap(true);
+  sh.getRange(1, 1, sh.getMaxRows(), n).setFontFamily(FONT);
+  homeLink_(ss, sh);
+  sh.setFrozenRows(4);
+  sh.setHiddenGridlines(true);
+  try { sh.setTabColor(COLORS.amber); } catch (e) {}
 }

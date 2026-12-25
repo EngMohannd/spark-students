@@ -75,7 +75,7 @@
 document.documentElement.lang = 'ar';
 document.documentElement.dir = 'rtl';
 const EMBEDDED_SERVER = /*SERVER_URL*/'';
-const APP_VERSION = '4.3';
+const APP_VERSION = '4.5';
 const REG_PAGE_DEFAULT = 'https://engmohannd.github.io/spark-students/register/';
 
 /* ============ PWA: inline manifest + icon ============ */
@@ -149,7 +149,7 @@ const ALIASES = {
   phone: ['رقم جوال ولي الأمر','جوال ولي الأمر','رقم الجوال','الجوال','رقم التواصل','رقم الهاتف','الهاتف','الموبايل','جوال','تواصل','phone','mobile','phone number'],
   address: ['منطقة السكن','العنوان','السكن','مكان السكن','المنطقة','السكن العنوان','address','city','area'],
   category: ['الفئة البرنامج','البرنامج التدريبي','البرنامج','الفئة','الفئة العمرية','المرحلة','المجموعة','المستوى','category','program','group'],
-  grade: ['الصف الدراسي','الصف','التخصص','المرحلة الدراسية','grade','class'],
+  grade: ['الصف الدراسي','الصف الدراسي / الصفة','الصفة','الصف','التخصص','المرحلة الدراسية','grade','class'],
   courses: ['المساقات','المواد المسجلة','المواد','الورشات','الدورات','المساقات المسجلة','courses','subjects','workshops'],
   source: ['مصدر الكشف','المصدر','الكشف','source'],
   notes: ['ملاحظات','ملاحظة','ملاحظات إضافية','تفاصيل','notes','remarks','comments'],
@@ -193,6 +193,24 @@ const norm = s => clean(s).toLowerCase()
   .replace(/[ً-ٰٟـ]/g, '')
   .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
   .replace(/[\/\\\-_|،,.:;()\[\]{}"'«»؟?!*+]/g, ' ').replace(/\s+/g, ' ').trim();
+/* Study level / status list. Known spellings ("ثامن", "صف ثامن", "8", "جامعي"…) map to one label; anything else is kept as typed. */
+const GRADE_CLASSES = ['روضة', ...['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر', 'الحادي عشر', 'الثاني عشر'].map(x => 'الصف ' + x)];
+const GRADE_STATUSES = ['طالب جامعي', 'خريج', 'متدرب'];
+const gradeKey = v => norm(v).replace(/^(ال)?صف /, '').replace(/^ال/, '').replace(/ ال/g, ' ');
+const GRADE_MAP = (() => {
+  const m = {};
+  GRADE_CLASSES.forEach((g, i) => { m[gradeKey(g)] = g; if(i) m[String(i)] = g; });
+  const also = {'روضة': ['رياض أطفال', 'تمهيدي', 'بستان'], 'الصف الأول': ['أول ابتدائي'], 'الصف الحادي عشر': ['أول ثانوي', 'حادي عشر ثانوي'], 'الصف الثاني عشر': ['ثاني ثانوي', 'توجيهي', 'ثانوية عامة'],
+    'طالب جامعي': ['طالب جامعي', 'طالبة جامعية', 'جامعي', 'جامعية', 'جامعة', 'طالب جامعة', 'طالبة جامعة'], 'خريج': ['خريج', 'خريجة', 'خريج جامعي', 'خريجة جامعية', 'خريج جامعة', 'خريجة جامعة'], 'متدرب': ['متدرب', 'متدربة']};
+  Object.keys(also).forEach(g => also[g].forEach(x => { m[gradeKey(x)] = g; }));
+  return m;
+})();
+const canonGrade = v => { const c = clean(v), k = gradeKey(c); return Object.prototype.hasOwnProperty.call(GRADE_MAP, k) ? GRADE_MAP[k] : c; };
+function gradeOptions(value){
+  const cur = canonGrade(value), opt = g => `<option value="${esc(g)}" ${g === cur ? 'selected' : ''}>${esc(g)}</option>`;
+  const other = cur && !GRADE_CLASSES.includes(cur) && !GRADE_STATUSES.includes(cur);
+  return `<option value="">اختر…</option>${other ? `<optgroup label="القيمة المسجلة حالياً">${opt(cur)}</optgroup>` : ''}<optgroup label="الحالة">${GRADE_STATUSES.map(opt).join('')}</optgroup><optgroup label="الصف الدراسي">${GRADE_CLASSES.map(opt).join('')}</optgroup>`;
+}
 const normName = s => norm(s).replace(/\s/g, '').replace(/^ال/, '');
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const collator = new Intl.Collator('ar', {sensitivity:'base', numeric:true});
@@ -353,7 +371,7 @@ function applyBootstrap(d){
     state.smsLog = d.smsLog.filter(e => e.id && !have.has(e.id)).map(e => ({id: e.id, batch: e.batch, ts: e.at, by: e.by, name: e.name, phone: e.phone, prog: e.prog, group: e.group, status: e.status, err: e.err, text: e.text, synced: true})).concat(mine).sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
   }
   state.backup = d.backup || null;
-  state.users = d.users || []; state.attendance = d.attendance || []; state.shifts = d.shifts || []; state.staffSettings = d.staffSettings || {}; state.regPending = d.regPending || 0; state.sheetUrl = d.sheetUrl || state.sheetUrl; state.lastSync = new Date().toISOString();
+  state.users = d.users || []; state.attendance = d.attendance || []; state.shifts = d.shifts || []; state.staffSettings = d.staffSettings || {}; state.waSettings = d.waSettings || {}; state.regPending = d.regPending || 0; state.sheetUrl = d.sheetUrl || state.sheetUrl; state.lastSync = new Date().toISOString();
   // re-apply pending optimistic ops on top of fresh data
   state.pending.forEach(op => applyLocal(op, true));
 }
@@ -410,6 +428,9 @@ function applyLocal(op, replay){
     case 'setGroups': { const prog = programById(p.programId); if(!prog) break; const cur = p.replace ? [] : splitGroups(prog.groups);
       p.assignments.forEach(a => { const e = state.enrollments.find(x => x.programId === p.programId && x.studentId === a.studentId); if(e) e.group = a.group; if(a.group && !cur.includes(a.group)) cur.push(a.group); });
       prog.groups = cur.join('، '); break; }
+    case 'setWaCode': state.students.forEach(s => { if(p.asDefault ? p.all : digits(s.phone) === digits(p.phone)) s.wa = waNumber(s.phone, p.code); }); if(p.asDefault) state.waSettings = Object.assign({}, state.waSettings, {code: p.code}); break;
+    case 'saveWaGroup': { const prog = programById(p.programId); if(!prog) break; const m = waMap(prog); if(p.link) m[p.group] = p.link; else delete m[p.group]; prog.waGroups = Object.keys(m).map(g => g + ' | ' + m[g]).join('\n'); break; }
+    case 'markWa': state.enrollments.forEach(e => { if(e.programId === p.programId && p.studentIds.includes(e.studentId)) Object.assign(e, p.set); }); break;
     case 'unenroll': state.enrollments = state.enrollments.filter(e => !(e.programId === p.programId && p.studentIds.includes(e.studentId))); break;
   }
 }
@@ -514,8 +535,8 @@ function openExternal(url){
 }
 
 /* ============ Router ============ */
-const TITLES = {login:'تسجيل الدخول', home:'لوحة الإحصائيات', students:'سجل الطلاب', register:'تسجيل طالب جديد', programs:'البرامج التدريبية', program:'تفاصيل البرنامج', more:'المزيد', import:'استيراد ملف Excel', export:'التصدير والنسخ الاحتياطي', users:'المستخدمون والصلاحيات', categories:'الفئات العمرية', account:'حسابي والإعدادات', attend:'التحضير', absence:'تقرير الحضور والغياب', quality:'مركز الجودة', staff:'دوام الموظفين', reports:'تقارير الحضور الدورية', sms:'رسائل SMS', remind:'تذكيرات واتساب', print:'الشهادات والبطاقات', prospects:'طلاب محتملون', daily:'التقارير اليومية', requests:'طلبات التسجيل الإلكتروني'};
-const SUBPAGES = ['program','import','export','users','categories','account','attend','absence','quality','staff','reports','sms','remind','print','prospects','daily','requests'];
+const TITLES = {login:'تسجيل الدخول', home:'لوحة الإحصائيات', students:'سجل الطلاب', register:'تسجيل طالب جديد', programs:'البرامج التدريبية', program:'تفاصيل البرنامج', more:'المزيد', import:'استيراد ملف Excel', export:'التصدير والنسخ الاحتياطي', users:'المستخدمون والصلاحيات', categories:'الفئات العمرية', account:'حسابي والإعدادات', attend:'التحضير', absence:'تقرير الحضور والغياب', quality:'مركز الجودة', staff:'دوام الموظفين', reports:'تقارير الحضور الدورية', sms:'رسائل SMS', remind:'رسائل واتساب', waauto:'مجموعات واتساب والمهام', print:'الشهادات والبطاقات', prospects:'طلاب محتملون', daily:'التقارير اليومية', requests:'طلبات التسجيل الإلكتروني'};
+const SUBPAGES = ['program','import','export','users','categories','account','attend','absence','quality','staff','reports','sms','remind','waauto','print','prospects','daily','requests'];
 let current = 'home';
 const ui = { dirFlag: '', dirCat: '__all', dirProg: '__all', dirSort: 'name', dirQuery: '', dirLimit: 60, editId: null, progId: null, progGroup: '__all', importData: null, attGroup: '__all', attDate: null, attDraft: null };
 function go(name){ if(location.hash !== '#' + name) location.hash = name; else route(); }
@@ -529,7 +550,7 @@ function route(){
   if(h === 'register' && !(ui.editId ? has('students_edit') : has('students_add'))) { toast('صلاحيتك لا تسمح بتسجيل طلاب', 'warn'); h = 'students'; }
   if(['users','categories'].includes(h) && !has('admin')) h = 'more';
   if(h === 'import' && !has('import')) h = 'more';
-  if((h === 'sms' || h === 'remind') && !has('messages')) h = 'more';
+  if((h === 'sms' || h === 'remind' || h === 'waauto') && !has('messages')) h = 'more';
   if(h === 'print' && !has('print')) h = 'more';
   if((h === 'prospects' || h === 'daily') && state.mode !== 'server') h = 'more';
   if(h === 'requests' && !(state.mode === 'server' && (has('students_add') || has('students_edit')))) h = 'more';
@@ -555,13 +576,13 @@ function render(keepScroll){
   $('#screenTitle').textContent = title;
   drawSync();
   const v = $('#view'); v.className = 'max-w-3xl mx-auto' + (keepScroll ? '' : ' screen'); if(!keepScroll) void v.offsetWidth;
-  const fn = {login: renderLogin, home: renderHome, students: renderStudents, register: renderRegister, programs: renderPrograms, program: renderProgram, more: renderMore, import: renderImport, export: renderExport, users: renderUsers, categories: renderCategories, account: renderAccount, attend: renderAttend, absence: renderAbsence, quality: renderQuality, staff: renderStaff, reports: renderReports, sms: renderSms, remind: renderRemind, print: renderPrint, prospects: renderProspects, daily: renderDaily, requests: renderRequests}[current];
+  const fn = {login: renderLogin, home: renderHome, students: renderStudents, register: renderRegister, programs: renderPrograms, program: renderProgram, more: renderMore, import: renderImport, export: renderExport, users: renderUsers, categories: renderCategories, account: renderAccount, attend: renderAttend, absence: renderAbsence, quality: renderQuality, staff: renderStaff, reports: renderReports, sms: renderSms, remind: renderRemind, waauto: renderWaAuto, print: renderPrint, prospects: renderProspects, daily: renderDaily, requests: renderRequests}[current];
   if(keepScroll && (current === 'register' || current === 'import' || current === 'login')) return; // don't wipe forms on background refresh
   fn(v);
   if(keepScroll) window.scrollTo(0, y);
   if(!window.__callResumed && current !== 'login'){ window.__callResumed = true; setTimeout(resumeCallNote, 600); }
 }
-$('#backBtn').onclick = () => { if(current === 'program') go('programs'); else if(current === 'attend') go('program'); else if(['remind', 'print', 'prospects', 'daily', 'requests'].includes(current) && history.length > 1) history.back(); else go('more'); };
+$('#backBtn').onclick = () => { if(current === 'program') go('programs'); else if(current === 'attend') go('program'); else if(['remind', 'waauto', 'print', 'prospects', 'daily', 'requests'].includes(current) && history.length > 1) history.back(); else go('more'); };
 $('#syncBtn').onclick = () => { if(state.mode === 'server') refresh(false); else toast('أنت في الوضع المحلي: البيانات على هذا الجهاز فقط', 'warn'); };
 
 /* ============ Screen: Login ============ */
@@ -628,6 +649,7 @@ function renderHome(v){
   const progs = state.programs.slice(0, 4).map(p => { const n = enrolledIn(p.id).length; return `<button class="row-item w-full text-right" data-prog="${esc(p.id)}"><span class="avatar" style="background:rgba(245,158,11,.16);color:var(--amber-ink)">${esc(clean(p.name).charAt(0))}</span><span class="flex-1 min-w-0"><span class="font-bold block truncate">${esc(p.name)}</span><span class="muted text-sm">${fmtNum(n)} طالب · ${fmtNum(splitGroups(p.groups).length)} مجموعات</span></span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--muted)" stroke-width="2"><path d="m15 6-6 6 6 6"/></svg></button>`; }).join('');
   const recent = [...S].sort((a,b) => String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0, 5);
   const qN = missingIds().size, follow = followIds().size;
+  const waOpen = has('messages') && state.programs.length ? waTasks().filter(t => !t.done).length : 0;
   v.innerHTML = `${clockCard()}
   <section class="hero p-5 mb-4">
     <div class="relative z-10">
@@ -651,6 +673,7 @@ function renderHome(v){
     ${!has('students_add') && state.sheetUrl ? `<button id="openSheet0" class="card p-3 flex flex-col items-center gap-2 text-center min-h-[96px] justify-center"><span class="w-11 h-11 rounded-xl flex items-center justify-center" style="background:var(--ok-bg);color:var(--ok)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg></span><span class="text-sm font-bold leading-tight">فتح Google Sheet</span></button>` : ''}
   </section>
   ${state.mode === 'server' && state.regPending && (has('students_add') || has('students_edit')) ? `<a href="#requests" class="card p-4 mb-4 flex items-center gap-3 tap-card" style="border:2px solid var(--amber);position:relative"><span class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl" style="background:var(--amber);color:var(--on-amber)">📝</span><span class="flex-1"><span class="font-extrabold block">${fmtNum(state.regPending)} ${state.regPending === 1 ? 'طلب تسجيل جديد' : 'طلبات تسجيل جديدة'} من الأهالي</span><span class="muted text-sm">بانتظار المراجعة والاعتماد</span></span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></a>` : ''}
+  ${waOpen ? `<a href="#waauto" class="card p-4 mb-4 flex items-center gap-3 tap-card" style="position:relative" id="waHome"><span class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl" style="background:var(--ok-bg)">💬</span><span class="flex-1"><span class="font-extrabold block">مهام واتساب اليوم: ${fmtNum(waOpen)}</span><span class="muted text-sm">تذكيرات وترحيب وغياب جاهزة للإرسال</span></span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></a>` : ''}
   <section class="grid grid-cols-2 gap-3 mb-5">
     <a href="#students" data-flag="follow" class="card p-4 flex flex-col gap-1 tap-card" style="position:relative"><span class="muted text-sm font-bold">يحتاج متابعة غياب</span><span class="text-3xl font-extrabold num" style="color:${follow ? 'var(--bad)' : 'var(--ok)'}">${fmtNum(follow)}</span><span class="text-xs muted">اضغط لعرض الطلاب</span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></a>
     <a href="#students" data-flag="missing" class="card p-4 flex flex-col gap-1 tap-card" style="position:relative"><span class="muted text-sm font-bold">طلاب بيانات ناقصة</span><span class="text-3xl font-extrabold num" style="color:${qN ? 'var(--warn)' : 'var(--ok)'}">${fmtNum(qN)}</span><span class="text-xs muted">اضغط لعرض الطلاب</span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></a>
@@ -661,6 +684,7 @@ function renderHome(v){
   <section class="card overflow-hidden mb-6">${progs || emptyState('لا توجد برامج بعد', has('programs') ? 'أضف أول برنامج من شاشة البرامج.' : 'سيظهر هنا ما يضيفه المدير.')}</section>
   <div class="flex items-center justify-between mb-3"><h2 class="text-lg font-extrabold">آخر المسجلين</h2><a href="#students" class="text-sm font-bold" style="color:var(--amber-ink)">عرض الكل</a></div>
   <section class="card overflow-hidden">${recent.length ? recent.map(studentRow).join('') : emptyState('لا يوجد طلاب بعد', 'ابدأ باستيراد ملف Excel الحالي أو بتسجيل أول طالب.')}</section>`;
+  if($('#waHome', v)) $('#waHome', v).onclick = () => { ui.waTab = 'tasks'; };
   $$('[data-flag]', v).forEach(a => a.onclick = () => { ui.dirFlag = a.dataset.flag; ui.dirCat = '__all'; ui.dirProg = '__all'; ui.dirQuery = ''; ui.dirLimit = 60; });
   $$('[data-cat]', v).forEach(b => b.onclick = () => { ui.dirCat = b.dataset.cat; ui.dirQuery = ''; ui.dirFlag = ''; go('students'); });
   if($('#qAtt', v)) $('#qAtt', v).onclick = () => {
@@ -717,7 +741,7 @@ function openStudent(id){
     </div>
     <div class="mb-3 text-[.95rem]">
       ${row('رقم الهوية', s.nid, 'num ltr')}${row('تاريخ الميلاد', s.dob ? fmtDate(s.dob) : '', 'num')}${row('العمر', age != null ? age + ' سنة' : '', 'num')}
-      ${row('جوال ولي الأمر', s.phone, 'num ltr')}${row('العنوان', s.address)}${row('الصف الدراسي', s.grade)}${row('المساقات', s.courses)}${row('مصدر الكشف', s.source)}${s.photoConsent ? row('📸 موافقة التصوير', s.photoConsent, /غير موافق/.test(s.photoConsent) ? 'text-red-700' : /بدون إظهار/.test(s.photoConsent) ? 'text-amber-700' : '') : ''}
+      ${row('جوال ولي الأمر', s.phone, 'num ltr')}${validPhone(digits(s.phone)) ? `<div class="flex justify-between items-center gap-4 py-2.5" style="border-bottom:1px solid var(--line)"><span class="muted shrink-0">رقم واتساب</span><span class="flex items-center gap-2"><span class="font-bold num ltr">${esc(waNumber(s.phone))}</span>${has('messages') ? `<button class="tag" style="min-height:32px" id="waSwap">تبديل إلى <span class="ltr" style="display:inline-block">+${waCodeFor(s.phone) === '970' ? '972' : '970'}</span></button>` : ''}</span></div>` : ''}${row('العنوان', s.address)}${row('الصف الدراسي / الصفة', canonGrade(s.grade))}${row('المساقات', s.courses)}${row('مصدر الكشف', s.source)}${s.photoConsent ? row('📸 موافقة التصوير', s.photoConsent, /غير موافق/.test(s.photoConsent) ? 'text-red-700' : /بدون إظهار/.test(s.photoConsent) ? 'text-amber-700' : '') : ''}
       ${row('أضيف بواسطة', s.createdBy)}${row('تاريخ الإضافة', s.createdAt ? fmtDate(s.createdAt) : '', 'num')}
     </div>
     ${allSt.total ? `<div class="grid grid-cols-4 gap-2 mb-3 text-center">${[['الالتزام', rateTxt(allSt.rate)], ['حاضر', allSt.present + allSt.late], ['غائب', allSt.absent], ['بعذر', allSt.excused]].map(([l, n]) => `<div class="card p-2"><div class="font-extrabold num">${n}</div><div class="muted text-xs">${l}</div></div>`).join('')}</div>` : ''}
@@ -727,7 +751,7 @@ function openStudent(id){
       ${has('notes') ? `<div class="flex gap-2 mt-2"><input id="noteIn" class="inp flex-1" placeholder="أضف ملاحظة جديدة…"><button class="btn btn-navy shrink-0" id="noteBtn">إضافة</button></div>` : ''}</div>
     ${has('students_edit') ? `<div class="field mb-4"><label for="moveCat">نقل إلى فئة أخرى</label>
       <div class="flex gap-2"><select id="moveCat" class="inp flex-1">${catOpts}</select><button class="btn btn-navy shrink-0" id="moveBtn">نقل</button></div></div>` : ''}
-    ${validPhone(digits(s.phone)) && has('messages') ? `<button class="btn w-full mb-2" style="background:#16A34A;color:#fff" id="waBtn">💬 تذكير واتساب لولي الأمر</button>` : ''}
+    ${validPhone(digits(s.phone)) && has('messages') ? `<button class="btn w-full mb-2" style="background:#16A34A;color:#fff" id="waBtn">💬 رسالة واتساب لولي الأمر</button>` : ''}
     ${has('print') ? `<div class="grid grid-cols-2 gap-2 mb-2"><button class="btn btn-ghost" id="certBtn">🏅 شهادة PDF</button><button class="btn btn-ghost" id="cardBtn">🪪 بطاقة الطالب</button></div>` : ''}
     ${validPhone(digits(s.phone)) && has('notes') ? `<button class="btn btn-navy w-full mb-2" id="callBtn">📞 اتصال وتسجيل ملاحظة المكالمة</button>` : ''}
     <div class="grid ${['grid-cols-1','grid-cols-2','grid-cols-3'][(has('students_edit') ? 1 : 0) + (has('students_delete') ? 1 : 0)]} gap-2 pb-2">
@@ -743,6 +767,7 @@ function openStudent(id){
       try { await mutate('addNote', {id: s.id, note}); toast('أضيفت الملاحظة'); openStudent(s.id); render(true); } catch(e){ toast(e.message, 'err'); }
     };
     if($('#waBtn', sh)) $('#waBtn', sh).onclick = () => openWaQuick(s);
+    if($('#waSwap', sh)) $('#waSwap', sh).onclick = async e => { const code = waCodeFor(s.phone) === '970' ? '972' : '970'; busy(e.currentTarget, true); try { await waMutate('setWaCode', {phone: digits(s.phone), code}); toast('رقم واتساب: \u200E' + waNumber(s.phone)); } catch(err){ toast(err.message, 'err'); } openStudent(s.id); };
     if($('#certBtn', sh)) $('#certBtn', sh).onclick = () => { closeSheet(); ui.prKind = 'cert'; ui.prSel = [s.id]; ui.prProg = '__sel'; go('print'); };
     if($('#cardBtn', sh)) $('#cardBtn', sh).onclick = () => { closeSheet(); ui.prKind = 'card'; ui.prSel = [s.id]; ui.prProg = '__sel'; go('print'); };
     if($('#callBtn', sh)) $('#callBtn', sh).onclick = () => openCallSheet(s.id, allSt.absent ? 'follow' : 'general');
@@ -1032,14 +1057,18 @@ function renderRegister(v){
         <div id="suggest" class="hint"></div></div>
       <div class="field"><label for="fPhone">رقم جوال ولي الأمر <span class="req">*</span></label>
         <input id="fPhone" class="inp num ltr" style="text-align:right" inputmode="tel" maxlength="10" placeholder="059xxxxxxx أو 056xxxxxxx" value="${esc(s.phone)}"><div class="hint" id="hPhone"></div></div>
+      <div class="field"><label>مقدمة واتساب لهذا الرقم</label><div class="seg" id="waSeg">${WA_CODES.map(c => `<button type="button" class="ltr" data-c="${c}" aria-pressed="${(waCodeOf(s.wa) || waDefCode()) === c}">+${c}</button>`).join('')}</div><div class="hint num" id="hWa"></div></div>
       <div class="field"><label for="fAddr">منطقة السكن / العنوان</label><input id="fAddr" class="inp" placeholder="مثال: دير البلح - شارع البيئة" value="${esc(s.address)}"></div>
-      <div class="field"><label for="fGrade">الصف الدراسي</label><input id="fGrade" class="inp" placeholder="مثال: الصف الخامس" value="${esc(s.grade || '')}"></div>
+      <div class="field"><label for="fGrade">الصف الدراسي / الصفة</label><select id="fGrade" class="inp">${gradeOptions(s.grade)}</select></div>
       <div class="field"><label for="fNotes">ملاحظات</label><textarea id="fNotes" class="inp" placeholder="صحية، صلة قرابة، ظروف خاصة، اهتمامات…">${esc(s.notes)}</textarea></div>
     </section>
     ${progPick}
     <button type="submit" id="regSubmit" class="btn btn-amber w-full text-lg" style="min-height:56px">${editing ? 'حفظ التعديلات' : 'حفظ وتسجيل الطالب'}</button>
   </form>`;
   const f = id => $('#' + id, v);
+  let waCode = waCodeOf(s.wa) || waDefCode(), waTouched = !!editing;
+  const drawWa = () => { const n = waNumber(f('fPhone').value, waCode); $$('#waSeg button', v).forEach(x => x.setAttribute('aria-pressed', x.dataset.c === waCode)); f('hWa').innerHTML = n ? 'رقم واتساب: <span class="ltr" style="display:inline-block">' + esc(n) + '</span>' : ''; };
+  $$('#waSeg button', v).forEach(b => b.onclick = () => { waCode = b.dataset.c; waTouched = true; drawWa(); });
   let gender = s.gender || '', catTouched = !!editing, mode = useDob ? 'dob' : 'age';
   const picked = new Set();
   const setHint = (id, text, cls = '') => { const h = f(id); h.textContent = text; h.className = 'hint ' + cls; };
@@ -1073,6 +1102,7 @@ function renderRegister(v){
     const sib = p.length === 10 ? siblingsOf(editing, p) : [];
     if(sib.length) setHint('hPhone', '👪 الرقم مسجل لـ: ' + sib.map(x => x.name.split(' ').slice(0, 2).join(' ')).join('، ') + ' — قد يكونون إخوة', 'ok');
     f('fPhone').classList.remove('err');
+    if(!waTouched) waCode = waCodeFor(p); drawWa();
   });
   f('fDob').addEventListener('change', suggest);
   f('fAge').addEventListener('input', () => { f('fAge').value = digits(f('fAge').value).slice(0, 2); suggest(); });
@@ -1099,7 +1129,7 @@ function renderRegister(v){
       const ok = await confirmBox({title:'اسم مكرر', text:'يوجد طالب مسجّل بنفس الاسم في «' + (dup.student.category || UNCAT) + '». هل هو طالب مختلف وتريد تسجيله؟', okText:'نعم، سجّله'});
       if(!ok) return;
     }
-    const rec = {name, nid, dob: mode === 'dob' ? f('fDob').value : '', age: age == null ? '' : age, gender, genderGuessed:false, category:cat, phone, address: clean(f('fAddr').value), grade: clean(f('fGrade').value), notes: f('fNotes').value.trim()};
+    const rec = {name, nid, dob: mode === 'dob' ? f('fDob').value : '', age: age == null ? '' : age, gender, genderGuessed:false, category:cat, phone, wa: waNumber(phone, waCode), address: clean(f('fAddr').value), grade: clean(f('fGrade').value), notes: f('fNotes').value.trim()};
     const btn = f('regSubmit'); busy(btn, true);
     try {
       if(editing){
@@ -1111,6 +1141,7 @@ function renderRegister(v){
       for(const pid of picked){ const sel = $(`[data-rpg="${CSS.escape(pid)}"]`, v); await mutate('enroll', {programId: pid, studentIds: [student.id], group: sel ? sel.value : ''}); }
       toast('✓ تم تسجيل ' + name.split(' ')[0] + ' في «' + cat + '»' + (picked.size ? ' و' + picked.size + ' برنامج' : ''));
       render();
+      if(has('messages')) openWaQuick(studentById(student.id) || student, 'welcome');
     } catch(err){ toast(err.message, 'err'); busy(btn, false); }
   });
 }
@@ -1233,7 +1264,7 @@ function renderProgram(v){
       ${has('students_add') ? '<button class="btn btn-amber" id="addMembers">+ إضافة طلاب</button>' : ''}
       ${has('students_edit') ? '<button class="btn btn-navy" id="autoGroup">تقسيم إلى مجموعات</button>' : ''}
       ${canAttendProg(p) && members.length ? `<button class="btn btn-ghost" id="takeAtt">✓ التحضير${pAtt.total ? ' · ' + rateTxt(pAtt.rate) : ''}</button>` : ''}
-      ${has('messages') && members.length ? '<button class="btn" style="background:#16A34A;color:#fff" id="waProg">💬 تذكير الأهالي</button>' : ''}
+      ${has('messages') && members.length ? '<button class="btn" style="background:#16A34A;color:#fff" id="waProg">💬 تذكير الأهالي</button><button class="btn btn-ghost" id="waGrp">👥 مجموعات واتساب</button>' : ''}
       ${state.mode === 'server' && has('programs') ? `<button class="btn btn-ghost" id="pubToggle">${p.isPublic === 'نعم' ? '🙈 إخفاء من صفحة التسجيل' : '🌐 إظهار في صفحة التسجيل'}</button>` : ''}
       ${p.isPublic === 'نعم' && state.mode === 'server' ? '<button class="btn btn-ghost" id="regLinkProg">🔗 رابط التسجيل و QR</button>' : ''}
       ${has('print') && members.length ? '<button class="btn btn-ghost" id="certProg">🏅 الشهادات</button><button class="btn btn-ghost" id="cardProg">🪪 البطاقات</button>' : ''}
@@ -1251,6 +1282,7 @@ function renderProgram(v){
   if($('#autoGroup', v)) $('#autoGroup', v).onclick = () => autoGroup(p);
   if($('#takeAtt', v)) $('#takeAtt', v).onclick = () => { ui.attGroup = ui.progGroup; ui.attDate = todayISO(); ui.attDraft = null; go('attend'); };
   if($('#waProg', v)) $('#waProg', v).onclick = () => { ui.rmProg = p.id; ui.rmGroup = ui.progGroup; ui.rmTpl = 'session'; ui.rmSent = null; go('remind'); };
+  if($('#waGrp', v)) $('#waGrp', v).onclick = () => { ui.waTab = 'groups'; ui.waProg = p.id; go('waauto'); };
   if($('#certProg', v)) $('#certProg', v).onclick = () => { ui.prKind = 'cert'; ui.prProg = p.id; ui.prGroup = ui.progGroup; go('print'); };
   if($('#cardProg', v)) $('#cardProg', v).onclick = () => { ui.prKind = 'card'; ui.prProg = p.id; ui.prGroup = ui.progGroup; go('print'); };
   $$('[data-mid]', v).forEach(b => b.onclick = () => memberSheet(p, b.dataset.mid));
@@ -1378,7 +1410,8 @@ function renderMore(v){
       ${item('prospects', 'طلاب محتملون', 'المهتمون بالتسجيل من مساعد الاتصال — تسجيلهم بضغطة', I('<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20a6.5 6.5 0 0 1 11-4.7M18 14v6M15 17h6"/>'), state.mode === 'server' && (has('students_add') || has('students_edit')))}
     </section>
     <section class="card overflow-hidden mb-4">
-      ${item('remind', 'تذكيرات واتساب لأولياء الأمور', 'موعد الجلسة، غياب اليوم، متابعة الغياب — بضغطة واحدة', I('<path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-1 .8a4 4 0 0 1-2.1-2.1l.8-1-1-2z"/>'), has('messages'))}
+      ${item('waauto', 'مجموعات واتساب والمهام', 'مجموعة لكل دورة، ومهام اليوم جاهزة للإرسال', I('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18.5 20a6.5 6.5 0 0 0-2.5-5.1"/>'), has('messages'))}
+      ${item('remind', 'رسائل واتساب لأولياء الأمور', 'ترحيب، موعد الجلسة، غياب اليوم، متابعة الغياب', I('<path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-1 .8a4 4 0 0 1-2.1-2.1l.8-1-1-2z"/>'), has('messages'))}
       ${item('sms', 'رسائل SMS لأولياء الأمور', 'إرسال جماعي لمجموعة أو برنامج عبر شريحة الهاتف', I('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/>'), has('messages'))}
       ${item('print', 'الشهادات وبطاقات الطلاب', 'شهادات مشاركة وتفوق وبطاقات تعريف بشعار سبارك — PDF', I('<circle cx="12" cy="9" r="5"/><path d="m8.5 13-1.5 8 5-3 5 3-1.5-8"/>'), has('print'))}
     </section>
@@ -1464,7 +1497,7 @@ function qualityIssues(){
   return out;
 }
 function waLink(phone, text){
-  let p = digits(phone); if(p.startsWith('0')) p = '970' + p.slice(1);
+  let p = digits(phone); if(p.startsWith('0')) p = waCodeFor(p) + p.slice(1);
   return 'https://wa.me/' + p + '?text=' + encodeURIComponent(text);
 }
 function absenceMsg(s, p, st){
@@ -2248,6 +2281,10 @@ const shortName = s => clean(s && s.name).split(' ').slice(0, 2).join(' ');
 
 /* ---------- WhatsApp templates ---------- */
 const RM_TPLS = [
+  {k:'welcome', l:'👋 ترحيب', d:'رسالة التعريف الأولى للطالب الجديد، ومعها رابط مجموعة الدورة',
+    t:'أهلاً وسهلاً بكم في {المؤسسة} 🌟\nسعداء بانضمام {الطالب} إلى برنامج «{البرنامج}»{المجموعة}.\n🗓️ المواعيد: {الموعد}{رابط_المجموعة}\n\nاحفظوا رقمنا ليصلكم كل جديد، ونحن جاهزون لأي استفسار.'},
+  {k:'invite', l:'🔗 دعوة للمجموعة', d:'إرسال رابط مجموعة الواتساب لمن لم يصله بعد',
+    t:'تحية طيبة من {المؤسسة} 🌟\nأنشأنا مجموعة واتساب خاصة ببرنامج «{البرنامج}»{المجموعة} لمتابعة {الطالب}: المواعيد والمهام والإعلانات.{رابط_المجموعة}'},
   {k:'session', l:'⏰ موعد الجلسة', d:'تذكير الأهالي بموعد الجلسة القادمة',
     t:'تحية طيبة من {المؤسسة} 🌟\nنذكّركم بموعد جلسة {الطالب} في برنامج «{البرنامج}»{المجموعة}:\n🗓️ {الموعد}\nننتظر {حضوره} في الموعد، وشكراً لتعاونكم.'},
   {k:'absent', l:'❗ غياب اليوم', d:'الطلاب المسجّلون «غائب» في تاريخ محدد',
@@ -2257,7 +2294,7 @@ const RM_TPLS = [
   {k:'custom', l:'✏️ رسالة مخصصة', d:'اكتب رسالتك لطلاب برنامج أو مجموعة',
     t:'تحية طيبة من {المؤسسة}،\nبخصوص {الطالب} في برنامج «{البرنامج}»: '},
 ];
-const RM_VARS = ['{الطالب}', '{الاسم}', '{البرنامج}', '{المجموعة}', '{الموعد}', '{التاريخ}', '{عدد_الغياب}'];
+const RM_VARS = ['{رابط_المجموعة}', '{الطالب}', '{الاسم}', '{البرنامج}', '{المجموعة}', '{الموعد}', '{التاريخ}', '{عدد_الغياب}'];
 const WA_TPL_LS = 'spark_wa_tpl_v1', WA_SENT_LS = 'spark_wa_sent_v1';
 function rmTplText(k){ const saved = lsJson(WA_TPL_LS, {}); return saved[k] || RM_TPLS.find(t => t.k === k).t; }
 /** fill a template for one or more students that share a guardian phone */
@@ -2270,6 +2307,7 @@ function fillTpl(tpl, ctx){
     '{البرنامج}': ctx.prog ? ctx.prog.name : '', '{المجموعة}': ctx.group ? ' (' + ctx.group + ')' : '',
     '{الموعد}': ctx.when || 'سنبلغكم بالموعد قريباً', '{التاريخ}': ctx.date ? dayName(ctx.date) + ' ' + fmtDate(ctx.date) : fmtDate(todayISO()),
     '{عدد_الغياب}': ctx.st ? String(ctx.st.absent) : '', '{آخر_غياب}': ctx.st && ctx.st.lastAbsent ? fmtDate(ctx.st.lastAbsent) : '—',
+    '{رابط_المجموعة}': ctx.link ? '\n\n👥 مجموعة الواتساب الخاصة بالدورة:\n' + ctx.link : '',
     '{غاب}': one ? GW(one, 'تغيّب', 'تغيّبت', 'تغيّب/ت') : (allF ? 'تغيّبن' : 'تغيّبوا'),
     '{له}': one ? GW(one, 'له', 'لها', 'له/ا') : (allF ? 'لهن' : 'لهم'),
     '{حضوره}': one ? GW(one, 'حضوره', 'حضورها', 'الحضور') : (allF ? 'حضورهن' : 'حضورهم'),
@@ -2277,9 +2315,9 @@ function fillTpl(tpl, ctx){
   return tpl.replace(/\{[^}]+\}/g, m => map[m] != null ? map[m] : m);
 }
 function waSentStore(){ const o = lsJson(WA_SENT_LS, {}); const cut = Date.now() - 3 * 86400000; Object.keys(o).forEach(k => { if(o[k] < cut) delete o[k]; }); return o; }
-function logWa(rows, prog, text){
+function logWa(rows, prog, text, tag){
   if(!has('messages')) return;
-  state.smsLog = state.smsLog || []; const ts = new Date().toISOString(), batch = 'wa-' + todayISO();
+  state.smsLog = state.smsLog || []; const ts = new Date().toISOString(), batch = 'wa-' + todayISO() + (tag ? '-' + tag : '');
   rows.forEach(r => state.smsLog.push({id: uid(), batch, ts, name: r.students.map(s => s.name).join(' + '), phone: digits(r.phone), prog: prog ? prog.name : '', group: r.group || '', text, status: 'whatsapp', err: '', by: state.me ? state.me.name : '', synced: state.mode === 'server' ? false : undefined}));
   persist(); smsFlush();
 }
@@ -2296,14 +2334,15 @@ function rmRows(tplK, pid, grp, date, merge){
     absenceRows(pid).forEach(x => { if(x.flag !== 'يحتاج متابعة' || !inGrp(x.group)) return; items.push({s: x.s, prog: x.p, group: x.group, st: x.st}); });
   } else {
     const progs = pid === '__all' ? state.programs.filter(p => p.status !== 'منتهي') : [programById(pid)].filter(Boolean);
-    progs.forEach(p => enrolledIn(p.id).forEach(x => { if(inGrp(x.e.group)) items.push({s: x.s, prog: p, group: x.e.group}); }));
+    progs.forEach(p => enrolledIn(p.id).forEach(x => { if(inGrp(x.e.group) && !(tplK === 'invite' && !waGroupLink(p, x.e.group))) items.push({s: x.s, prog: p, group: x.e.group, e: x.e}); }));
   }
   const rows = []; const byKey = new Map();
   items.sort((a, b) => collator.compare(a.prog.name, b.prog.name) || byName(a.s, b.s)).forEach(it => {
     const ph = digits(it.s.phone); const ok = validPhone(ph);
-    const key = merge && ok ? it.prog.id + '|' + ph : it.prog.id + '|' + it.s.id;
-    if(byKey.has(key)){ const r = byKey.get(key); if(!r.students.includes(it.s)) r.students.push(it.s); return; }
-    const r = {key, phone: ph, ok, prog: it.prog, group: it.group, st: it.st, students: [it.s]}; byKey.set(key, r); rows.push(r);
+    const link = waGroupLink(it.prog, it.group), perGroup = tplK === 'welcome' || tplK === 'invite'; // siblings in different groups get different links
+    const key = merge && ok ? it.prog.id + '|' + ph + (perGroup ? '|' + (it.group || '') : '') : it.prog.id + '|' + it.s.id;
+    if(byKey.has(key)){ const r = byKey.get(key); if(!r.students.includes(it.s)){ r.students.push(it.s); r.ens.push(it.e); } return; }
+    const r = {key, phone: ph, ok, prog: it.prog, group: it.group, st: it.st, link, students: [it.s], ens: [it.e]}; byKey.set(key, r); rows.push(r);
   });
   return rows;
 }
@@ -2317,8 +2356,10 @@ function renderRemind(v){
   const tplText = ui.rmText != null && ui.rmTextFor === ui.rmTpl ? ui.rmText : rmTplText(ui.rmTpl);
   const rows = rmRows(ui.rmTpl, ui.rmProg, ui.rmGroup, ui.rmDate, ui.rmMerge);
   const sent = waSentStore(); const sk = r => todayISO() + '|' + ui.rmTpl + '|' + r.key;
-  const done = rows.filter(r => sent[sk(r)]).length, sendable = rows.filter(r => r.ok);
-  const ctxOf = r => ({students: r.students, prog: r.prog, group: r.group, st: r.st, date: ui.rmDate, when: ui.rmProg === '__all' ? (r.prog.schedule || ui.rmWhen) : ui.rmWhen});
+  const tag = ui.rmTpl === 'absent' || ui.rmTpl === 'session' ? ui.rmTpl + '-' + ui.rmDate : ui.rmTpl; // shared between staff through the message log
+  const isSent = r => ui.rmTpl === 'welcome' ? r.ens.every(e => e && e.waWelcome) : ui.rmTpl === 'invite' ? r.ens.every(e => e && (e.waInvite === r.link || e.waJoined === r.link)) : !!sent[sk(r)] || (ui.rmTpl === 'absent' && waLogged('-' + tag, r.phone, r.prog.name));
+  const done = rows.filter(r => r.ok && isSent(r)).length, sendable = rows.filter(r => r.ok);
+  const ctxOf = r => ({students: r.students, prog: r.prog, group: r.group, st: r.st, link: r.link, date: ui.rmDate, when: ui.rmProg === '__all' ? (r.prog.schedule || ui.rmWhen) : ui.rmWhen});
   v.innerHTML = `
     <section class="card p-4 mb-3 flex flex-col gap-3">
       <div class="grid grid-cols-2 gap-2" id="rmTpls">${RM_TPLS.map(t => `<button class="chip justify-center" style="min-height:48px" data-t="${t.k}" aria-pressed="${ui.rmTpl === t.k}">${t.l}</button>`).join('')}</div>
@@ -2332,18 +2373,19 @@ function renderRemind(v){
       <label class="flex items-center gap-3 min-h-[40px]"><input type="checkbox" id="rmMerge" class="w-5 h-5" ${ui.rmMerge ? 'checked' : ''}><span class="text-sm font-bold">رسالة واحدة للإخوة (نفس رقم ولي الأمر)</span></label>
     </section>
     <section class="hero p-4 mb-3"><div class="relative z-10 flex items-center gap-3">
-      <div class="flex-1"><div class="text-2xl font-extrabold num">${fmtNum(done)} <span class="text-base">من</span> ${fmtNum(sendable.length)}</div><div class="text-xs" style="color:#CBD5E1">رسالة أُرسلت اليوم${rows.length - sendable.length ? ' · ' + (rows.length - sendable.length) + ' بدون رقم صالح' : ''}</div></div>
+      <div class="flex-1"><div class="text-2xl font-extrabold num">${fmtNum(done)} <span class="text-base">من</span> ${fmtNum(sendable.length)}</div><div class="text-xs" style="color:#CBD5E1">${ui.rmTpl === 'welcome' || ui.rmTpl === 'invite' ? 'أُرسلت إليهم الرسالة' : 'رسالة أُرسلت اليوم'}${rows.length - sendable.length ? ' · ' + (rows.length - sendable.length) + ' بدون رقم صالح' : ''}</div></div>
       <button class="btn" style="background:#22C55E;color:#04210F;min-height:52px" id="rmNext" ${sendable.length && done < sendable.length ? '' : 'disabled'}>💬 إرسال التالي</button>
     </div></section>
-    <p class="muted text-xs mb-2 leading-5">يفتح كل زر محادثة واتساب جاهزة بالنص؛ اضغط «إرسال» في واتساب ثم ارجع للتطبيق للتالي. الرقم 059/056 يُحوّل تلقائياً إلى ‎+970.</p>
+    <p class="muted text-xs mb-2 leading-5">يفتح كل زر محادثة واتساب جاهزة بالنص؛ اضغط «إرسال» في واتساب ثم ارجع للتطبيق للتالي. تُضاف مقدمة الدولة للرقم تلقائياً، وإن لم يفتح الرقم بدّلها بين ‎+970 و‎+972 من ملف الطالب.</p>
     <section class="card overflow-hidden mb-6" id="rmList">${rows.length ? rows.map((r, i) => `<div class="row-item" data-ri="${i}">
       <button class="flex-1 min-w-0 text-right flex flex-col gap-1" data-prev="${i}"><span class="font-bold truncate">${esc(r.students.map(s => r.students.length > 1 ? shortName(s) : s.name).join(' + '))}</span>
       <span class="flex flex-wrap gap-1.5 text-xs"><span class="tag">${esc(r.prog.name)}${r.group ? ' · ' + esc(r.group) : ''}</span>${r.ok ? `<span class="tag num ltr">${esc(r.phone)}</span>` : '<span class="tag bad">لا يوجد رقم صالح</span>'}${r.students.length > 1 ? `<span class="tag amber">${r.students.length} إخوة</span>` : ''}${r.st ? `<span class="tag bad num">غياب ${r.st.absent}</span>` : ''}</span></button>
-      ${r.ok ? `<button class="btn shrink-0" style="min-height:44px;padding:0 1rem;${sent[sk(r)] ? 'background:var(--ok-bg);color:var(--ok)' : 'background:#16A34A;color:#fff'}" data-send="${i}">${sent[sk(r)] ? '✓ أُرسلت' : 'إرسال'}</button>` : ''}</div>`).join('')
-      : emptyState(ui.rmTpl === 'absent' ? 'لا يوجد غياب مسجّل في هذا التاريخ' : ui.rmTpl === 'follow' ? 'لا يوجد طلاب يحتاجون متابعة' : 'لا يوجد طلاب', ui.rmTpl === 'absent' ? 'سجّل التحضير أولاً أو غيّر التاريخ.' : 'غيّر البرنامج أو المجموعة.')}</section>`;
+      ${r.ok ? `<button class="btn shrink-0" style="min-height:44px;padding:0 1rem;${isSent(r) ? 'background:var(--ok-bg);color:var(--ok)' : 'background:#16A34A;color:#fff'}" data-send="${i}">${isSent(r) ? '✓ أُرسلت' : 'إرسال'}</button>` : ''}</div>`).join('')
+      : emptyState(ui.rmTpl === 'absent' ? 'لا يوجد غياب مسجّل في هذا التاريخ' : ui.rmTpl === 'follow' ? 'لا يوجد طلاب يحتاجون متابعة' : ui.rmTpl === 'invite' ? 'لا توجد مجموعة واتساب مربوطة' : 'لا يوجد طلاب', ui.rmTpl === 'absent' ? 'سجّل التحضير أولاً أو غيّر التاريخ.' : ui.rmTpl === 'invite' ? 'أنشئ المجموعة واربطها من شاشة «مجموعات واتساب والمهام».' : 'غيّر البرنامج أو المجموعة.')}</section>`;
   const text = () => $('#rmText', v).value;
   const send = i => { const r = rows[i]; if(!r || !r.ok) return; const msg = fillTpl(text(), ctxOf(r));
-    openExternal(waLink(r.phone, msg)); const st = waSentStore(); st[sk(r)] = Date.now(); lsPut(WA_SENT_LS, st); logWa([r], r.prog, msg);
+    openExternal(waLink(r.phone, msg)); const st = waSentStore(); st[sk(r)] = Date.now(); lsPut(WA_SENT_LS, st); logWa([r], r.prog, msg, tag);
+    const set = waSentSet(ui.rmTpl, r.link && msg.includes(r.link) ? r.link : ''); if(Object.keys(set).length) waMark(r.prog, r.students, set);
     const b = $(`[data-send="${i}"]`, v); if(b){ b.textContent = '✓ أُرسلت'; b.style.background = 'var(--ok-bg)'; b.style.color = 'var(--ok)'; }
     setTimeout(() => render(true), 400); };
   $$('#rmTpls .chip', v).forEach(c => c.onclick = () => { ui.rmTpl = c.dataset.t; ui.rmText = null; render(true); });
@@ -2357,7 +2399,7 @@ function renderRemind(v){
   $('#rmReset', v).onclick = () => { const o = lsJson(WA_TPL_LS, {}); delete o[ui.rmTpl]; lsPut(WA_TPL_LS, o); ui.rmText = null; render(true); };
   $('#rmMerge', v).onchange = e => { ui.rmMerge = e.target.checked; render(true); };
   $$('[data-send]', v).forEach(b => b.onclick = () => send(+b.dataset.send));
-  $('#rmNext', v).onclick = () => { const st = waSentStore(); const i = rows.findIndex(r => r.ok && !st[sk(r)]); if(i >= 0) send(i); };
+  $('#rmNext', v).onclick = () => { const i = rows.findIndex(r => r.ok && !isSent(r)); if(i >= 0) send(i); };
   $$('[data-prev]', v).forEach(b => b.onclick = () => { const i = +b.dataset.prev, r = rows[i];
     openSheet(`<div class="font-extrabold mb-2">معاينة الرسالة</div><div class="note-block leading-7 mb-3">${esc(fillTpl(text(), ctxOf(r)))}</div>
       <div class="grid grid-cols-2 gap-2 pb-2"><button class="btn btn-ghost" id="pvS">ملف الطالب</button>${r.ok ? '<button class="btn" style="background:#16A34A;color:#fff" id="pvW">💬 إرسال</button>' : '<span></span>'}</div>`, sh => {
@@ -2365,23 +2407,211 @@ function renderRemind(v){
       if($('#pvW', sh)) $('#pvW', sh).onclick = () => { closeSheet(); send(i); }; }); });
 }
 /** quick WhatsApp from a student file */
-function openWaQuick(s){
+function openWaQuick(s, tpl){
   const ens = enrollOf(s.id).map(e => ({e, p: programById(e.programId)})).filter(x => x.p);
-  let k = 'session', idx = 0;
+  let k = tpl || 'session', idx = 0;
+  const link = () => ens[idx] ? waGroupLink(ens[idx].p, ens[idx].e.group) : '';
   const ctx = () => { const x = ens[idx]; const st = x ? attStats(state.attendance.filter(a => a.studentId === s.id && a.programId === x.p.id)) : null;
-    return {students: [s], prog: x ? x.p : null, group: x ? x.e.group : '', st, when: x ? x.p.schedule : '', date: st && st.lastAbsent ? st.lastAbsent : todayISO()}; };
+    return {students: [s], prog: x ? x.p : null, group: x ? x.e.group : '', st, link: link(), when: x ? x.p.schedule : '', date: st && st.lastAbsent ? st.lastAbsent : todayISO()}; };
   openSheet(`<h3 class="text-lg font-extrabold mb-1">💬 واتساب لولي أمر ${esc(shortName(s))}</h3><div class="muted text-sm mb-3 num ltr" style="text-align:right">${esc(s.phone)}</div>
     ${ens.length > 1 ? `<select id="wqP" class="inp mb-2">${ens.map((x, i) => `<option value="${i}">${esc(x.p.name)}</option>`).join('')}</select>` : ''}
-    <div class="grid grid-cols-2 gap-2 mb-3" id="wqT">${RM_TPLS.map(t => `<button class="chip justify-center" data-t="${t.k}" aria-pressed="${t.k === k}">${t.l}</button>`).join('')}</div>
+    <div class="grid grid-cols-2 gap-2 mb-3" id="wqT">${RM_TPLS.filter(t => t.k !== 'invite' || ens.some(x => waGroupLink(x.p, x.e.group))).map(t => `<button class="chip justify-center" data-t="${t.k}" aria-pressed="${t.k === k}">${t.l}</button>`).join('')}</div>
     <textarea id="wqX" class="inp mb-3" style="min-height:150px;line-height:1.7"></textarea>
     <button class="btn w-full mb-2" style="background:#16A34A;color:#fff;min-height:54px" id="wqGo">💬 فتح واتساب وإرسال</button>`, sh => {
-    const draw = () => { $('#wqX', sh).value = fillTpl(rmTplText(k), ctx()); $$('#wqT .chip', sh).forEach(c => c.setAttribute('aria-pressed', c.dataset.t === k)); };
+    const draw = () => { $('#wqX', sh).value = ens.length ? fillTpl(rmTplText(k), ctx()) : fillTpl(rmTplText(k).replace(/ (إلى|في|بـ?)? ?(برنامج|ببرنامج) «\{البرنامج\}»/g, k === 'welcome' ? ' إلينا' : '').replace(/\n🗓️ المواعيد: \{الموعد\}/, ''), ctx()); $$('#wqT .chip', sh).forEach(c => c.setAttribute('aria-pressed', c.dataset.t === k)); };
     draw();
     $$('#wqT .chip', sh).forEach(c => c.onclick = () => { k = c.dataset.t; draw(); });
     if($('#wqP', sh)) $('#wqP', sh).onchange = e => { idx = +e.target.value; draw(); };
-    $('#wqGo', sh).onclick = () => { const msg = $('#wqX', sh).value; openExternal(waLink(s.phone, msg)); logWa([{students: [s], phone: s.phone, group: ctx().group}], ctx().prog, msg); closeSheet(); };
+    $('#wqGo', sh).onclick = () => { const msg = $('#wqX', sh).value; openExternal(waLink(s.phone, msg)); logWa([{students: [s], phone: s.phone, group: ctx().group}], ctx().prog, msg, k === 'absent' && ctx().st && ctx().st.lastAbsent ? 'absent-' + dkey(ctx().st.lastAbsent) : k);
+      const set = waSentSet(k, link() && msg.includes(link()) ? link() : ''); if(ens[idx] && Object.keys(set).length) waMark(ens[idx].p, [s], set); closeSheet(); };
   });
 }
+
+/* ---------- v4.5: WhatsApp prefix, course groups and the daily task list ---------- */
+const WA_CODES = ['970', '972'], WA_ALL = 'كل البرنامج';
+const waDefCode = () => state.waSettings && WA_CODES.includes(state.waSettings.code) ? state.waSettings.code : '970';
+const waCodeOf = wa => { const m = digits(wa).match(/^(970|972)5/); return m ? m[1] : ''; };
+/** prefix stored for a phone number (siblings share it), or the default one */
+function waCodeFor(phone){ const p = digits(phone); const s = state.students.find(x => x.wa && digits(x.phone) === p && waCodeOf(x.wa)); return s ? waCodeOf(s.wa) : waDefCode(); }
+function waNumber(phone, code){ const p = digits(phone); return validPhone(p) ? '+' + (code || waCodeFor(p)) + p.slice(1) : ''; }
+const waCleanLink = v => { const m = String(v || '').match(/chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9_-]{10,40})/); return m ? 'https://chat.whatsapp.com/' + m[1] : ''; };
+/** programs.waGroups: one "group | link" line per WhatsApp group */
+function waMap(p){ const o = {}; String(p && p.waGroups || '').split('\n').forEach(l => { const i = l.lastIndexOf('|'); if(i < 1) return; const link = waCleanLink(l.slice(i + 1)); if(link) o[clean(l.slice(0, i))] = link; }); return o; }
+const waGroupLink = (p, g) => { const m = waMap(p); return m[clean(g || '')] || m[WA_ALL] || ''; };
+async function waMutate(action, payload, opts){
+  try { return await mutate(action, payload, opts); }
+  catch(e){ throw /غير معروف/.test(e.message) ? new Error('يلزم تحديث كود الخادم (Code.gs) لتعمل مجموعات واتساب') : e; }
+}
+function waMark(p, students, set){ if(!p || !students.length) return Promise.resolve(); return waMutate('markWa', {programId: p.id, studentIds: students.map(s => s.id), set}).catch(e => toast(e.message, 'err')); }
+/** what a sent welcome / invitation message records on the enrollment */
+function waSentSet(tplK, link){ const o = {}; if(tplK === 'welcome') o.waWelcome = new Date().toISOString(); if(link && (tplK === 'welcome' || tplK === 'invite')) o.waInvite = link; return o; }
+
+/** one entry per WhatsApp group the foundation needs: each group of each program, or the whole program when it has no groups */
+function waUnits(){
+  const out = [];
+  state.programs.filter(p => (p.status || 'نشط') === 'نشط').forEach(p => {
+    const mem = enrolledIn(p.id), map = waMap(p), names = splitGroups(p.groups);
+    mem.forEach(x => { if(x.e.group && !names.includes(x.e.group)) names.push(x.e.group); });
+    const add = (group, members) => { const link = waGroupLink(p, group), key = group || WA_ALL;
+      out.push({p, group, key, members, link, own: !!map[key], label: p.name + (group ? ' - ' + group : ''), invited: members.filter(x => link && (x.e.waInvite === link || x.e.waJoined === link)), joined: members.filter(x => link && x.e.waJoined === link)}); };
+    names.forEach(g => add(g, mem.filter(x => x.e.group === g)));
+    const rest = mem.filter(x => !x.e.group);
+    if(!names.length || rest.length || map[WA_ALL]) add('', names.length && !rest.length ? mem : rest);
+  });
+  return out;
+}
+/** weekday indexes (0 = Sunday) written in the free-text schedule, e.g. «السبت والثلاثاء 4:00» */
+function scheduleDays(txt){
+  const t = String(txt || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه');
+  if(/يوميا|كل يوم/.test(t)) return new Set([0, 1, 2, 3, 4, 5, 6]);
+  const N = ['احد', 'اثنين', 'ثلاثاء', 'اربعاء', 'خميس', 'جمعه', 'سبت'], found = [];
+  N.forEach((n, i) => { const m = t.match(new RegExp('(?:^|[^\\u0621-\\u064A])(?:[وب]?ال)?' + n + '(?![\\u0621-\\u064A])')); if(m) found.push([m.index, i]); });
+  found.sort((a, b) => a[0] - b[0]);
+  if(found.length === 2 && /(^|\s)من\s+(يوم\s+)?(ال)?[\u0621-\u064A]+\s+(الى|حتى)\s/.test(t)){ const s = new Set(); for(let i = found[0][1]; ; i = (i + 1) % 7){ s.add(i); if(i === found[1][1]) break; } return s; }
+  return new Set(found.map(x => x[1]));
+}
+const isoPlus = (iso, n) => { const d = parseISO(iso); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const hasSession = (p, iso) => scheduleDays(p.schedule).has(parseISO(iso).getDay()) && !(p.startDate && dkey(p.startDate) > iso);
+/** messages of one kind already sent to a phone (shared between staff through the message log) */
+function waLogged(tag, phone, prog, sinceDays){ const from = Date.now() - (sinceDays || 60) * 86400000; return (state.smsLog || []).some(e => String(e.batch || '').endsWith(tag) && digits(e.phone) === digits(phone) && e.prog === prog && new Date(e.ts).getTime() >= from); }
+const gmKey = (kind, date, u) => ['wg', kind, date, u.p.id, u.key].join('|');
+const gmDone = k => (state.smsLog || []).some(e => e.batch === k);
+
+/* messages posted once inside the group; no child is ever named here */
+const GM_TPLS = [
+  {k:'session', l:'⏰ موعد الجلسة', t:'السلام عليكم ورحمة الله 🌟\nنذكّركم بجلسة برنامج «{البرنامج}»{المجموعة} يوم {التاريخ}.\n🗓️ {الموعد}\nنرجو الحضور في الموعد وإحضار المستلزمات. بانتظاركم!'},
+  {k:'task', l:'📌 مهمة', t:'📌 مهمة برنامج «{البرنامج}»{المجموعة}\n\nالمطلوب: \nموعد التسليم: الجلسة القادمة\n\nأرسلوا صورة العمل هنا، وبالتوفيق للجميع 👏'},
+  {k:'intro', l:'👋 افتتاح المجموعة', t:'أهلاً بكم في مجموعة برنامج «{البرنامج}»{المجموعة} — {المؤسسة} 🌟\n🗓️ المواعيد: {الموعد}\n\nهذه المجموعة لمواعيد الجلسات والمهام والإعلانات. نرجو الالتزام بموضوع المجموعة، ولأي أمر يخص طالباً بعينه راسلونا على الخاص.'},
+  {k:'note', l:'📢 إعلان', t:'📢 إعلان لطلاب برنامج «{البرنامج}»{المجموعة}:\n'},
+];
+const gmFill = (t, u, date) => fillTpl(t, {students: [], prog: u.p, group: u.group, when: u.p.schedule, date});
+const waCopy = (txt, msg) => { try { navigator.clipboard.writeText(txt).then(() => toast(msg || 'نُسخ النص'), () => toast('تعذّر النسخ، حدّد النص وانسخه يدوياً', 'warn')); } catch(e){ toast('تعذّر النسخ، حدّد النص وانسخه يدوياً', 'warn'); } };
+const waGroupName = u => ('سبارك | ' + u.label).slice(0, 100);
+
+function groupMsgSheet(u, kind, date){
+  let k = kind || 'task'; const day = date || todayISO();
+  openSheet(`<h3 class="text-lg font-extrabold mb-1">رسالة لمجموعة الواتساب</h3><div class="muted text-sm mb-3">${esc(u.label)}</div>
+    <div class="grid grid-cols-2 gap-2 mb-3" id="gmT">${GM_TPLS.map(t => `<button class="chip justify-center" data-t="${t.k}">${t.l}</button>`).join('')}</div>
+    <textarea id="gmX" class="inp mb-2" style="min-height:190px;line-height:1.7" aria-label="نص الرسالة"></textarea>
+    <p class="muted text-xs mb-3 leading-5">بعد الضغط يفتح واتساب قائمة المحادثات: اختر «${esc(waGroupName(u))}» ثم اضغط إرسال.</p>
+    <button class="btn w-full mb-2" style="background:#16A34A;color:#fff;min-height:54px" id="gmGo">💬 إرسال إلى المجموعة</button>
+    <div class="grid grid-cols-2 gap-2 pb-2"><button class="btn btn-ghost" id="gmCp">نسخ النص</button><button class="btn btn-ghost" id="gmOp">فتح المجموعة</button></div>`, sh => {
+    const draw = () => { $('#gmX', sh).value = gmFill(GM_TPLS.find(t => t.k === k).t, u, day); $$('#gmT .chip', sh).forEach(c => c.setAttribute('aria-pressed', c.dataset.t === k)); };
+    draw();
+    $$('#gmT .chip', sh).forEach(c => c.onclick = () => { k = c.dataset.t; draw(); });
+    $('#gmCp', sh).onclick = () => waCopy($('#gmX', sh).value);
+    $('#gmOp', sh).onclick = () => openExternal(u.link);
+    $('#gmGo', sh).onclick = () => { const txt = $('#gmX', sh).value.trim(); if(!txt) return;
+      openExternal('https://wa.me/?text=' + encodeURIComponent(txt));
+      state.smsLog = state.smsLog || [];
+      state.smsLog.push({id: uid(), batch: gmKey(k, k === 'session' ? day : todayISO(), u), ts: new Date().toISOString(), name: 'مجموعة: ' + u.label, phone: '', prog: u.p.name, group: u.group || '', text: txt, status: 'whatsapp', err: '', by: state.me ? state.me.name : '', synced: state.mode === 'server' ? false : undefined});
+      persist(); smsFlush(); closeSheet(); render(true); };
+  });
+}
+/** contacts file: lets the phone list every parent of the group when the WhatsApp group is created */
+function waVcf(u){
+  const by = new Map(); u.members.forEach(x => { const n = waNumber(x.s.phone); if(!n) return; if(!by.has(n)) by.set(n, []); by.get(n).push(shortName(x.s)); });
+  const E = t => clean(t).replace(/([\\;,])/g, '\\$1');
+  return {n: by.size, text: [...by.entries()].map(([tel, names]) => { const fn = E(names.join(' و') + ' | ' + u.label); return ['BEGIN:VCARD', 'VERSION:3.0', 'N:' + fn + ';;;;', 'FN:' + fn, 'ORG:' + E(ORG), 'TEL;TYPE=CELL:' + tel, 'END:VCARD'].join('\r\n'); }).join('\r\n') + '\r\n'};
+}
+function waGroupSheet(u){
+  const vc = waVcf(u);
+  const step = (n, t, body) => `<div class="card p-3 mb-3"><div class="font-extrabold mb-2 flex items-center gap-2"><span class="w-7 h-7 rounded-lg flex items-center justify-center text-sm num" style="background:var(--amber);color:var(--on-amber)">${n}</span>${t}</div>${body}</div>`;
+  openSheet(`<h3 class="text-lg font-extrabold mb-1">${u.own ? 'رابط مجموعة واتساب' : 'إنشاء مجموعة واتساب'}</h3><div class="muted text-sm mb-3">${esc(u.label)} · ${fmtNum(u.members.length)} طالب</div>
+    ${step(1, 'انسخ اسم المجموعة', `<div class="note-block mb-2">${esc(waGroupName(u))}</div><button class="btn btn-ghost w-full" id="wgN">نسخ الاسم</button>`)}
+    ${step(2, 'أنشئها في واتساب', `<div class="text-sm leading-7 mb-2">من واتساب: مجموعة جديدة، ألصق الاسم، ثم أضف نفسك أو أحد الموظفين. ليصل الأهالي عبر الرابط لا حاجة لحفظ أرقامهم.</div>
+      <button class="btn w-full mb-2" style="background:#16A34A;color:#fff" id="wgO">فتح واتساب</button>
+      ${vc.n ? `<button class="btn btn-ghost w-full" id="wgV">📇 جهات اتصال المجموعة (${fmtNum(vc.n)})</button><div class="hint">اختياري: لإضافتهم مباشرة، افتح الملف على الهاتف لحفظ الأرقام، ثم ابحث في واتساب عن «${esc(u.group || u.p.name)}».</div>` : ''}`)}
+    ${step(3, 'ألصق رابط الدعوة', `<div class="text-sm leading-7 mb-2">من معلومات المجموعة: «الدعوة عبر رابط» ثم «نسخ الرابط».</div>
+      <input id="wgL" class="inp ltr" style="text-align:left;font-size:.85rem" inputmode="url" placeholder="https://chat.whatsapp.com/…" value="${esc(u.own ? u.link : '')}" aria-label="رابط المجموعة"><div class="hint" id="wgH">يُحفظ مرة واحدة ويُرسل تلقائياً ضمن رسالة الترحيب.</div>`)}
+    <div class="grid ${u.own ? 'grid-cols-2' : 'grid-cols-1'} gap-2 pb-2">${u.own ? '<button class="btn btn-danger" id="wgD">إزالة الرابط</button>' : ''}<button class="btn btn-amber" id="wgS">حفظ الرابط</button></div>`, sh => {
+    $('#wgN', sh).onclick = () => waCopy(waGroupName(u), 'نُسخ اسم المجموعة');
+    $('#wgO', sh).onclick = () => openExternal('https://wa.me/');
+    if($('#wgV', sh)) $('#wgV', sh).onclick = () => saveFile('جهات اتصال - ' + u.label.replace(/[\\/:*?"<>|]/g, ' ') + '.vcf', new Blob([vc.text], {type: 'text/vcard'}), 'text/vcard');
+    const save = async (link, btn) => { busy(btn, true);
+      try { await waMutate('saveWaGroup', {programId: u.p.id, group: u.key, link}); closeSheet(); toast(link ? 'حُفظ رابط المجموعة' : 'أُزيل الرابط'); render(true); }
+      catch(e){ busy(btn, false); toast(e.message, 'err'); } };
+    $('#wgS', sh).onclick = e => { const link = waCleanLink($('#wgL', sh).value);
+      if(!link){ $('#wgH', sh).textContent = 'ألصق رابط دعوة يبدأ بـ https://chat.whatsapp.com/'; $('#wgH', sh).className = 'hint err'; $('#wgL', sh).classList.add('err'); return; }
+      const clash = state.programs.find(p => { const m = waMap(p); return Object.keys(m).some(g => m[g] === link && !(p.id === u.p.id && g === u.key)); });
+      if(clash){ $('#wgH', sh).textContent = 'هذا الرابط مستخدم لمجموعة أخرى في «' + clash.name + '». انسخ رابط المجموعة الصحيحة.'; $('#wgH', sh).className = 'hint err'; return; }
+      save(link, e.currentTarget); };
+    if($('#wgD', sh)) $('#wgD', sh).onclick = async () => { if(await confirmBox({title: 'إزالة رابط المجموعة؟', text: 'لن تُحذف المجموعة من واتساب، ولن يُرسل رابطها للطلاب الجدد.', okText: 'إزالة', danger: true})){ try { await waMutate('saveWaGroup', {programId: u.p.id, group: u.key, link: ''}); toast('أُزيل الرابط', 'warn'); render(true); } catch(e){ toast(e.message, 'err'); } } };
+  });
+}
+/** who was invited and who joined (WhatsApp does not report this, so staff tick it) */
+function waMembersSheet(u){
+  const cls = x => x.e.waJoined === u.link ? ['ok', '✓ انضم'] : x.e.waInvite === u.link ? ['amber', 'أُرسلت الدعوة'] : ['', 'لم يُدعَ'];
+  const list = [...u.members].sort((a, b) => byName(a.s, b.s));
+  openSheet(`<h3 class="text-lg font-extrabold mb-1">متابعة الانضمام</h3><div class="muted text-sm mb-3 leading-6">${esc(u.label)}. واتساب لا يخبر التطبيق بمن انضم، فاضغط على الطالب عند ظهور ولي أمره في المجموعة.</div>
+    <button class="btn btn-ghost w-full mb-3" id="wmAll">تحديد الكل «انضم»</button>
+    <div class="card overflow-hidden mb-3" style="max-height:56vh;overflow:auto">${list.map((x, i) => `<button class="row-item w-full text-right" data-wj="${i}"><span class="flex-1 min-w-0"><span class="font-bold block truncate">${esc(x.s.name)}</span><span class="muted text-sm num ltr">${esc(waNumber(x.s.phone) || 'لا يوجد رقم صالح')}</span></span><span class="tag ${cls(x)[0]}">${cls(x)[1]}</span></button>`).join('') || emptyState('لا يوجد طلاب', '')}</div>`, sh => {
+    $$('[data-wj]', sh).forEach(b => b.onclick = async () => { const x = list[+b.dataset.wj]; const on = x.e.waJoined !== u.link; x.e.waJoined = on ? u.link : ''; const t = b.querySelector('.tag'); t.className = 'tag ' + cls(x)[0]; t.textContent = cls(x)[1]; await waMark(u.p, [x.s], {waJoined: on ? u.link : ''}); render(true); });
+    $('#wmAll', sh).onclick = async e => { busy(e.currentTarget, true); await waMark(u.p, list.map(x => x.s), {waJoined: u.link}); closeSheet(); render(true); };
+  });
+}
+/** everything that needs a WhatsApp message today, worked out from schedules, attendance and enrollments */
+function waTasks(){
+  const T = todayISO(), out = [], units = waUnits();
+  const remind = (tpl, pid, g, date) => () => { Object.assign(ui, {rmTpl: tpl, rmProg: pid, rmGroup: g || '__all', rmDate: date || T, rmText: null, rmWhenFor: null}); go('remind'); };
+  const okPhone = x => validPhone(digits(x.s.phone));
+  [T, isoPlus(T, 1)].forEach((d, i) => { const seen = new Set(), solo = new Set();
+    units.forEach(u => { if(!u.members.length || !hasSession(u.p, d)) return;
+      const day = i ? 'الغد' : 'اليوم';
+      if(!u.link){ if(solo.has(u.p.id)) return; solo.add(u.p.id); const rows = rmRows('session', u.p.id, '__all', d, true).filter(r => r.ok && !waGroupLink(r.prog, r.group));
+        const left = rows.filter(r => !waLogged('-session-' + d, r.phone, u.p.name)).length; if(!rows.length) return;
+        out.push({icon: '⏰', t: 'تذكير بجلسة ' + day + ': ' + u.p.name, d: left ? 'رسائل فردية (' + fmtNum(left) + ') لأن المجموعة غير مربوطة' : 'أُرسلت كل التذكيرات', b: 'إرسال', done: !left, run: () => { remind('session', u.p.id, '', d)(); }}); return; }
+      if(seen.has(u.link)) return; seen.add(u.link);
+      out.push({icon: '⏰', t: 'تذكير بجلسة ' + day + ': ' + u.label, d: 'رسالة واحدة في مجموعة الواتساب', b: 'إرسال', done: gmDone(gmKey('session', d, u)), run: () => groupMsgSheet(u, 'session', d)}); }); });
+  state.programs.filter(p => (p.status || 'نشط') === 'نشط' && canAttendProg(p) && hasSession(p, T) && enrolledIn(p.id).length).forEach(p => {
+    const done = state.attendance.some(a => a.programId === p.id && dkey(a.date) === T);
+    out.push({icon: '✅', t: 'تحضير جلسة اليوم: ' + p.name, d: done ? 'سُجّل الحضور' : 'سجّل الحضور ليُجهّز التطبيق رسائل الغياب', b: 'تحضير', done, run: () => { ui.progId = p.id; ui.attGroup = '__all'; ui.attDate = T; ui.attDraft = null; go('attend'); }}); });
+  [T, isoPlus(T, -1)].forEach((d, i) => { const by = new Map(); rmRows('absent', '__all', '__all', d, true).filter(r => r.ok).forEach(r => { if(!by.has(r.prog)) by.set(r.prog, []); by.get(r.prog).push(r); });
+    by.forEach((rows, p) => { const left = rows.filter(r => !waLogged('-absent-' + d, r.phone, p.name)).length;
+      out.push({icon: '❗', t: 'غياب ' + (i ? 'أمس' : 'اليوم') + ': ' + p.name, d: left ? fmtNum(left) + ' من أولياء الأمور لم يُبلَّغوا' : 'أُبلغ جميع أولياء الأمور', b: 'إبلاغ', done: !left, run: remind('absent', p.id, '', d)}); }); });
+  const since = new Date(Date.now() - 14 * 86400000).toISOString();
+  units.forEach(u => {
+    const fresh = u.members.filter(x => okPhone(x) && !x.e.waWelcome && String(x.e.createdAt || '') >= since);
+    if(fresh.length) out.push({icon: '👋', t: 'ترحيب بالطلاب الجدد: ' + u.label, d: 'العدد ' + fmtNum(fresh.length) + (u.link ? '، مع رابط المجموعة' : '، بدون رابط لأن المجموعة غير مربوطة'), b: 'إرسال', run: remind('welcome', u.p.id, u.group || (splitGroups(u.p.groups).length ? NOGROUP : ''))});
+    const inv = u.link ? u.members.filter(x => okPhone(x) && !fresh.includes(x) && x.e.waInvite !== u.link && x.e.waJoined !== u.link) : [];
+    if(inv.length) out.push({icon: '🔗', t: 'دعوة للمجموعة: ' + u.label, d: 'لم يصل الرابط بعد إلى ' + fmtNum(inv.length), b: 'دعوة', run: remind('invite', u.p.id, u.group || (splitGroups(u.p.groups).length ? NOGROUP : ''))});
+  });
+  if(has('reports') || has('attendance')){ const fr = rmRows('follow', '__all', '__all', T, true).filter(r => r.ok), left = fr.filter(r => !waLogged('-follow', r.phone, r.prog.name, 7)).length;
+    if(left) out.push({icon: '📉', t: 'متابعة الغياب المتكرر', d: 'لم تُرسل رسالة هذا الأسبوع إلى ' + fmtNum(left), b: 'متابعة', run: remind('follow', '__all')}); }
+  const no = units.filter(u => u.members.length && !u.link).length;
+  if(no) out.push({icon: '👥', t: 'مجموعات واتساب غير مربوطة', d: 'العدد ' + fmtNum(no) + '، تُنشأ وتُربط مرة واحدة', b: 'عرض', run: () => { ui.waTab = 'groups'; ui.waProg = '__all'; if(current === 'waauto') render(); else go('waauto'); }});
+  return out;
+}
+function renderWaAuto(v){
+  ui.waTab = ui.waTab || 'tasks'; ui.waProg = ui.waProg || '__all'; if(ui.waProg !== '__all' && !programById(ui.waProg)) ui.waProg = '__all';
+  const tasks = waTasks(), open = tasks.filter(t => !t.done), done = tasks.filter(t => t.done), units = waUnits();
+  const list = open.concat(done), shown = units.filter(u => ui.waProg === '__all' || u.p.id === ui.waProg);
+  const linked = units.filter(u => u.link).length;
+  const noDays = state.programs.filter(p => (p.status || 'نشط') === 'نشط' && enrolledIn(p.id).length && !scheduleDays(p.schedule).size);
+  v.innerHTML = `
+    <div class="seg mb-4" id="waTabs"><button type="button" data-t="tasks" aria-pressed="${ui.waTab === 'tasks'}">مهام اليوم (${fmtNum(open.length)})</button><button type="button" data-t="groups" aria-pressed="${ui.waTab === 'groups'}">المجموعات (${fmtNum(linked)}/${fmtNum(units.length)})</button></div>
+    ${ui.waTab === 'tasks' ? `
+      <section class="card overflow-hidden mb-3">${list.map((t, i) => `<div class="row-item"><span class="text-2xl shrink-0" aria-hidden="true">${t.icon}</span><span class="flex-1 min-w-0"><span class="font-bold block leading-snug">${esc(t.t)}</span><span class="muted text-sm">${esc(t.d)}</span></span><button class="btn shrink-0" style="min-height:44px;padding:0 1rem;${t.done ? 'background:var(--ok-bg);color:var(--ok)' : 'background:#16A34A;color:#fff'}" data-wt="${i}">${t.done ? '✓ تم' : t.b}</button></div>`).join('') || emptyState('لا توجد مهام اليوم', 'ستظهر هنا التذكيرات والترحيب والغياب تلقائياً.')}</section>
+      ${noDays.length ? `<div class="card p-3 mb-3 text-sm leading-7" style="background:var(--warn-bg)">لا تظهر تذكيرات الجلسات لهذه البرامج لأن «موعد الجلسات» لا يذكر الأيام: <b>${esc(noDays.map(p => p.name).join('، '))}</b>. اكتبه مثل: السبت والثلاثاء 4:00 مساءً.</div>` : ''}
+      <p class="muted text-xs leading-5 mb-6">يجهّز التطبيق المهام ونصوصها تلقائياً، ويبقى عليك ضغط «إرسال» داخل واتساب.</p>` : `
+      <select id="waP" class="inp mb-3" aria-label="البرنامج"><option value="__all">كل البرامج النشطة</option>${state.programs.filter(p => (p.status || 'نشط') === 'نشط').map(p => `<option value="${esc(p.id)}" ${ui.waProg === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+      ${shown.map(u => { const i = units.indexOf(u); return `<section class="card p-4 mb-3 flex flex-col gap-3">
+        <div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="font-extrabold leading-snug">${esc(u.p.name)}</div><div class="muted text-sm">${esc(u.group || (splitGroups(u.p.groups).length ? 'طلاب بدون مجموعة' : 'كل الطلاب'))} · ${fmtNum(u.members.length)} طالب</div></div><span class="tag ${u.link ? 'ok' : 'warn'}">${u.link ? (u.own ? 'مربوطة' : 'مجموعة البرنامج') : 'غير مربوطة'}</span></div>
+        ${u.link ? `<div class="flex flex-wrap gap-1.5"><span class="tag num">دُعي ${fmtNum(u.invited.length)} من ${fmtNum(u.members.length)}</span><span class="tag num">انضم ${fmtNum(u.joined.length)}</span></div>
+          <div class="grid grid-cols-2 gap-2"><button class="btn" style="background:#16A34A;color:#fff" data-wa="msg" data-i="${i}">💬 رسالة للمجموعة</button><button class="btn btn-navy" data-wa="inv" data-i="${i}">🔗 دعوة الطلاب</button><button class="btn btn-ghost" data-wa="mem" data-i="${i}">متابعة الانضمام</button><button class="btn btn-ghost" data-wa="link" data-i="${i}">${u.own ? 'تعديل الرابط' : 'مجموعة خاصة'}</button></div>`
+          : `<button class="btn btn-amber w-full" data-wa="link" data-i="${i}">إنشاء المجموعة وربطها</button>`}</section>`; }).join('') || `<section class="card mb-3">${emptyState('لا توجد برامج نشطة', 'أضف برنامجاً وطلابه أولاً.')}</section>`}
+      ${has('admin') ? `<section class="card p-4 mb-6"><div class="font-extrabold mb-1">مقدمة واتساب الافتراضية</div><div class="muted text-sm mb-3 leading-6">تُضاف لكل رقم 059 أو 056. ويمكن تغييرها لرقم واحد من ملف الطالب.</div><div class="seg" id="waDef">${WA_CODES.map(c => `<button type="button" class="ltr" data-c="${c}" aria-pressed="${waDefCode() === c}">+${c}</button>`).join('')}</div></section>` : ''}`}`;
+  $$('#waTabs button', v).forEach(b => b.onclick = () => { ui.waTab = b.dataset.t; render(true); });
+  $$('[data-wt]', v).forEach(b => b.onclick = () => list[+b.dataset.wt].run());
+  if($('#waP', v)) $('#waP', v).onchange = e => { ui.waProg = e.target.value; render(true); };
+  $$('[data-wa]', v).forEach(b => b.onclick = () => { const u = units[+b.dataset.i], a = b.dataset.wa;
+    if(a === 'msg') groupMsgSheet(u, 'task'); else if(a === 'mem') waMembersSheet(u); else if(a === 'link') waGroupSheet(u);
+    else { Object.assign(ui, {rmTpl: 'invite', rmProg: u.p.id, rmGroup: u.group || (splitGroups(u.p.groups).length ? NOGROUP : '__all'), rmText: null}); go('remind'); } });
+  $$('#waDef button', v).forEach(b => b.onclick = async () => { const code = b.dataset.c; if(code === waDefCode()) return;
+    if(!(await confirmBox({title: 'اعتماد +' + code + ' لكل الطلاب؟', text: 'ستتغير مقدمة واتساب لكل الأرقام المسجلة، وتُستخدم للطلاب الجدد.', okText: 'اعتماد'}))) return;
+    try { await waMutate('setWaCode', {code, asDefault: true, all: true}); toast('أصبحت المقدمة ‎+' + code); render(true); } catch(e){ toast(e.message, 'err'); } });
+}
+
 
 /* ---------- Canvas → PDF (no external library; Arabic shaped by the browser) ---------- */
 const LOGO_IMG = new Image(); LOGO_IMG.src = LOGO_FULL_URL;
@@ -2669,10 +2899,12 @@ async function loadRequests(force){
   try { const r = await api('listRequests'); ui.rq = Object.assign(r, {t: Date.now()}); state.regSettings = r.settings; state.regPending = (r.requests || []).filter(x => x.status === 'بانتظار المراجعة').length; persist(); render(true); }
   catch(e){ ui.rq = ui.rq || {requests: [], seats: {}, settings: {}, t: Date.now(), err: true}; toast(e.code === 'BAD' ? 'حدّث كود الخادم (Code.gs) وانشر نسخة جديدة لتفعيل التسجيل الإلكتروني' : e.message, 'err'); render(true); }
 }
+const reqLink = r => { const e = r.studentId && state.enrollments.find(x => x.programId === r.programId && x.studentId === r.studentId); return e ? waGroupLink(programById(r.programId), e.group) : ''; };
+const reqGroupTxt = (p, r) => { const l = reqLink(r); return l ? '\n👥 مجموعة الواتساب الخاصة بالدورة: ' + l : ''; };
 function reqMsg(kind, r, extra){
   const p = programById(r.programId) || {name: r.programName}; const first = String(r.childName || '').split(' ')[0];
   const hi = 'تحية طيبة من ' + ORG + (r.guardianName ? '،\nالأستاذ/ة ' + r.guardianName.split(' ')[0] : '') + '،\n';
-  if(kind === 'ok') return hi + 'يسعدنا إبلاغكم بقبول تسجيل ' + r.childName + ' في برنامج «' + p.name + '» ✅' + (p.schedule ? '\n🗓️ موعد الجلسات: ' + p.schedule : '') + (p.startDate ? '\n🚀 تاريخ البدء: ' + fmtDate(p.startDate) : '') + '\nرقم الطلب: ' + r.ref + '\nنتطلع لرؤية ' + first + ' معنا!';
+  if(kind === 'ok') return hi + 'يسعدنا إبلاغكم بقبول تسجيل ' + r.childName + ' في برنامج «' + p.name + '» ✅' + (p.schedule ? '\n🗓️ موعد الجلسات: ' + p.schedule : '') + (p.startDate ? '\n🚀 تاريخ البدء: ' + fmtDate(p.startDate) : '') + reqGroupTxt(p, r) + '\nرقم الطلب: ' + r.ref + '\nنتطلع لرؤية ' + first + ' معنا!';
   if(kind === 'wait') return hi + 'استلمنا طلب تسجيل ' + r.childName + ' في برنامج «' + p.name + '» (رقم ' + r.ref + ').\nالمقاعد مكتملة حالياً، وتمت إضافته إلى قائمة الانتظار' + (r.waitPos ? ' برقم ' + r.waitPos : '') + '، وسنتواصل معكم فور توفر مقعد. شكراً لثقتكم.';
   if(kind === 'seat') return hi + 'بشرى سارة 🎉 توفّر مقعد لـ' + r.childName + ' في برنامج «' + p.name + '»' + (p.schedule ? ' (' + p.schedule + ')' : '') + '.\nيرجى تأكيد رغبتكم بالرد على هذه الرسالة خلال 48 ساعة ليتم اعتماد التسجيل.\nرقم الطلب: ' + r.ref;
   if(kind === 'no') return hi + 'نشكركم على اهتمامكم بتسجيل ' + r.childName + ' في برنامج «' + p.name + '». نعتذر عن قبول الطلب حالياً' + (extra || r.reviewNote ? ': ' + (extra || r.reviewNote) : '') + '.\nيسعدنا تسجيله في برامجنا القادمة، وسنبلغكم بمواعيدها.';
@@ -2754,7 +2986,7 @@ function requestSheet(r){
         if(x.enrollments){ state.enrollments = state.enrollments.filter(e => e.programId !== r.programId).concat(x.enrollments); }
         persist(); ui.rq.t = 0; return x; }
       catch(e){ toast(e.message, 'err'); if(btn) busy(btn, false); throw e; } };
-    const wa = kind => openExternal(waLink(r.phone, reqMsg(kind, r)));
+    const wa = kind => { openExternal(waLink(r.phone, reqMsg(kind, r))); const st = kind === 'ok' && r.studentId && studentById(r.studentId); if(st && has('messages')) waMark(programById(r.programId), [st], waSentSet('welcome', reqLink(r))); };
     $$('[data-sib]', sh).forEach(b => b.onclick = () => { closeSheet(); setTimeout(() => requestSheet(ui.rq.requests.find(x => x.id === b.dataset.sib)), 250); });
     $('#rqWa', sh).onclick = () => wa(r.status === 'مقبول' ? 'ok' : r.status === 'قائمة الانتظار' ? 'wait' : r.status === 'مرفوض' ? 'no' : 'got');
     $('#rqTel', sh).onclick = () => openExternal('tel:' + digits(r.phone));
@@ -3256,6 +3488,7 @@ function rowsToRecords(rows, det, sheetName){
     rec.gender = /^(ذكر|ولد|m|male|boy|ذ)$/.test(g) ? 'ذكر' : /^(انثي|انثى|بنت|f|female|girl|ا|ث)$/.test(g) ? 'أنثى' : '';
     rec.genderGuessed = false;
     ['address','grade','courses','source','category'].forEach(k => { const val = get(k); rec[k] = typeof val === 'number' && k !== 'grade' ? '' : clean(val); });
+    rec.grade = canonGrade(rec.grade);
     if(rec.courses === 'غير محدد') rec.courses = '';
     let notes = clean(get('notes')); if(notes === '-') notes = '';
     const extras = [];
@@ -3523,6 +3756,7 @@ function studentsSheet(title, list){
     if(c.k === 'createdAt') return s.createdAt ? fmtDate(s.createdAt) : '';
     if(c.k === 'category') return s.category || UNCAT;
     if(c.k === 'programs') return progText(s.id);
+    if(c.k === 'grade') return canonGrade(s.grade);
     return s[c.k] == null ? '' : String(s[c.k]);
   }));
   return styledSheet(title, EXPORT_COLS.map(c => c.h), EXPORT_COLS.map(c => c.w), rows, [1, 7, 9, 11]);
