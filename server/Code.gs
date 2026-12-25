@@ -1918,7 +1918,10 @@ function dressTable_(sh, key) {
   var def = SCHEMA[key], n = def.heads.length, max = sh.getMaxRows();
   try {
     sh.getRange(1, 1, max, n).setFontFamily(FONT).setVerticalAlignment('middle');
-    if (key !== 'daily' && max > 1) sh.getRange(2, 1, max - 1, n).setWrapStrategy(key === 'programs' ? SpreadsheetApp.WrapStrategy.WRAP : SpreadsheetApp.WrapStrategy.CLIP);
+    if (key !== 'daily' && max > 1) {
+      sh.getRange(2, 1, max - 1, n).setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
+      sh.setRowHeightsForced(2, max - 1, 30); // fixed: a cell with line breaks (signed consent text) must not stretch its row
+    }
     def.widths.forEach(function (w, i) { if (w < 95) sh.setColumnWidth(i + 1, 95); }); // room for the filter button
     sh.setRowHeight(1, 42);
     def.keys.forEach(function (k, i) { if (HIDE_KEYS[k]) sh.hideColumns(i + 1); });
