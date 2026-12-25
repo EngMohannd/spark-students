@@ -52,22 +52,22 @@ var SH = {
 
 var SCHEMA = {
   students: {
-    keys: ['id', 'name', 'nid', 'dob', 'age', 'gender', 'category', 'programs', 'phone', 'address', 'grade', 'courses', 'source', 'notes', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt', 'photoConsent'],
-    heads: ['المعرف', 'الاسم الرباعي', 'رقم الهوية', 'تاريخ الميلاد', 'العمر', 'الجنس', 'الفئة العمرية', 'البرامج والمجموعات', 'رقم جوال ولي الأمر', 'العنوان', 'الصف الدراسي', 'المساقات', 'مصدر الكشف', 'ملاحظات', 'أضيف بواسطة', 'تاريخ الإضافة', 'آخر تعديل بواسطة', 'تاريخ آخر تعديل', 'موافقة التصوير'],
-    widths: [110, 220, 110, 105, 60, 70, 130, 220, 135, 150, 120, 180, 170, 260, 120, 135, 120, 135, 170],
-    text: ['id', 'nid', 'dob', 'phone']
+    keys: ['id', 'name', 'nid', 'dob', 'age', 'gender', 'category', 'programs', 'phone', 'address', 'grade', 'courses', 'source', 'notes', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt', 'photoConsent', 'wa'],
+    heads: ['المعرف', 'الاسم الرباعي', 'رقم الهوية', 'تاريخ الميلاد', 'العمر', 'الجنس', 'الفئة العمرية', 'البرامج والمجموعات', 'رقم جوال ولي الأمر', 'العنوان', 'الصف الدراسي', 'المساقات', 'مصدر الكشف', 'ملاحظات', 'أضيف بواسطة', 'تاريخ الإضافة', 'آخر تعديل بواسطة', 'تاريخ آخر تعديل', 'موافقة التصوير', 'رقم واتساب'],
+    widths: [110, 220, 110, 105, 60, 70, 130, 220, 135, 150, 120, 180, 170, 260, 120, 135, 120, 135, 170, 140],
+    text: ['id', 'nid', 'dob', 'phone', 'wa']
   },
   programs: {
-    keys: ['id', 'name', 'description', 'target', 'minAge', 'maxAge', 'trainer', 'startDate', 'groups', 'status', 'count', 'createdBy', 'createdAt', 'schedule', 'capacity', 'image', 'isPublic'],
-    heads: ['المعرف', 'اسم البرنامج', 'شرح البرنامج', 'الفئة المستهدفة', 'العمر من', 'العمر إلى', 'المدرب / المسؤول', 'تاريخ البدء', 'المجموعات', 'الحالة', 'عدد الطلاب', 'أنشئ بواسطة', 'تاريخ الإنشاء', 'موعد الجلسات', 'عدد المقاعد', 'صورة البرنامج (رابط)', 'يظهر في صفحة التسجيل'],
-    widths: [110, 180, 320, 140, 70, 70, 150, 105, 200, 80, 85, 120, 135, 200, 90, 220, 110],
-    text: ['id', 'startDate']
+    keys: ['id', 'name', 'description', 'target', 'minAge', 'maxAge', 'trainer', 'startDate', 'groups', 'status', 'count', 'createdBy', 'createdAt', 'schedule', 'capacity', 'image', 'isPublic', 'waGroups'],
+    heads: ['المعرف', 'اسم البرنامج', 'شرح البرنامج', 'الفئة المستهدفة', 'العمر من', 'العمر إلى', 'المدرب / المسؤول', 'تاريخ البدء', 'المجموعات', 'الحالة', 'عدد الطلاب', 'أنشئ بواسطة', 'تاريخ الإنشاء', 'موعد الجلسات', 'عدد المقاعد', 'صورة البرنامج (رابط)', 'يظهر في صفحة التسجيل', 'روابط مجموعات واتساب'],
+    widths: [110, 180, 320, 140, 70, 70, 150, 105, 200, 80, 85, 120, 135, 200, 90, 220, 110, 320],
+    text: ['id', 'startDate', 'waGroups']
   },
   enroll: {
-    keys: ['id', 'programId', 'programName', 'studentId', 'studentName', 'group', 'createdAt', 'createdBy'],
-    heads: ['المعرف', 'معرف البرنامج', 'اسم البرنامج', 'معرف الطالب', 'اسم الطالب', 'المجموعة', 'تاريخ الإضافة', 'بواسطة'],
-    widths: [110, 110, 180, 110, 220, 130, 135, 120],
-    text: ['id', 'programId', 'studentId']
+    keys: ['id', 'programId', 'programName', 'studentId', 'studentName', 'group', 'createdAt', 'createdBy', 'waWelcome', 'waInvite', 'waJoined'],
+    heads: ['المعرف', 'معرف البرنامج', 'اسم البرنامج', 'معرف الطالب', 'اسم الطالب', 'المجموعة', 'تاريخ الإضافة', 'بواسطة', 'تاريخ ترحيب واتساب', 'رابط المجموعة المُرسل', 'انضم إلى المجموعة'],
+    widths: [110, 110, 180, 110, 220, 130, 135, 120, 135, 260, 260],
+    text: ['id', 'programId', 'studentId', 'waWelcome', 'waInvite', 'waJoined']
   },
   cats: {
     keys: ['name', 'min', 'max'],
@@ -399,6 +399,7 @@ function dispatch_(p) {
     case 'deleteUser': needP_(user, 'admin'); return withLock_(function () { return deleteUser_(user, p.username); });
     case 'clock': need_(user, 1); return withLock_(function () { return clock_(user, p); });
     case 'saveStaffSettings': needP_(user, 'admin'); return withLock_(function () { return saveStaffSettings_(user, p.settings || {}); });
+    case 'setWaCode': case 'saveWaGroup': case 'markWa': needP_(user, 'messages'); return withLock_(function () { return waAction_(user, a, p); });
     case 'logSms': needP_(user, 'messages'); return withLock_(function () { return logSms_(user, p.entries || []); }, true);
     case 'saveAttendance':
       if (!has_(user, 'attendance') && !(has_(user, 'attendance_own') && ownPrograms_(user).indexOf(String(p.programId)) >= 0))
@@ -447,6 +448,7 @@ function bootstrap_(user) {
   else if (has_(user, 'programs')) data.users = readAll_('users').filter(function (u) { return u.active !== 'لا'; }).map(function (u) { return { username: u.username, name: u.name, title: u.title || '', role: u.role, active: u.active }; });
   if (has_(user, 'messages')) data.smsLog = smsRecent_();
   data.staffSettings = staffSettings_();
+  data.waSettings = waSettings_();
   if (has_(user, 'students_add') || has_(user, 'students_edit')) { try { data.regPending = pendingRequests_(); } catch (e) {} }
   var shifts = shiftsRecent_(user.level >= 4 ? 62 : 45);
   data.shifts = user.level >= 4 ? shifts : shifts.filter(function (x) { return x.username === user.username; });
@@ -454,7 +456,7 @@ function bootstrap_(user) {
 }
 
 /* ===================== Students ===================== */
-var STUDENT_FIELDS = ['name', 'nid', 'dob', 'age', 'gender', 'category', 'phone', 'address', 'grade', 'courses', 'source', 'notes'];
+var STUDENT_FIELDS = ['name', 'nid', 'dob', 'age', 'gender', 'category', 'phone', 'address', 'grade', 'courses', 'source', 'notes', 'wa'];
 function sanitizeStudent_(s) {
   var o = {};
   STUDENT_FIELDS.forEach(function (k) { o[k] = s[k] === undefined || s[k] === null ? '' : s[k]; });
@@ -465,6 +467,7 @@ function sanitizeStudent_(s) {
   if (o.age !== '' && (isNaN(o.age) || o.age < 0 || o.age > 120)) o.age = '';
   ['address', 'grade', 'courses', 'source', 'category', 'gender'].forEach(function (k) { o[k] = clean_(o[k]); });
   o.notes = String(o.notes || '').trim();
+  o.wa = waNumber_(o.phone, waCodeOf_(s.wa) || waSettings_().code);
   if (o.gender && o.gender !== 'ذكر' && o.gender !== 'أنثى') o.gender = '';
   return o;
 }
@@ -525,6 +528,7 @@ function updateStudent_(user, s) {
   if (row < 0) throw err_('NOT_FOUND', 'الطالب غير موجود، ربما حذفه موظف آخر');
   var all = readAll_('students');
   var cur = all.filter(function (x) { return x.id === s.id; })[0];
+  if (s.wa === undefined) s.wa = cur.wa; // older app versions don't send it: keep the stored prefix
   var o = sanitizeStudent_(s);
   var oldName = cur.name;
   if (o.name.length < 3) throw err_('BAD', 'اسم الطالب إجباري');
@@ -565,6 +569,87 @@ function syncEnrollNames_() {
   var st = {}; readAll_('students').forEach(function (s) { st[s.id] = s.name; });
   var en = readAll_('enroll'); var sh = sheet_('enroll');
   en.forEach(function (e) { if (st[e.studentId] && st[e.studentId] !== e.studentName) sh.getRange(e._row, 5).setValue(st[e.studentId]); });
+}
+
+/* ===================== WhatsApp: country prefix, course groups, invitations ===================== */
+// Local numbers (059/056) may be registered on WhatsApp under +970 or +972, so the prefix is stored per number.
+var WA_CODES = ['970', '972'];
+function waSettings_() {
+  var c = PropertiesService.getScriptProperties().getProperty('waCode');
+  return { code: WA_CODES.indexOf(c) >= 0 ? c : '970' };
+}
+function waCodeOf_(wa) { var m = digits_(wa).match(/^(970|972)5/); return m ? m[1] : ''; }
+function waNumber_(phone, code) { var d = digits_(phone); return phoneValid_(d) ? '+' + code + d.slice(1) : ''; }
+/** Fill the WhatsApp number of students added before this column existed (or edited by hand in the sheet) */
+function waFill_() {
+  var list = readAll_('students'), sh = sheet_('students'), col = SCHEMA.students.keys.indexOf('wa') + 1, def = waSettings_().code;
+  var last = sh.getLastRow(); if (!list.length || last < 2) return;
+  var range = sh.getRange(2, col, last - 1, 1), vals = range.getValues(), changed = false;
+  list.forEach(function (s) {
+    var want = waNumber_(s.phone, waCodeOf_(s.wa) || def);
+    if (String(vals[s._row - 2][0] || '') !== want) { vals[s._row - 2][0] = want; changed = true; }
+  });
+  if (changed) { range.setNumberFormat('@'); range.setValues(vals); }
+}
+function waAction_(user, a, p) {
+  if (a === 'setWaCode') return setWaCode_(user, p);
+  if (limited_(user) && ownPrograms_(user).indexOf(String(p.programId)) < 0) throw err_('FORBIDDEN', 'هذا البرنامج غير مسند إليك');
+  return a === 'saveWaGroup' ? saveWaGroup_(user, p) : markWa_(user, p);
+}
+/** p.phone: change one number. p.asDefault (admin): change the default, and every student when p.all is set */
+function setWaCode_(user, p) {
+  var code = String(p.code || ''); if (WA_CODES.indexOf(code) < 0) throw err_('BAD', 'مقدمة واتساب غير صالحة');
+  var phone = digits_(p.phone);
+  if (p.asDefault) {
+    needP_(user, 'admin');
+    waFill_(); // numbers without a stored prefix keep the old default
+    PropertiesService.getScriptProperties().setProperty('waCode', code);
+  } else if (!phoneValid_(phone)) throw err_('BAD', 'رقم الجوال غير صالح');
+  var own = null;
+  if (!p.asDefault && limited_(user)) { var progs = ownPrograms_(user); own = {}; readAll_('enroll').forEach(function (e) { if (progs.indexOf(e.programId) >= 0) own[e.studentId] = true; }); }
+  var n = 0;
+  if (!p.asDefault || p.all) {
+    var sh = sheet_('students'), col = SCHEMA.students.keys.indexOf('wa') + 1;
+    var last = sh.getLastRow(), list = readAll_('students');
+    if (own && !list.some(function (s) { return digits_(s.phone) === phone && own[s.id]; })) throw err_('FORBIDDEN', 'هذا الرقم ليس لطالب في برامجك');
+    if (list.length) {
+      var range = sh.getRange(2, col, last - 1, 1), vals = range.getValues();
+      list.forEach(function (s) { if (p.asDefault || digits_(s.phone) === phone) { vals[s._row - 2][0] = waNumber_(s.phone, code); n++; } });
+      if (n) { range.setNumberFormat('@'); range.setValues(vals); }
+    }
+  }
+  log_(user.username, 'مقدمة واتساب', '+' + code + (p.asDefault ? ' (افتراضي)' : ' - ' + phone) + ' - ' + n + ' طالب');
+  return { changed: n, waSettings: waSettings_() };
+}
+/** programs.waGroups holds one "group | link" line per WhatsApp group; WA_ALL = the whole program */
+var WA_ALL = 'كل البرنامج';
+function waLinkClean_(v) { var m = String(v || '').match(/chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9_-]{10,40})/); return m ? 'https://chat.whatsapp.com/' + m[1] : ''; }
+function saveWaGroup_(user, p) {
+  var prog = readAll_('programs').filter(function (x) { return x.id === p.programId; })[0];
+  if (!prog) throw err_('NOT_FOUND', 'البرنامج غير موجود');
+  var g = clean_(p.group) || WA_ALL, link = waLinkClean_(p.link);
+  if (p.link && !link) throw err_('BAD', 'رابط المجموعة غير صالح. يجب أن يبدأ بـ https://chat.whatsapp.com/');
+  var lines = String(prog.waGroups || '').split('\n').filter(function (l) { var i = l.lastIndexOf('|'); return i > 0 && clean_(l.slice(0, i)) !== g; });
+  if (link) lines.push(g + ' | ' + link);
+  prog.waGroups = lines.join('\n');
+  sheet_('programs').getRange(prog._row, SCHEMA.programs.keys.indexOf('waGroups') + 1).setValue(prog.waGroups);
+  log_(user.username, link ? 'ربط مجموعة واتساب' : 'إزالة رابط مجموعة واتساب', prog.name + ' - ' + g);
+  return { program: strip_(prog) };
+}
+/** p.set: { waWelcome: ISO date, waInvite: link, waJoined: link } — only the keys that are sent are changed */
+function markWa_(user, p) {
+  var ids = {}; (p.studentIds || []).forEach(function (i) { ids[i] = true; });
+  var set = p.set || {}, vals = {};
+  if (set.waWelcome !== undefined) vals.waWelcome = /^\d{4}-\d{2}-\d{2}T/.test(String(set.waWelcome)) ? String(set.waWelcome).slice(0, 24) : '';
+  if (set.waInvite !== undefined) vals.waInvite = waLinkClean_(set.waInvite);
+  if (set.waJoined !== undefined) vals.waJoined = waLinkClean_(set.waJoined);
+  var sh = sheet_('enroll'), n = 0;
+  readAll_('enroll').forEach(function (e) {
+    if (e.programId !== p.programId || !ids[e.studentId]) return;
+    for (var k in vals) sh.getRange(e._row, SCHEMA.enroll.keys.indexOf(k) + 1).setValue(vals[k]);
+    n++;
+  });
+  return { changed: n };
 }
 
 /* ===================== Programs ===================== */
@@ -919,13 +1004,14 @@ function rebuildIfDirty() {
   try {
     if (props.getProperty('dirty') !== dirty) { /* still changing; rebuild anyway */ }
     props.deleteProperty('dirty');
+    waFill_();
     rebuildViewsInner_();
   } finally { lock.releaseLock(); }
 }
 function rebuildViews() {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
-  try { PropertiesService.getScriptProperties().deleteProperty('dirty'); rebuildViewsInner_(); } finally { lock.releaseLock(); }
+  try { PropertiesService.getScriptProperties().deleteProperty('dirty'); waFill_(); rebuildViewsInner_(); } finally { lock.releaseLock(); }
 }
 function ageOf_(s) {
   if (s.dob) {
