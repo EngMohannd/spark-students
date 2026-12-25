@@ -121,11 +121,9 @@ function onOpen() {
     SpreadsheetApp.getUi().createMenu('⚡ سبارك')
       .addItem('🏠 الصفحة الرئيسية', 'goHome')
       .addItem('🔎 بحث عن طالب', 'goSearch')
-      .addSeparator()
       .addItem('🔄 تحديث الكشوفات الآن', 'rebuildViews')
       .addItem('🎨 إعادة ترتيب وتنسيق الملف', 'formatWorkbook')
       .addItem('👁️ إظهار / إخفاء أوراق النظام', 'toggleSystemSheets')
-      .addSeparator()
       .addItem('💾 نسخة احتياطية الآن (Google Drive)', 'weeklyBackup')
       .addItem('🛠️ إعداد / إصلاح النظام', 'setup')
       .addToUi();
