@@ -1148,7 +1148,7 @@ function writeView_(ss, name, subtitle, heads, widths, rows, groupCol) {
   } else {
     sh.getRange(4, 1, 1, n).merge().setValue('لا توجد بيانات بعد').setHorizontalAlignment('center').setFontColor('#64748B');
   }
-  for (var i = 0; i < n; i++) sh.setColumnWidth(i + 1, widths[i] || 120);
+  for (var i = 0; i < n; i++) sh.setColumnWidth(i + 1, i ? Math.max(widths[i] || 120, 90) : 45); // room for the filter button beside the title
   sh.setFrozenRows(3);
   sh.getRange(1, 1, Math.max(rows.length, 1) + 3, n).setFontFamily(FONT);
   if (rows.length) putFilter_(sh, sh.getRange(3, 1, rows.length + 1, n), oldFilter);
@@ -1918,10 +1918,12 @@ function dressTable_(sh, key) {
   var def = SCHEMA[key], n = def.heads.length, max = sh.getMaxRows();
   try {
     sh.getRange(1, 1, max, n).setFontFamily(FONT).setVerticalAlignment('middle');
-    if (key !== 'daily' && max > 1) sh.getRange(2, 1, max - 1, n).setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
+    if (key !== 'daily' && max > 1) sh.getRange(2, 1, max - 1, n).setWrapStrategy(key === 'programs' ? SpreadsheetApp.WrapStrategy.WRAP : SpreadsheetApp.WrapStrategy.CLIP);
+    def.widths.forEach(function (w, i) { if (w < 95) sh.setColumnWidth(i + 1, 95); }); // room for the filter button
     sh.setRowHeight(1, 42);
     def.keys.forEach(function (k, i) { if (HIDE_KEYS[k]) sh.hideColumns(i + 1); });
     var nameCol = def.keys.indexOf('name') + 1;
+    if (key === 'programs') sh.setColumnWidth(nameCol, 270);
     if (key === 'students' || key === 'programs') sh.setFrozenColumns(nameCol);
     sh.setHiddenGridlines(true);
     putFilter_(sh, sh.getRange(1, 1, max, n), takeFilter_(sh));
@@ -2047,8 +2049,10 @@ function writeSearch_(ss) {
   SEARCH_COLS.forEach(function (c, i) { sh.setColumnWidth(i + 1, c[1]); });
   var col = function (k) { var i = def.keys.indexOf(k), L = i < 26 ? String.fromCharCode(65 + i) : 'A' + String.fromCharCode(39 + i); return "'" + SH.students + "'!$" + L + '$2:$' + L; };
   var norm = function (x) { return 'REGEXREPLACE(REGEXREPLACE(REGEXREPLACE(LOWER(' + x + '),"[أإآ]","ا"),"ة","ه"),"ى","ي")'; };
-  sh.getRange(1, 2, 1, n - 1).merge().setValue('🔎 بحث عن طالب').setBackground(COLORS.navy).setFontColor(COLORS.white).setFontSize(16).setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle');
-  sh.getRange(2, 1, 1, n).merge().setValue('اكتب جزءاً من الاسم أو رقم الجوال أو رقم الهوية في الخانة الصفراء ثم اضغط Enter').setBackground(COLORS.amberLight).setFontColor(COLORS.navy).setHorizontalAlignment('center').setVerticalAlignment('middle');
+  sh.getRange(1, 1, 1, n).setBackground(COLORS.navy);
+  sh.getRange(2, 1, 1, n).setBackground(COLORS.amberLight);
+  sh.getRange(1, 2, 1, 5).merge().setValue('🔎 بحث عن طالب').setBackground(COLORS.navy).setFontColor(COLORS.white).setFontSize(16).setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle');
+  sh.getRange(2, 1, 1, 6).merge().setValue('اكتب جزءاً من الاسم أو رقم الجوال أو رقم الهوية في الخانة الصفراء ثم اضغط Enter').setBackground(COLORS.amberLight).setFontColor(COLORS.navy).setHorizontalAlignment('center').setVerticalAlignment('middle');
   sh.getRange(3, 1).setValue('كلمة البحث ⬅').setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle');
   sh.getRange(3, 2, 1, 2).merge().setNumberFormat('@').setValue(typed).setBackground('#FEF08A').setFontSize(14).setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle')
     .setBorder(true, true, true, true, null, null, COLORS.amber, SpreadsheetApp.BorderStyle.SOLID_THICK);
