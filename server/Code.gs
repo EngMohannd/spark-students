@@ -21,14 +21,14 @@ var ROLE_NAMES = ['مدير', 'استقبال', 'مدرب', 'مشاهد', 'مخ�
 /* Fine-grained permissions (v4). Column «الصلاحيات التفصيلية» in sheet الموظفون holds the keys
    separated by commas; empty = the defaults of the user's role (ROLE_PERMS). */
 var PERMS = ['students_add', 'notes', 'students_edit', 'students_delete', 'import', 'programs', 'programs_delete',
-  'attendance', 'attendance_own', 'view_own', 'messages', 'reports', 'export', 'print', 'daily_review', 'admin'];
+  'attendance', 'attendance_own', 'view_own', 'messages', 'reports', 'export', 'print', 'rooms', 'bookings', 'meetings', 'tasks', 'daily_review', 'admin'];
 var ROLE_PERMS = {
   'مدير': PERMS.filter(function (k) { return k !== 'view_own' && k !== 'attendance_own'; }),
-  'استقبال': ['students_add', 'notes', 'students_edit', 'import', 'attendance', 'messages', 'reports', 'export', 'print'],
+  'استقبال': ['students_add', 'notes', 'students_edit', 'import', 'attendance', 'messages', 'reports', 'export', 'print', 'rooms', 'bookings'],
   'مدرب': ['notes', 'attendance_own', 'view_own', 'messages', 'reports', 'print'],
   'مشاهد': ['reports'],
   'إضافة': ['students_add', 'notes', 'attendance', 'reports', 'export', 'print'],
-  'تعديل': ['students_add', 'notes', 'students_edit', 'students_delete', 'import', 'programs', 'attendance', 'messages', 'reports', 'export', 'print'],
+  'تعديل': ['students_add', 'notes', 'students_edit', 'students_delete', 'import', 'programs', 'attendance', 'messages', 'reports', 'export', 'print', 'rooms', 'bookings'],
   'مخصص': ['reports']
 };
 var BACKUP_KEEP = 8; // weekly copies kept in Drive
@@ -164,6 +164,7 @@ function setup() {
   try { dly.hideColumns(1, 1); dly.getRange(2, 1, 2000, SCHEMA.daily.keys.length).setWrap(true).setVerticalAlignment('top'); } catch (e) {}
   var rq = ensureSheet_(ss, 'requests');
   try { rq.hideColumns(1, 1); } catch (e) {}
+  setupSchedule_(ss);
   archiveSheet_(); regFolder_(); // Drive folder for signed files (also triggers the Drive consent)
   try { MailApp.getRemainingDailyQuota(); } catch (e) {} // consent for the optional archive e-mail
   var props = PropertiesService.getScriptProperties();
@@ -415,6 +416,8 @@ function dispatch_(p) {
     case 'listDailyReports': need_(user, 1); return listDailyReports_(user, p);
     case 'reviewDailyReport': needP_(user, 'daily_review'); return withLock_(function () { return reviewDailyReport_(user, p.id, p.note, p.decision); }, true);
     case 'listRequests': case 'reviewRequest': case 'requestDoc': case 'attachRequestDoc': case 'archiveCheck': case 'savePublicSettings': case 'uploadProgramImage': return requestAction_(user, a, p); // طلبات التسجيل الإلكتروني
+    case 'saveRoom': case 'deleteRoom': case 'saveSchedSettings': case 'saveBooking': case 'deleteBooking': case 'saveMeeting': case 'saveMinutes': case 'deleteMeeting':
+    case 'saveTask': case 'setTaskStatus': case 'deleteTask': return withLock_(function () { return scheduleAction_(user, a, p); }); // القاعات والاجتماعات والمهام
     case 'backupNow': needP_(user, 'admin'); return withLock_(function () { return backupNow_(user); }, true);
     default: throw err_('BAD', 'عملية غير معروفة: ' + a);
   }
@@ -453,6 +456,7 @@ function bootstrap_(user) {
   else if (has_(user, 'programs')) data.users = readAll_('users').filter(function (u) { return u.active !== 'لا'; }).map(function (u) { return { username: u.username, name: u.name, title: u.title || '', role: u.role, active: u.active }; });
   if (has_(user, 'messages')) data.smsLog = smsRecent_();
   data.staffSettings = staffSettings_();
+  try { data.sched = schedData_(user); } catch (e) { data.schedError = e.message; } // never blocks the student register
   data.waSettings = waSettings_();
   if (has_(user, 'students_add') || has_(user, 'students_edit')) { try { data.regPending = pendingRequests_(); } catch (e) {} }
   var shifts = shiftsRecent_(user.level >= 4 ? 62 : 45);
@@ -1109,6 +1113,7 @@ function rebuildViewsInner_(force) {
   var attByProg = {}; att.forEach(function (a) { (attByProg[a.programId] = attByProg[a.programId] || []).push(a); });
   writeStats_(ss, students, programs, byProgram, catNames, attByProg);
   made.push(viewName_(SH.stats));
+  made.push(writeRoomPlan_(ss));
   // remove views that no longer exist
   prev.forEach(function (n) { if (made.indexOf(n) < 0) { var sh = ss.getSheetByName(n); if (sh) ss.deleteSheet(sh); } });
   props.setProperty('views', JSON.stringify(made));
@@ -1834,14 +1839,14 @@ var SYSTEM_KEYS = ['enroll', 'att', 'shifts', 'sms', 'cats', 'users', 'log'];
 var SPARE_ROWS = 300;
 var HIDE_KEYS = { id: 1, programId: 1, studentId: 1, batch: 1, pinHash: 1, inAt: 1, outAt: 1 };
 var STATUS_COLORS = [
-  ['#DCFCE7', '#166534', ['حاضر', 'مقبول', 'منتظم', 'نشط', 'سُجّل', 'مهتم جداً', 'تمت المراجعة', 'نعم']],
-  ['#FEF3C7', '#92400E', ['متأخر', 'بانتظار المراجعة', 'قائمة الانتظار', 'تنبيه', 'جديد', 'ربما', 'معاد للتعديل']],
-  ['#FEE2E2', '#991B1B', ['غائب', 'مرفوض', 'يحتاج متابعة', 'غير مهتم', 'ملغى', 'لا']],
+  ['#DCFCE7', '#166534', ['حاضر', 'مقبول', 'منتظم', 'نشط', 'سُجّل', 'مهتم جداً', 'تمت المراجعة', 'نعم', 'منجزة', 'انعقد', 'متاحة']],
+  ['#FEF3C7', '#92400E', ['متأخر', 'بانتظار المراجعة', 'قائمة الانتظار', 'تنبيه', 'جديد', 'ربما', 'معاد للتعديل', 'جديدة', 'قيد التنفيذ', 'قادم']],
+  ['#FEE2E2', '#991B1B', ['غائب', 'مرفوض', 'يحتاج متابعة', 'غير مهتم', 'ملغى', 'لا', 'متوقفة']],
   ['#E2E8F0', '#334155', ['بعذر', 'منتهي', 'تمت المتابعة']]
 ];
 
 function viewName_(base) {
-  var icon = base === SH.stats ? '📊' : base === SH.absence ? '🚨' : base.indexOf('برنامج - ') === 0 ? '🎓' : base.indexOf('دوام - ') === 0 ? '🕘' : '👥';
+  var icon = base === SH.stats ? '📊' : base === SH.plan ? '📅' : base === SH.absence ? '🚨' : base.indexOf('برنامج - ') === 0 ? '🎓' : base.indexOf('دوام - ') === 0 ? '🕘' : '👥';
   return icon + ' ' + base;
 }
 /** Sheet of a view; a view from before the icons is renamed, so its gid and links stay the same. */
@@ -1918,7 +1923,10 @@ function dressTable_(sh, key) {
   var def = SCHEMA[key], n = def.heads.length, max = sh.getMaxRows();
   try {
     sh.getRange(1, 1, max, n).setFontFamily(FONT).setVerticalAlignment('middle');
-    if (key !== 'daily' && max > 1) sh.getRange(2, 1, max - 1, n).setWrapStrategy(key === 'programs' ? SpreadsheetApp.WrapStrategy.WRAP : SpreadsheetApp.WrapStrategy.CLIP);
+    if (key !== 'daily' && max > 1) {
+      sh.getRange(2, 1, max - 1, n).setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
+      sh.setRowHeightsForced(2, max - 1, 30); // fixed: a cell with line breaks (signed consent text) must not stretch its row
+    }
     def.widths.forEach(function (w, i) { if (w < 95) sh.setColumnWidth(i + 1, 95); }); // room for the filter button
     sh.setRowHeight(1, 42);
     def.keys.forEach(function (k, i) { if (HIDE_KEYS[k]) sh.hideColumns(i + 1); });
@@ -1961,7 +1969,7 @@ function goSearch() { goTo_(SEARCH); }
 
 /** Tab order: home, search, statistics, daily work, programs, age lists, staff months, system sheets. */
 function orderSheets_(ss) {
-  var first = [HOME, SEARCH, viewName_(SH.stats), SH.students, SH.programs, SH.requests, SH.prospects, viewName_(SH.absence), SH.daily];
+  var first = [HOME, SEARCH, viewName_(SH.stats), SH.students, SH.programs, SH.requests, SH.prospects, viewName_(SH.absence), SH.daily, viewName_(SH.plan), SH.bookings, SH.meetings, SH.tasks, SH.rooms];
   var rank = function (sh) {
     var n = sh.getName(), i = first.indexOf(n);
     if (i >= 0) return i;
@@ -2023,7 +2031,8 @@ function writeHome_(ss, d) {
   var by = function (n) { return ss.getSheetByName(n); };
   section('العمل اليومي', [
     [by(SEARCH), '🔎 بحث عن طالب'], [by(SH.students), '👦 كل الطلاب'], [by(SH.requests), '📝 طلبات التسجيل الإلكتروني'], [by(SH.prospects), '📞 طلاب محتملون'],
-    [by(SH.programs), '📚 بيانات البرامج'], [by(SH.daily), '🗒️ التقارير اليومية']
+    [by(SH.programs), '📚 بيانات البرامج'], [by(SH.daily), '🗒️ التقارير اليومية'],
+    [by(viewName_(SH.plan)), '📅 جدول القاعات'], [by(SH.meetings), '🤝 الاجتماعات'], [by(SH.tasks), '✅ مهام الموظفين'], [by(SH.rooms), '🚪 القاعات']
   ], COLORS.navy, COLORS.white);
   section('كشوفات البرامج', d.programs.map(function (p) { return [by(viewName_('برنامج - ' + p.name)), '🎓 ' + p.name + '\n' + d.byProgram[p.id].length + ' طالب']; }), COLORS.amberLight, '#78350F');
   section('كشوفات الفئات العمرية', Object.keys(d.groups).map(function (k) { return [by(viewName_('كشف - ' + k)), '👥 ' + k + '\n' + d.groups[k].length + ' طالب']; }), '#DBEAFE', '#1E3A8A');
@@ -2066,4 +2075,392 @@ function writeSearch_(ss) {
   sh.setFrozenRows(4);
   sh.setHiddenGridlines(true);
   try { sh.setTabColor(COLORS.amber); } catch (e) {}
+}
+
+
+/* ===================== Rooms, meetings and staff tasks (v4.6) =====================
+ * القاعات وحجوزاتها، الاجتماعات ومحاضرها، ومهام الموظفين.
+ * A booking is one date, or weekly: weekdays (0 = Sunday) from «date» until «until», minus the dates in «skip».
+ * Meetings with a room occupy it exactly like a booking. Hard conflicts (same room, same trainer) are refused;
+ * an attendee who is busy elsewhere is only reported (code PEOPLE) and can be accepted with force. */
+SH.rooms = 'القاعات';
+SH.bookings = 'حجوزات القاعات';
+SH.meetings = 'الاجتماعات';
+SH.tasks = 'مهام الموظفين';
+SH.plan = 'جدول القاعات'; // generated view
+SCHEMA.rooms = {
+  keys: ['id', 'number', 'name', 'capacity', 'status', 'notes', 'createdBy', 'createdAt'],
+  heads: ['المعرف', 'رقم القاعة', 'اسم القاعة', 'السعة', 'الحالة', 'ملاحظات', 'أضيفت بواسطة', 'تاريخ الإضافة'],
+  widths: [10, 100, 200, 95, 110, 300, 130, 135],
+  text: ['id']
+};
+SCHEMA.bookings = {
+  keys: ['id', 'roomId', 'roomName', 'title', 'kind', 'date', 'from', 'to', 'days', 'until', 'skip', 'trainer', 'programId', 'group', 'notes', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt'],
+  heads: ['المعرف', 'معرف القاعة', 'القاعة', 'العنوان', 'النوع', 'التاريخ', 'من', 'إلى', 'أيام التكرار', 'يتكرر حتى', 'أيام ملغاة', 'المدرب / المسؤول', 'معرف البرنامج', 'المجموعة', 'ملاحظات', 'حجزها', 'تاريخ الحجز', 'آخر تعديل بواسطة', 'تاريخ آخر تعديل'],
+  widths: [10, 10, 160, 240, 100, 110, 95, 95, 110, 110, 200, 170, 10, 130, 260, 120, 135, 120, 135],
+  text: ['id', 'roomId', 'date', 'from', 'to', 'days', 'until', 'skip', 'programId']
+};
+SCHEMA.meetings = {
+  keys: ['id', 'title', 'date', 'from', 'to', 'roomId', 'roomName', 'place', 'attendees', 'attendeeNames', 'agenda', 'status', 'minutes', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt'],
+  heads: ['المعرف', 'عنوان الاجتماع', 'التاريخ', 'من', 'إلى', 'معرف القاعة', 'القاعة', 'مكان آخر', 'حسابات الحضور', 'الحضور', 'جدول الأعمال', 'الحالة', 'المحضر', 'أنشأه', 'تاريخ الإنشاء', 'آخر تعديل بواسطة', 'تاريخ آخر تعديل'],
+  widths: [10, 240, 110, 95, 95, 10, 150, 150, 150, 260, 300, 100, 380, 120, 135, 120, 135],
+  text: ['id', 'date', 'from', 'to', 'roomId', 'attendees']
+};
+SCHEMA.tasks = {
+  keys: ['id', 'title', 'details', 'assignee', 'assigneeName', 'due', 'priority', 'status', 'note', 'meetingId', 'meetingTitle', 'createdBy', 'createdByName', 'createdAt', 'doneAt', 'updatedAt'],
+  heads: ['المعرف', 'المهمة', 'التفاصيل', 'حساب المسؤول', 'المسؤول', 'تاريخ الاستحقاق', 'الأولوية', 'الحالة', 'ملاحظة التنفيذ', 'معرف الاجتماع', 'من اجتماع', 'حساب المُسنِد', 'أسندها', 'تاريخ الإضافة', 'تاريخ الإنجاز', 'تاريخ آخر تعديل'],
+  widths: [10, 280, 300, 120, 170, 125, 100, 110, 260, 10, 200, 120, 150, 135, 120, 135],
+  text: ['id', 'assignee', 'due', 'meetingId', 'createdBy', 'doneAt']
+};
+HIDE_KEYS.roomId = 1; HIDE_KEYS.meetingId = 1;
+var DEFAULT_ROOMS = [[1, 'قاعة 1'], [2, 'قاعة البنات'], [3, 'قاعة السينما'], [4, 'قاعة 4'], [5, 'الهب الخارجي']];
+var ROOM_ST = ['متاحة', 'متوقفة'];
+var BOOK_KINDS = ['برنامج', 'نشاط', 'ورشة', 'صيانة', 'أخرى'];
+var MEET_ST = ['قادم', 'انعقد', 'ملغى'];
+var TASK_ST = ['جديدة', 'قيد التنفيذ', 'منجزة'];
+var TASK_PR = ['عادية', 'مهمة', 'عاجلة'];
+var WEEK_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+var SCHED_DEFAULTS = { from: '08:00', to: '20:00' };
+
+function setupSchedule_(ss) {
+  ['rooms', 'bookings', 'meetings', 'tasks'].forEach(function (k) { ensureSheet_(ss, k); });
+  seedRooms_();
+  try {
+    [['rooms', 'status', ROOM_ST], ['meetings', 'status', MEET_ST], ['tasks', 'status', TASK_ST], ['tasks', 'priority', TASK_PR]].forEach(function (x) {
+      var rule = SpreadsheetApp.newDataValidation().requireValueInList(x[2], true).build();
+      ss.getSheetByName(SH[x[0]]).getRange(2, SCHEMA[x[0]].keys.indexOf(x[1]) + 1, 900, 1).setDataValidation(rule);
+    });
+  } catch (e) {}
+}
+/** The five rooms, once only: a room deleted later never comes back. */
+function seedRooms_() {
+  var props = PropertiesService.getScriptProperties();
+  if (props.getProperty('roomsSeeded')) return;
+  if (!readAll_('rooms').length) appendMany_('rooms', DEFAULT_ROOMS.map(function (r) { return { id: uid_(), number: r[0], name: r[1], capacity: '', status: 'متاحة', notes: '', createdBy: 'النظام', createdAt: nowIso_() }; }));
+  props.setProperty('roomsSeeded', '1');
+}
+function schedSettings_() {
+  var o = {}; try { o = JSON.parse(PropertiesService.getScriptProperties().getProperty('schedSettings') || '{}'); } catch (e) {}
+  return { from: o.from || SCHED_DEFAULTS.from, to: o.to || SCHED_DEFAULTS.to };
+}
+
+/* ---- dates and times ---- */
+function hm_(v) { var m = String(v || '').match(/(\d{1,2}):(\d{2})/); if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return ''; return ('0' + m[1]).slice(-2) + ':' + m[2]; }
+function day_(v) { return String(v || '').slice(0, 10); }
+function isoAdd_(iso, n) { var a = iso.split('-').map(Number); return new Date(Date.UTC(a[0], a[1] - 1, a[2] + n)).toISOString().slice(0, 10); }
+function dow_(iso) { var a = iso.split('-').map(Number); return new Date(Date.UTC(a[0], a[1] - 1, a[2])).getUTCDay(); }
+function csv_(v) { return String(v === null || v === undefined ? '' : v).split(/[,،\s]+/).filter(String); }
+function today_() { return tz_(new Date(), 'yyyy-MM-dd'); }
+function normSlot_(o) {
+  ['date', 'until'].forEach(function (k) { if (o[k] !== undefined) o[k] = day_(o[k]); });
+  o.from = hm_(o.from); o.to = hm_(o.to);
+  if (o.days !== undefined) o.days = csv_(o.days).join(',');
+  if (o.skip !== undefined) o.skip = csv_(o.skip).join(',');
+  return o;
+}
+function endOf_(b) { return b.days ? b.until || b.date : b.date; }
+function occursOn_(b, iso) {
+  if (!b.days) return b.date === iso;
+  return iso >= b.date && iso <= endOf_(b) && csv_(b.days).indexOf(String(dow_(iso))) >= 0 && csv_(b.skip).indexOf(iso) < 0;
+}
+function bookings_() { return readAll_('bookings').map(normSlot_).filter(function (b) { return b.id && b.date && b.from && b.to; }); }
+function meetings_() { return readAll_('meetings').map(normSlot_).filter(function (m) { return m.id && m.date; }); }
+/** Everything that occupies a room or a person. */
+function busySlots_() {
+  var out = bookings_().map(function (b) { return { id: b.id, meet: false, title: b.title, roomId: b.roomId, roomName: b.roomName, people: b.trainer ? [b.trainer] : [], date: b.date, until: b.until, days: b.days, skip: b.skip, from: b.from, to: b.to }; });
+  meetings_().forEach(function (m) {
+    if (m.status !== 'ملغى') out.push({ id: m.id, meet: true, title: m.title, roomId: m.roomId, roomName: m.roomName, people: String(m.attendeeNames || '').split('،').map(clean_).filter(String), date: m.date, days: '', from: m.from, to: m.to });
+  });
+  return out;
+}
+function sharedDay_(a, b) {
+  var d = a.date > b.date ? a.date : b.date, ea = endOf_(a), eb = endOf_(b), end = ea < eb ? ea : eb;
+  for (var i = 0; d <= end && i < 400; i++, d = isoAdd_(d, 1)) if (occursOn_(a, d) && occursOn_(b, d)) return d;
+  return '';
+}
+function checkConflicts_(c, force) {
+  var names = {}; c.people.forEach(function (n) { names[normName_(n)] = n; });
+  var soft = null;
+  busySlots_().forEach(function (b) {
+    if (b.id === c.id || !(c.from < b.to && b.from < c.to)) return;
+    var room = c.roomId && b.roomId === c.roomId, who = b.people.filter(function (n) { return names[normName_(n)]; })[0];
+    if (!room && !who) return;
+    var d = sharedDay_(c, b); if (!d) return;
+    var when = ' يوم ' + WEEK_AR[dow_(d)] + ' ' + d.replace(/-/g, '/') + ' من ' + b.from + ' إلى ' + b.to + ' (' + (b.meet ? 'اجتماع' : b.title) + ')';
+    if (room) throw err_('CONFLICT', 'القاعة «' + b.roomName + '» محجوزة' + when);
+    if (!c.meet && !b.meet) throw err_('CONFLICT', 'لدى «' + who + '» حجز آخر في ' + b.roomName + when);
+    soft = soft || 'لدى «' + who + '» موعد آخر' + when;
+  });
+  if (soft && !force) throw err_('PEOPLE', soft);
+}
+function slotTimes_(p) {
+  var o = { date: dateKey_(p.date), from: hm_(p.from), to: hm_(p.to) };
+  if (!o.from || !o.to) throw err_('BAD', 'حدد وقت البداية والنهاية');
+  if (o.from >= o.to) throw err_('BAD', 'وقت النهاية يجب أن يكون بعد وقت البداية');
+  return o;
+}
+function roomFor_(id) {
+  var r = readAll_('rooms').filter(function (x) { return x.id === id; })[0];
+  if (!r) throw err_('NOT_FOUND', 'القاعة غير موجودة، ربما حُذفت');
+  if (r.status === 'متوقفة') throw err_('BAD', 'القاعة «' + r.name + '» متوقفة حالياً ولا تقبل الحجز');
+  return r;
+}
+
+/* ---- read ---- */
+function staffNames_() { return readAll_('users').filter(function (u) { return u.active !== 'لا'; }).map(function (u) { return { username: String(u.username), name: u.name || u.username, title: u.title || '' }; }); }
+function mine_(user, username) { return String(username).toLowerCase() === String(user.username).toLowerCase(); }
+function seesMeeting_(user, m) { return has_(user, 'meetings') || mine_(user, m.createdBy) || csv_(m.attendees).some(function (u) { return mine_(user, u); }); }
+function seesTask_(user, t) { return has_(user, 'tasks') || mine_(user, t.assignee) || mine_(user, t.createdBy) || (!!t.meetingId && has_(user, 'meetings')); }
+function normTask_(t) { t.due = day_(t.due); t.doneAt = day_(t.doneAt); return t; }
+function schedData_(user) {
+  var T = today_(), from = isoAdd_(T, -62), all = meetings_();
+  var out = {
+    rooms: readAll_('rooms').filter(function (r) { return r.id && r.name; }).map(strip_), settings: schedSettings_(),
+    bookings: bookings_().filter(function (b) { return endOf_(b) >= from; }).map(strip_),
+    meetings: all.filter(function (m) { return m.date >= isoAdd_(T, -180) && seesMeeting_(user, m); }).map(strip_),
+    // rooms taken by meetings this user is not part of: time only, no subject
+    busy: all.filter(function (m) { return m.roomId && m.status !== 'ملغى' && m.date >= from && !seesMeeting_(user, m); }).map(function (m) { return { id: m.id, roomId: m.roomId, date: m.date, from: m.from, to: m.to }; }),
+    tasks: readAll_('tasks').map(normTask_).filter(function (t) { return t.id && seesTask_(user, t) && (t.status !== 'منجزة' || t.doneAt >= from); }).map(strip_)
+  };
+  if (has_(user, 'bookings') || has_(user, 'meetings') || has_(user, 'tasks')) out.staff = staffNames_();
+  return out;
+}
+
+/* ---- write ---- */
+function scheduleAction_(user, a, p) {
+  switch (a) {
+    case 'saveRoom': needP_(user, 'rooms'); return saveRoom_(user, p.room || {});
+    case 'deleteRoom': needP_(user, 'rooms'); return deleteRoom_(user, p.id, p.force);
+    case 'saveSchedSettings': needP_(user, 'rooms'); return saveSchedSettings_(user, p.settings || {});
+    case 'saveBooking': needP_(user, 'bookings'); return saveBooking_(user, p.booking || {}, p.force);
+    case 'deleteBooking': needP_(user, 'bookings'); return deleteBooking_(user, p.id, p.date);
+    case 'saveMeeting': needP_(user, 'meetings'); return saveMeeting_(user, p.meeting || {}, p.force);
+    case 'saveMinutes': needP_(user, 'meetings'); return saveMinutes_(user, p);
+    case 'deleteMeeting': needP_(user, 'meetings'); return deleteMeeting_(user, p.id);
+    case 'saveTask': return saveTask_(user, p.task || {});
+    case 'setTaskStatus': return setTaskStatus_(user, p);
+    case 'deleteTask': return deleteTask_(user, p.id);
+  }
+}
+function byId_(key, id, what) {
+  var cur = readAll_(key).filter(function (x) { return x.id === id; })[0];
+  if (!cur) throw err_('NOT_FOUND', what + ' غير موجود، ربما حُذف');
+  return cur;
+}
+function saveSchedSettings_(user, s) {
+  var o = { from: hm_(s.from), to: hm_(s.to) };
+  if (!o.from || !o.to || o.from >= o.to) throw err_('BAD', 'ساعات الدوام غير صحيحة');
+  PropertiesService.getScriptProperties().setProperty('schedSettings', JSON.stringify(o));
+  log_(user.username, 'ساعات دوام القاعات', o.from + ' - ' + o.to);
+  return { settings: o };
+}
+function saveRoom_(user, r) {
+  var name = clean_(r.name).slice(0, 60), all = readAll_('rooms');
+  if (name.length < 2) throw err_('BAD', 'اسم القاعة إجباري');
+  if (all.some(function (x) { return x.id !== r.id && normName_(x.name) === normName_(name); })) throw err_('DUP', 'توجد قاعة بنفس الاسم');
+  var num = digits_(r.number), cap = digits_(r.capacity);
+  var o = { name: name, number: num ? Number(num) : '', capacity: cap ? Number(cap) : '', status: ROOM_ST.indexOf(r.status) >= 0 ? r.status : 'متاحة', notes: String(r.notes || '').trim().slice(0, 500) };
+  if (r.id) {
+    var cur = byId_('rooms', r.id, 'سجل القاعة'), old = cur.name;
+    for (var k in o) cur[k] = o[k];
+    updateObj_('rooms', cur._row, cur);
+    if (old !== name) ['bookings', 'meetings'].forEach(function (key) {
+      var sh = sheet_(key), col = SCHEMA[key].keys.indexOf('roomName') + 1;
+      readAll_(key).forEach(function (x) { if (x.roomId === cur.id) sh.getRange(x._row, col).setValue(name); });
+    });
+    log_(user.username, 'تعديل قاعة', name);
+    return { room: strip_(cur) };
+  }
+  o.id = uid_(); o.createdBy = user.username; o.createdAt = nowIso_();
+  appendObj_('rooms', o);
+  log_(user.username, 'إضافة قاعة', name);
+  return { room: o };
+}
+/** Upcoming bookings go with the room; past ones stay in the sheet as history. Meetings stay, without a room. */
+function deleteRoom_(user, id, force) {
+  var room = byId_('rooms', id, 'سجل القاعة'), T = today_();
+  var books = bookings_().filter(function (b) { return b.roomId === id && endOf_(b) >= T; });
+  var meets = meetings_().filter(function (m) { return m.roomId === id && m.date >= T && m.status !== 'ملغى'; });
+  if ((books.length || meets.length) && !force) throw err_('IN_USE', 'للقاعة مواعيد قادمة: ' + books.length + ' حجز و' + meets.length + ' اجتماع');
+  meets.forEach(function (m) { m.roomId = ''; m.roomName = ''; updateObj_('meetings', m._row, m); });
+  dropFrom_(books, T);
+  deleteRows_('rooms', [room._row]);
+  log_(user.username, 'حذف قاعة', room.name + ' (حجوزات: ' + books.length + '، اجتماعات: ' + meets.length + ')');
+  return { deleted: true, id: id };
+}
+/** Ends weekly bookings that already started yesterday; removes the others. */
+function dropFrom_(books, T) {
+  var gone = [];
+  books.forEach(function (b) { if (b.date < T) { b.until = isoAdd_(T, -1); updateObj_('bookings', b._row, b); } else gone.push(b._row); });
+  deleteRows_('bookings', gone);
+}
+function saveBooking_(user, p, force) {
+  var o = slotTimes_(p), cur = p.id ? normSlot_(byId_('bookings', p.id, 'الحجز')) : null, room = roomFor_(p.roomId);
+  o.roomId = room.id; o.roomName = room.name;
+  o.title = clean_(p.title).slice(0, 120); if (o.title.length < 2) throw err_('BAD', 'اكتب عنوان الحجز أو اختر البرنامج');
+  o.kind = BOOK_KINDS.indexOf(p.kind) >= 0 ? p.kind : 'أخرى';
+  o.trainer = clean_(p.trainer).slice(0, 80); o.programId = clean_(p.programId); o.group = clean_(p.group).slice(0, 80); o.notes = String(p.notes || '').trim().slice(0, 1000);
+  o.days = csv_(p.days).filter(function (d, i, a) { return /^[0-6]$/.test(d) && a.indexOf(d) === i; }).sort().join(',');
+  o.until = ''; o.skip = '';
+  if (o.days) {
+    o.until = dateKey_(p.until);
+    if (o.until < o.date) throw err_('BAD', 'تاريخ نهاية التكرار قبل تاريخ البداية');
+    if (o.until > isoAdd_(o.date, 366)) throw err_('BAD', 'أقصى مدة للتكرار سنة واحدة');
+    if (cur) o.skip = cur.skip || '';
+    var any = false; for (var d = o.date, i = 0; d <= o.until && !any && i < 400; i++, d = isoAdd_(d, 1)) any = occursOn_(o, d);
+    if (!any) throw err_('BAD', 'لا يوجد أي موعد في الأيام المختارة خلال هذه المدة');
+  }
+  checkConflicts_({ id: p.id || '', meet: false, roomId: o.roomId, people: o.trainer ? [o.trainer] : [], date: o.date, until: o.until, days: o.days, skip: o.skip, from: o.from, to: o.to }, force);
+  if (cur) {
+    for (var k in o) cur[k] = o[k];
+    cur.updatedBy = user.username; cur.updatedAt = nowIso_();
+    updateObj_('bookings', cur._row, cur);
+    log_(user.username, 'تعديل حجز قاعة', o.roomName + ': ' + o.title + ' ' + o.date + ' ' + o.from);
+    return { booking: strip_(cur) };
+  }
+  o.id = uid_(); o.createdBy = user.username; o.createdAt = nowIso_();
+  appendObj_('bookings', o);
+  log_(user.username, 'حجز قاعة', o.roomName + ': ' + o.title + ' ' + o.date + ' ' + o.from);
+  return { booking: o };
+}
+/** date = cancel that day only (weekly booking); without it the whole booking goes. */
+function deleteBooking_(user, id, date) {
+  var cur = readAll_('bookings').filter(function (x) { return x.id === id; })[0];
+  if (!cur) return { deleted: true, id: id };
+  normSlot_(cur);
+  if (date && cur.days) {
+    date = dateKey_(date);
+    var skip = csv_(cur.skip); if (skip.indexOf(date) < 0) skip.push(date);
+    cur.skip = skip.join(','); cur.updatedBy = user.username; cur.updatedAt = nowIso_();
+    updateObj_('bookings', cur._row, cur);
+    log_(user.username, 'إلغاء موعد واحد', cur.roomName + ': ' + cur.title + ' ' + date);
+    return { booking: strip_(cur) };
+  }
+  if (cur.days && cur.date < today_()) { // keep the sessions that already took place
+    dropFrom_([cur], today_());
+    log_(user.username, 'إنهاء حجز متكرر', cur.roomName + ': ' + cur.title);
+    return { booking: strip_(cur) };
+  }
+  deleteRows_('bookings', [cur._row]);
+  log_(user.username, 'حذف حجز', cur.roomName + ': ' + cur.title + ' ' + cur.date);
+  return { deleted: true, id: id };
+}
+
+/* ---- meetings ---- */
+function saveMeeting_(user, p, force) {
+  var o = slotTimes_(p), cur = p.id ? normSlot_(byId_('meetings', p.id, 'الاجتماع')) : null;
+  o.title = clean_(p.title).slice(0, 120); if (o.title.length < 2) throw err_('BAD', 'اكتب عنوان الاجتماع');
+  o.status = MEET_ST.indexOf(p.status) >= 0 ? p.status : cur ? cur.status : 'قادم';
+  o.roomId = ''; o.roomName = '';
+  if (p.roomId) { var room = o.status === 'ملغى' && cur && cur.roomId === p.roomId ? { id: cur.roomId, name: cur.roomName } : roomFor_(p.roomId); o.roomId = room.id; o.roomName = room.name; }
+  o.place = o.roomId ? '' : clean_(p.place).slice(0, 120);
+  o.agenda = String(p.agenda || '').trim().slice(0, 4000);
+  var want = (Array.isArray(p.attendees) ? p.attendees : csv_(p.attendees)).map(String), staff = staffNames_();
+  var old = {}; if (cur) { var ou = csv_(cur.attendees), on = String(cur.attendeeNames || '').split('،').map(clean_); ou.forEach(function (u, i) { old[u] = on[i] || u; }); }
+  var users = [], names = [];
+  want.forEach(function (u) {
+    var s = staff.filter(function (x) { return x.username === u; })[0], n = s ? s.name : old[u]; // someone who left stays in old records
+    if (n && users.indexOf(u) < 0) { users.push(u); names.push(clean_(n).replace(/،/g, ' ')); }
+  });
+  if (!users.length) throw err_('BAD', 'اختر شخصاً واحداً على الأقل للحضور');
+  o.attendees = users.join(','); o.attendeeNames = names.join('، ');
+  if (o.status !== 'ملغى') checkConflicts_({ id: p.id || '', meet: true, roomId: o.roomId, people: names, date: o.date, days: '', from: o.from, to: o.to }, force);
+  if (cur) {
+    for (var k in o) cur[k] = o[k];
+    cur.updatedBy = user.username; cur.updatedAt = nowIso_();
+    updateObj_('meetings', cur._row, cur);
+    log_(user.username, 'تعديل اجتماع', o.title + ' ' + o.date);
+    return { meeting: strip_(cur) };
+  }
+  o.id = uid_(); o.minutes = ''; o.createdBy = user.username; o.createdAt = nowIso_();
+  appendObj_('meetings', o);
+  log_(user.username, 'إضافة اجتماع', o.title + ' ' + o.date);
+  return { meeting: o };
+}
+/** Minutes + decisions: every decision becomes a task with an owner and a date. All are checked before anything is written. */
+function saveMinutes_(user, p) {
+  var cur = normSlot_(byId_('meetings', p.id, 'الاجتماع'));
+  if (cur.status === 'ملغى') throw err_('BAD', 'الاجتماع ملغى');
+  var staff = staffNames_(), list = (p.decisions || []).slice(0, 50).map(function (d) { return newTask_(user, d, staff, cur); });
+  cur.minutes = String(p.minutes || '').trim().slice(0, 20000); cur.status = 'انعقد';
+  cur.updatedBy = user.username; cur.updatedAt = nowIso_();
+  updateObj_('meetings', cur._row, cur);
+  appendMany_('tasks', list);
+  log_(user.username, 'محضر اجتماع', cur.title + ' (مهام: ' + list.length + ')');
+  return { meeting: strip_(cur), tasks: list };
+}
+function deleteMeeting_(user, id) {
+  var cur = readAll_('meetings').filter(function (x) { return x.id === id; })[0];
+  if (!cur) return { deleted: true, id: id };
+  deleteRows_('meetings', [cur._row]);
+  log_(user.username, 'حذف اجتماع', cur.title + ' ' + day_(cur.date));
+  return { deleted: true, id: id };
+}
+
+/* ---- tasks ---- */
+function taskFields_(t, staff, keep) {
+  var o = { title: clean_(t.title).slice(0, 200), details: String(t.details || '').trim().slice(0, 3000), priority: TASK_PR.indexOf(t.priority) >= 0 ? t.priority : 'عادية' };
+  if (o.title.length < 2) throw err_('BAD', 'اكتب المهمة');
+  var s = staff.filter(function (x) { return x.username === String(t.assignee || ''); })[0];
+  if (!s && !(keep && keep.assignee === t.assignee)) throw err_('BAD', 'اختر المسؤول عن المهمة: ' + o.title);
+  o.assignee = s ? s.username : keep.assignee; o.assigneeName = s ? s.name : keep.assigneeName;
+  if (!t.due) throw err_('BAD', 'حدد تاريخ الاستحقاق: ' + o.title);
+  o.due = dateKey_(t.due);
+  return o;
+}
+function newTask_(user, t, staff, meeting) {
+  var o = taskFields_(t, staff);
+  o.id = uid_(); o.status = 'جديدة'; o.note = ''; o.doneAt = '';
+  o.meetingId = meeting ? meeting.id : ''; o.meetingTitle = meeting ? meeting.title : '';
+  o.createdBy = user.username; o.createdByName = user.name || user.username; o.createdAt = nowIso_();
+  return o;
+}
+function saveTask_(user, t) {
+  var staff = staffNames_(), all = has_(user, 'tasks');
+  if (!all && !mine_(user, t.assignee)) throw err_('FORBIDDEN', 'يمكنك إضافة مهام لنفسك فقط');
+  if (!t.id) {
+    var o = newTask_(user, t, staff, null);
+    appendObj_('tasks', o);
+    log_(user.username, 'إضافة مهمة', o.assigneeName + ': ' + o.title);
+    return { task: o };
+  }
+  var cur = normTask_(byId_('tasks', t.id, 'سجل المهمة'));
+  if (!all && !mine_(user, cur.createdBy)) throw err_('FORBIDDEN', 'يعدّل المهمة من أسندها فقط');
+  var f = taskFields_(t, staff, cur); for (var k in f) cur[k] = f[k];
+  cur.updatedAt = nowIso_();
+  updateObj_('tasks', cur._row, cur);
+  log_(user.username, 'تعديل مهمة', cur.assigneeName + ': ' + cur.title);
+  return { task: strip_(cur) };
+}
+function setTaskStatus_(user, p) {
+  var cur = normTask_(byId_('tasks', p.id, 'سجل المهمة'));
+  if (!has_(user, 'tasks') && !mine_(user, cur.assignee) && !mine_(user, cur.createdBy)) throw err_('FORBIDDEN', 'هذه المهمة ليست مسندة إليك');
+  if (TASK_ST.indexOf(p.status) < 0) throw err_('BAD', 'حالة غير معروفة');
+  if (p.note !== undefined) cur.note = String(p.note || '').trim().slice(0, 1000);
+  if (p.status !== cur.status) cur.doneAt = p.status === 'منجزة' ? today_() : '';
+  cur.status = p.status; cur.updatedAt = nowIso_();
+  updateObj_('tasks', cur._row, cur);
+  log_(user.username, 'حالة مهمة', cur.title + ': ' + cur.status);
+  return { task: strip_(cur) };
+}
+function deleteTask_(user, id) {
+  var cur = readAll_('tasks').filter(function (x) { return x.id === id; })[0];
+  if (!cur) return { deleted: true, id: id };
+  if (!has_(user, 'tasks') && !mine_(user, cur.createdBy)) throw err_('FORBIDDEN', 'يحذف المهمة من أسندها فقط');
+  deleteRows_('tasks', [cur._row]);
+  log_(user.username, 'حذف مهمة', cur.assigneeName + ': ' + cur.title);
+  return { deleted: true, id: id };
+}
+
+/** Generated sheet: what happens in every room during the next 14 days (as of the last change). */
+function writeRoomPlan_(ss) {
+  var T = today_(), slots = busySlots_().filter(function (b) { return b.roomId; }), rows = [];
+  for (var i = 0; i < 14; i++) {
+    var d = isoAdd_(T, i);
+    slots.filter(function (b) { return occursOn_(b, d); }).sort(function (a, b) { return a.from < b.from ? -1 : a.from > b.from ? 1 : 0; })
+      .forEach(function (b) { rows.push([rows.length + 1, WEEK_AR[dow_(d)], d, b.roomName, b.from, b.to, b.title, b.meet ? 'اجتماع' : 'حجز', b.people.join('، ')]); });
+  }
+  var name = viewName_(SH.plan);
+  writeView_(ss, name, 'جدول القاعات للأيام الـ 14 القادمة ابتداءً من ' + T.replace(/-/g, '/'), ['م', 'اليوم', 'التاريخ', 'القاعة', 'من', 'إلى', 'العنوان', 'النوع', 'المدرب / الحضور'], [45, 95, 110, 160, 90, 90, 260, 90, 260], rows, 4);
+  return name;
 }

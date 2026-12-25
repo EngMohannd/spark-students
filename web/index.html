@@ -148,6 +148,18 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .nav a svg circle[r="1.6"]{fill:currentColor}
 @keyframes spin{to{transform:rotate(360deg)}}
 
+/* ---- rooms ---- */
+.rm-bar{position:relative;height:16px;border-radius:9px;background:var(--ok-bg);overflow:hidden}
+.rm-bar > span{position:absolute;top:0;bottom:0;border-radius:4px}
+.rm-bar > i{position:absolute;top:0;bottom:0;width:3px;background:var(--fg)}
+.rm-slot{text-align:right;width:100%;padding:.6rem .8rem;border-radius:12px;background:var(--surface-2);border-right:4px solid}
+.rm-week{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:3px;font-size:.74rem}
+.rm-week thead th{color:var(--muted);font-weight:700;line-height:1.5;padding-bottom:4px;font-size:.66rem;white-space:nowrap}
+.rm-week thead th:first-child{width:74px}
+.rm-week tbody th{text-align:right;font-weight:700;font-size:.78rem;line-height:1.35}
+.rm-week td{padding:0}
+.rm-week td button{width:100%;height:46px;border-radius:9px;background:var(--surface-2);font-weight:700}
+
 .sync{display:inline-flex;align-items:center;gap:.35rem;font-size:.72rem;font-weight:700;padding:.2rem .55rem;border-radius:999px;background:rgba(255,255,255,.08);color:#CBD5E1;white-space:nowrap}
 .sync .d{width:8px;height:8px;border-radius:9px;background:#34D399}
 .sync.pending .d{background:var(--amber)} .sync.off .d{background:#F87171} .sync.local .d{background:#94A3B8}
@@ -166,7 +178,7 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .note-block{white-space:pre-wrap;line-height:1.8;background:var(--surface-2);border-radius:14px;padding:.8rem;font-size:.92rem}
 .group-head{display:flex;align-items:center;justify-content:space-between;padding:.6rem .9rem;background:var(--surface-2);font-weight:800;font-size:.9rem}
 </style>
-<style>*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.visible{visibility:visible}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.left-0{left:0}.right-0{right:0}.top-1\/2{top:50%}.z-10{z-index:10}.z-20{z-index:20}.z-30{z-index:30}.z-40{z-index:40}.col-span-2{grid-column:span 2/span 2}.-mx-4{margin-left:-1rem;margin-right:-1rem}.mx-auto{margin-left:auto;margin-right:auto}.my-2{margin-top:.5rem;margin-bottom:.5rem}.mb-1{margin-bottom:.25rem}.mb-1\.5{margin-bottom:.375rem}.mb-2{margin-bottom:.5rem}.mb-24{margin-bottom:6rem}.mb-3{margin-bottom:.75rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.mb-6{margin-bottom:1.5rem}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.block{display:block}.inline{display:inline}.flex{display:flex}.inline-flex{display:inline-flex}.table{display:table}.grid{display:grid}.contents{display:contents}.hidden{display:none}.h-11{height:2.75rem}.h-12{height:3rem}.h-16{height:4rem}.h-5{height:1.25rem}.h-7{height:1.75rem}.h-full{height:100%}.min-h-\[40px\]{min-height:40px}.min-h-\[44px\]{min-height:44px}.min-h-\[96px\]{min-height:96px}.w-11{width:2.75rem}.w-12{width:3rem}.w-16{width:4rem}.w-5{width:1.25rem}.w-7{width:1.75rem}.w-full{width:100%}.min-w-0{min-width:0}.max-w-3xl{max-width:48rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-y-1\/2{--tw-translate-y:-50%;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.list-disc{list-style-type:disc}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded-2xl{border-radius:1rem}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.p-2{padding:.5rem}.p-3{padding:.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.p-8{padding:2rem}.px-4{padding-left:1rem;padding-right:1rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.pb-2{padding-bottom:.5rem}.pb-3{padding-bottom:.75rem}.pb-4{padding-bottom:1rem}.pr-5{padding-right:1.25rem}.pt-1{padding-top:.25rem}.pt-2{padding-top:.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-5xl{font-size:3rem;line-height:1}.text-\[\.7rem\]{font-size:.7rem}.text-\[\.8rem\]{font-size:.8rem}.text-\[\.95rem\]{font-size:.95rem}.text-\[1\.02rem\]{font-size:1.02rem}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-normal{font-weight:400}.leading-5{line-height:1.25rem}.leading-6{line-height:1.5rem}.leading-7{line-height:1.75rem}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9/var(--tw-text-opacity,1))}.text-red-700{--tw-text-opacity:1;color:rgb(185 28 28/var(--tw-text-opacity,1))}.underline{text-decoration-line:underline}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}</style>
+<style>*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.visible{visibility:visible}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.left-0{left:0}.right-0{right:0}.top-1\/2{top:50%}.z-10{z-index:10}.z-20{z-index:20}.z-30{z-index:30}.z-40{z-index:40}.col-span-2{grid-column:span 2/span 2}.-mx-4{margin-left:-1rem;margin-right:-1rem}.mx-auto{margin-left:auto;margin-right:auto}.my-2{margin-top:.5rem;margin-bottom:.5rem}.mb-1{margin-bottom:.25rem}.mb-1\.5{margin-bottom:.375rem}.mb-2{margin-bottom:.5rem}.mb-24{margin-bottom:6rem}.mb-3{margin-bottom:.75rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.mb-6{margin-bottom:1.5rem}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.block{display:block}.inline{display:inline}.flex{display:flex}.inline-flex{display:inline-flex}.table{display:table}.grid{display:grid}.contents{display:contents}.hidden{display:none}.h-11{height:2.75rem}.h-12{height:3rem}.h-16{height:4rem}.h-5{height:1.25rem}.h-7{height:1.75rem}.h-full{height:100%}.min-h-\[40px\]{min-height:40px}.min-h-\[44px\]{min-height:44px}.min-h-\[96px\]{min-height:96px}.w-11{width:2.75rem}.w-12{width:3rem}.w-16{width:4rem}.w-5{width:1.25rem}.w-7{width:1.75rem}.w-full{width:100%}.min-w-0{min-width:0}.max-w-3xl{max-width:48rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-y-1\/2{--tw-translate-y:-50%;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.list-disc{list-style-type:disc}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded-2xl{border-radius:1rem}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.p-2{padding:.5rem}.p-3{padding:.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.p-8{padding:2rem}.px-4{padding-left:1rem;padding-right:1rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.pb-2{padding-bottom:.5rem}.pb-3{padding-bottom:.75rem}.pb-4{padding-bottom:1rem}.pr-5{padding-right:1.25rem}.pt-1{padding-top:.25rem}.pt-2{padding-top:.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-5xl{font-size:3rem;line-height:1}.text-\[\.7rem\]{font-size:.7rem}.text-\[\.8rem\]{font-size:.8rem}.text-\[\.95rem\]{font-size:.95rem}.text-\[1\.02rem\]{font-size:1.02rem}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-normal{font-weight:400}.leading-5{line-height:1.25rem}.leading-6{line-height:1.5rem}.leading-7{line-height:1.75rem}.leading-8{line-height:2rem}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9/var(--tw-text-opacity,1))}.text-red-700{--tw-text-opacity:1;color:rgb(185 28 28/var(--tw-text-opacity,1))}.underline{text-decoration-line:underline}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}</style>
 
 </head>
 <body>
@@ -2516,7 +2528,7 @@ var qrcode = function() {
 document.documentElement.lang = 'ar';
 document.documentElement.dir = 'rtl';
 const EMBEDDED_SERVER = "https://script.google.com/macros/s/AKfycbzIyoGo8lPYvyzl_OIwqh9fjD4CpU8QycpbJuuqeVFDImUvd9-P8O4ximXxpnz-l9oH/exec";
-const APP_VERSION = '4.5';
+const APP_VERSION = '4.6';
 const REG_PAGE_DEFAULT = 'https://engmohannd.github.io/spark-students/register/';
 
 /* ============ PWA: inline manifest + icon ============ */
@@ -2549,17 +2561,21 @@ const PERMS = [
   {k:'reports', g:'التواصل والتقارير', l:'تقارير الحضور والإحصائيات الشهرية'},
   {k:'export', g:'التواصل والتقارير', l:'تصدير الكشوفات Excel'},
   {k:'print', g:'التواصل والتقارير', l:'طباعة الشهادات وبطاقات الطلاب'},
+  {k:'rooms', g:'القاعات والاجتماعات والمهام', l:'إضافة القاعات وتعديلها وحذفها'},
+  {k:'bookings', g:'القاعات والاجتماعات والمهام', l:'حجز القاعات وإلغاء الحجوزات'},
+  {k:'meetings', g:'القاعات والاجتماعات والمهام', l:'إنشاء الاجتماعات وكتابة محاضرها وقراراتها'},
+  {k:'tasks', g:'القاعات والاجتماعات والمهام', l:'إسناد المهام للموظفين ومتابعتها'},
   {k:'daily_review', g:'الإدارة', l:'استلام التقارير اليومية للموظفين ومراجعتها'},
   {k:'admin', g:'الإدارة', l:'إدارة الموظفين والصلاحيات والفئات والنسخ الاحتياطي'},
 ];
 const PERM_KEYS = PERMS.map(p => p.k);
 const ROLE_PERMS = {
   'مدير': PERM_KEYS.filter(k => k !== 'view_own' && k !== 'attendance_own'),
-  'استقبال': ['students_add', 'notes', 'students_edit', 'import', 'attendance', 'messages', 'reports', 'export', 'print'],
+  'استقبال': ['students_add', 'notes', 'students_edit', 'import', 'attendance', 'messages', 'reports', 'export', 'print', 'rooms', 'bookings'],
   'مدرب': ['notes', 'attendance_own', 'view_own', 'messages', 'reports', 'print'],
   'مشاهد': ['reports'],
   'إضافة': ['students_add', 'notes', 'attendance', 'reports', 'export', 'print'],
-  'تعديل': ['students_add', 'notes', 'students_edit', 'students_delete', 'import', 'programs', 'attendance', 'messages', 'reports', 'export', 'print'],
+  'تعديل': ['students_add', 'notes', 'students_edit', 'students_delete', 'import', 'programs', 'attendance', 'messages', 'reports', 'export', 'print', 'rooms', 'bookings'],
   'مخصص': ['reports'],
 };
 const ROLES = [
@@ -2736,6 +2752,7 @@ async function loadLocal(){
   if(!state.categories || !state.categories.length) state.categories = DEFAULT_CATS.map(c => ({...c}));
   else if(state.mode === 'local') migrateLegacyCats();
   state.pending = state.pending || []; state.attendance = state.attendance || []; state.shifts = state.shifts || []; state.staffSettings = state.staffSettings || {};
+  if(state.mode !== 'server' && !state.sched) state.sched = newSched(true);
 }
 const jobTitle = u => u ? (clean(u.title || '') || u.role || '') : '';
 const myPerms = () => state.mode === 'local' ? ROLE_PERMS['مدير'] : state.me ? permsOfUser(state.me) : [];
@@ -2812,7 +2829,7 @@ function applyBootstrap(d){
     state.smsLog = d.smsLog.filter(e => e.id && !have.has(e.id)).map(e => ({id: e.id, batch: e.batch, ts: e.at, by: e.by, name: e.name, phone: e.phone, prog: e.prog, group: e.group, status: e.status, err: e.err, text: e.text, synced: true})).concat(mine).sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
   }
   state.backup = d.backup || null;
-  state.users = d.users || []; state.attendance = d.attendance || []; state.shifts = d.shifts || []; state.staffSettings = d.staffSettings || {}; state.waSettings = d.waSettings || {}; state.regPending = d.regPending || 0; state.sheetUrl = d.sheetUrl || state.sheetUrl; state.lastSync = new Date().toISOString();
+  state.users = d.users || []; state.attendance = d.attendance || []; state.shifts = d.shifts || []; state.staffSettings = d.staffSettings || {}; state.waSettings = d.waSettings || {}; state.regPending = d.regPending || 0; state.sched = d.sched ? Object.assign(newSched(false), d.sched) : null; state.schedError = d.schedError || ''; state.sheetUrl = d.sheetUrl || state.sheetUrl; state.lastSync = new Date().toISOString();
   // re-apply pending optimistic ops on top of fresh data
   state.pending.forEach(op => applyLocal(op, true));
 }
@@ -2872,6 +2889,7 @@ function applyLocal(op, replay){
     case 'setWaCode': state.students.forEach(s => { if(p.asDefault ? p.all : digits(s.phone) === digits(p.phone)) s.wa = waNumber(s.phone, p.code); }); if(p.asDefault) state.waSettings = Object.assign({}, state.waSettings, {code: p.code}); break;
     case 'saveWaGroup': { const prog = programById(p.programId); if(!prog) break; const m = waMap(prog); if(p.link) m[p.group] = p.link; else delete m[p.group]; prog.waGroups = Object.keys(m).map(g => g + ' | ' + m[g]).join('\n'); break; }
     case 'markWa': state.enrollments.forEach(e => { if(e.programId === p.programId && p.studentIds.includes(e.studentId)) Object.assign(e, p.set); }); break;
+    case 'setTaskStatus': { const t = SD().tasks.find(x => x.id === p.id); if(t){ if(p.status !== t.status) t.doneAt = p.status === 'منجزة' ? todayISO() : ''; t.status = p.status; if(p.note !== undefined) t.note = p.note; } break; }
     case 'unenroll': state.enrollments = state.enrollments.filter(e => !(e.programId === p.programId && p.studentIds.includes(e.studentId))); break;
   }
 }
@@ -2976,8 +2994,8 @@ function openExternal(url){
 }
 
 /* ============ Router ============ */
-const TITLES = {login:'تسجيل الدخول', home:'لوحة الإحصائيات', students:'سجل الطلاب', register:'تسجيل طالب جديد', programs:'البرامج التدريبية', program:'تفاصيل البرنامج', more:'المزيد', import:'استيراد ملف Excel', export:'التصدير والنسخ الاحتياطي', users:'المستخدمون والصلاحيات', categories:'الفئات العمرية', account:'حسابي والإعدادات', attend:'التحضير', absence:'تقرير الحضور والغياب', quality:'مركز الجودة', staff:'دوام الموظفين', reports:'تقارير الحضور الدورية', sms:'رسائل SMS', remind:'رسائل واتساب', waauto:'مجموعات واتساب والمهام', print:'الشهادات والبطاقات', prospects:'طلاب محتملون', daily:'التقارير اليومية', requests:'طلبات التسجيل الإلكتروني'};
-const SUBPAGES = ['program','import','export','users','categories','account','attend','absence','quality','staff','reports','sms','remind','waauto','print','prospects','daily','requests'];
+const TITLES = {login:'تسجيل الدخول', home:'لوحة الإحصائيات', students:'سجل الطلاب', register:'تسجيل طالب جديد', programs:'البرامج التدريبية', program:'تفاصيل البرنامج', more:'المزيد', import:'استيراد ملف Excel', export:'التصدير والنسخ الاحتياطي', users:'المستخدمون والصلاحيات', categories:'الفئات العمرية', account:'حسابي والإعدادات', attend:'التحضير', absence:'تقرير الحضور والغياب', quality:'مركز الجودة', staff:'دوام الموظفين', reports:'تقارير الحضور الدورية', sms:'رسائل SMS', remind:'رسائل واتساب', waauto:'مجموعات واتساب والمهام', print:'الشهادات والبطاقات', prospects:'طلاب محتملون', daily:'التقارير اليومية', requests:'طلبات التسجيل الإلكتروني', rooms:'القاعات والانشغال', meetings:'الاجتماعات', tasks:'مهام الموظفين'};
+const SUBPAGES = ['program','import','export','users','categories','account','attend','absence','quality','staff','reports','sms','remind','waauto','print','prospects','daily','requests','rooms','meetings','tasks'];
 let current = 'home';
 const ui = { dirFlag: '', dirCat: '__all', dirProg: '__all', dirSort: 'name', dirQuery: '', dirLimit: 60, editId: null, progId: null, progGroup: '__all', importData: null, attGroup: '__all', attDate: null, attDraft: null };
 function go(name){ if(location.hash !== '#' + name) location.hash = name; else route(); }
@@ -3017,13 +3035,13 @@ function render(keepScroll){
   $('#screenTitle').textContent = title;
   drawSync();
   const v = $('#view'); v.className = 'max-w-3xl mx-auto' + (keepScroll ? '' : ' screen'); if(!keepScroll) void v.offsetWidth;
-  const fn = {login: renderLogin, home: renderHome, students: renderStudents, register: renderRegister, programs: renderPrograms, program: renderProgram, more: renderMore, import: renderImport, export: renderExport, users: renderUsers, categories: renderCategories, account: renderAccount, attend: renderAttend, absence: renderAbsence, quality: renderQuality, staff: renderStaff, reports: renderReports, sms: renderSms, remind: renderRemind, waauto: renderWaAuto, print: renderPrint, prospects: renderProspects, daily: renderDaily, requests: renderRequests}[current];
+  const fn = {login: renderLogin, home: renderHome, students: renderStudents, register: renderRegister, programs: renderPrograms, program: renderProgram, more: renderMore, import: renderImport, export: renderExport, users: renderUsers, categories: renderCategories, account: renderAccount, attend: renderAttend, absence: renderAbsence, quality: renderQuality, staff: renderStaff, reports: renderReports, sms: renderSms, remind: renderRemind, waauto: renderWaAuto, print: renderPrint, prospects: renderProspects, daily: renderDaily, requests: renderRequests, rooms: renderRooms, meetings: renderMeetings, tasks: renderTasks}[current];
   if(keepScroll && (current === 'register' || current === 'import' || current === 'login')) return; // don't wipe forms on background refresh
   fn(v);
   if(keepScroll) window.scrollTo(0, y);
   if(!window.__callResumed && current !== 'login'){ window.__callResumed = true; setTimeout(resumeCallNote, 600); }
 }
-$('#backBtn').onclick = () => { if(current === 'program') go('programs'); else if(current === 'attend') go('program'); else if(['remind', 'waauto', 'print', 'prospects', 'daily', 'requests'].includes(current) && history.length > 1) history.back(); else go('more'); };
+$('#backBtn').onclick = () => { if(current === 'program') go('programs'); else if(current === 'attend') go('program'); else if(['remind', 'waauto', 'print', 'prospects', 'daily', 'requests', 'rooms', 'meetings', 'tasks'].includes(current) && history.length > 1) history.back(); else go('more'); };
 $('#syncBtn').onclick = () => { if(state.mode === 'server') refresh(false); else toast('أنت في الوضع المحلي: البيانات على هذا الجهاز فقط', 'warn'); };
 
 /* ============ Screen: Login ============ */
@@ -3049,7 +3067,7 @@ function renderLogin(v){
     <p class="text-center muted text-xs mt-4">${ORG} · الإصدار ${APP_VERSION}</p>
   </div>`;
   if($('#showSrv', v)) $('#showSrv', v).onclick = () => { ui.showServer = true; render(); };
-  $('#localBtn', v).onclick = () => { state.mode = 'local'; state.me = {username:'local', name:'هذا الجهاز', role:'مدير', level:4}; persist(); toast('الوضع المحلي: البيانات محفوظة على هذا الجهاز'); go('home'); };
+  $('#localBtn', v).onclick = () => { state.mode = 'local'; state.sched = state.sched || newSched(true); state.me = {username:'local', name:'هذا الجهاز', role:'مدير', level:4}; persist(); toast('الوضع المحلي: البيانات محفوظة على هذا الجهاز'); go('home'); };
   $('#loginForm', v).addEventListener('submit', async e => {
     e.preventDefault();
     const srvEl = $('#lServer', v);
@@ -3113,6 +3131,7 @@ function renderHome(v){
     <button id="qAtt" class="card p-3 flex flex-col items-center gap-2 text-center min-h-[96px] justify-center"><span class="w-11 h-11 rounded-xl flex items-center justify-center" style="background:var(--ok-bg);color:var(--ok)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17.5" rx="2"/><path d="M9 3.5V3h6v.5M9 12.5l2 2 4-4.5"/></svg></span><span class="text-sm font-bold leading-tight">الحضور والغياب</span></button>
     ${!has('students_add') && state.sheetUrl ? `<button id="openSheet0" class="card p-3 flex flex-col items-center gap-2 text-center min-h-[96px] justify-center"><span class="w-11 h-11 rounded-xl flex items-center justify-center" style="background:var(--ok-bg);color:var(--ok)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg></span><span class="text-sm font-bold leading-tight">فتح Google Sheet</span></button>` : ''}
   </section>
+  ${schedHomeHtml()}
   ${state.mode === 'server' && state.regPending && (has('students_add') || has('students_edit')) ? `<a href="#requests" class="card p-4 mb-4 flex items-center gap-3 tap-card" style="border:2px solid var(--amber);position:relative"><span class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl" style="background:var(--amber);color:var(--on-amber)">📝</span><span class="flex-1"><span class="font-extrabold block">${fmtNum(state.regPending)} ${state.regPending === 1 ? 'طلب تسجيل جديد' : 'طلبات تسجيل جديدة'} من الأهالي</span><span class="muted text-sm">بانتظار المراجعة والاعتماد</span></span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></a>` : ''}
   ${waOpen ? `<a href="#waauto" class="card p-4 mb-4 flex items-center gap-3 tap-card" style="position:relative" id="waHome"><span class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl" style="background:var(--ok-bg)">💬</span><span class="flex-1"><span class="font-extrabold block">مهام واتساب اليوم: ${fmtNum(waOpen)}</span><span class="muted text-sm">تذكيرات وترحيب وغياب جاهزة للإرسال</span></span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></a>` : ''}
   <section class="grid grid-cols-2 gap-3 mb-5">
@@ -3125,6 +3144,7 @@ function renderHome(v){
   <section class="card overflow-hidden mb-6">${progs || emptyState('لا توجد برامج بعد', has('programs') ? 'أضف أول برنامج من شاشة البرامج.' : 'سيظهر هنا ما يضيفه المدير.')}</section>
   <div class="flex items-center justify-between mb-3"><h2 class="text-lg font-extrabold">آخر المسجلين</h2><a href="#students" class="text-sm font-bold" style="color:var(--amber-ink)">عرض الكل</a></div>
   <section class="card overflow-hidden">${recent.length ? recent.map(studentRow).join('') : emptyState('لا يوجد طلاب بعد', 'ابدأ باستيراد ملف Excel الحالي أو بتسجيل أول طالب.')}</section>`;
+  bindSchedHome(v);
   if($('#waHome', v)) $('#waHome', v).onclick = () => { ui.waTab = 'tasks'; };
   $$('[data-flag]', v).forEach(a => a.onclick = () => { ui.dirFlag = a.dataset.flag; ui.dirCat = '__all'; ui.dirProg = '__all'; ui.dirQuery = ''; ui.dirLimit = 60; });
   $$('[data-cat]', v).forEach(b => b.onclick = () => { ui.dirCat = b.dataset.cat; ui.dirQuery = ''; ui.dirFlag = ''; go('students'); });
@@ -3833,6 +3853,7 @@ function autoGroup(p){
 
 /* ============ Screen: More ============ */
 function renderMore(v){
+  const lateN = SD().tasks.filter(t => taskLate(t) && (has('tasks') || isMine(t.assignee))).length;
   const item = (href, title, desc, icon, show = true) => show ? `<a href="#${href}" class="menu-item"><span class="ic">${icon}</span><span class="flex-1"><span class="font-bold block">${title}</span><span class="muted text-sm">${desc}</span></span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--muted)" stroke-width="2"><path d="m15 6-6 6 6 6"/></svg></a>` : '';
   const I = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   v.innerHTML = `
@@ -3842,6 +3863,11 @@ function renderMore(v){
     </section>
     ${state.sheetUrl && state.mode === 'server' ? `<button id="openSheet" class="card menu-item mb-4"><span class="ic" style="background:var(--ok-bg);color:var(--ok)">${I('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/>')}</span><span class="flex-1"><span class="font-bold block">فتح ملف Google Sheet</span><span class="muted text-sm">الكشوفات المنسقة لكل فئة وبرنامج</span></span></button>` : ''}
     ${state.mode === 'server' ? `<section class="card overflow-hidden mb-4">${item('daily', 'التقارير اليومية', has('daily_review') ? 'تقارير الموظفين اليومية ومراجعتها، وتقريري' : 'اكتب تقرير يومك وأرسله للإدارة', I('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'))}</section>` : ''}
+    <section class="card overflow-hidden mb-4">
+      ${item('rooms', 'القاعات والانشغال', 'الفارغ والمشغول كل يوم، وحجز القاعات بلا تعارض', I('<path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17M3 21h18"/><path d="M14.5 12h.01"/>'))}
+      ${item('meetings', 'الاجتماعات', 'المواعيد والحضور والمحاضر والقرارات', I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15h5"/>'))}
+      ${item('tasks', 'مهام الموظفين' + (lateN ? ` <span class="tag bad num">${fmtNum(lateN)} متأخرة</span>` : ''), 'من ينفّذ ماذا ومتى', I('<path d="M10 6h11M10 12h11M10 18h11"/><path d="m3 6 1.2 1.2L6.5 5M3 12l1.2 1.2L6.5 11M3 18l1.2 1.2L6.5 17"/>'))}
+    </section>
     <section class="card overflow-hidden mb-4">
       ${item('staff', 'دوام الموظفين', has('admin') ? 'الحضور والانصراف والتقرير الشهري' : 'تسجيل حضوري وانصرافي', I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), state.mode === 'server')}
       ${item('reports', 'تقارير الحضور الشهرية والأسبوعية', 'حسب البرنامج والمجموعة والفئة العمرية' + (has('admin') && state.mode === 'server' ? '، ودوام الموظفين' : ''), I('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M7 17h3M14 13h3"/>'), has('reports'))}
@@ -4613,7 +4639,7 @@ function renderAccount(v){
     if(state.pending.length){ const ok = await confirmBox({title:'عمليات لم تُرسل', text:'يوجد ' + state.pending.length + ' عملية لم تصل إلى Google Sheet بعد. ستضيع إذا خرجت الآن.', okText:'خروج رغم ذلك', danger:true}); if(!ok) return; }
     const wasLocal = state.mode === 'local';
     state.mode = null; state.token = ''; state.me = null; state.pending = [];
-    if(!wasLocal){ state.students = []; state.programs = []; state.enrollments = []; state.users = []; }
+    if(!wasLocal){ state.students = []; state.programs = []; state.enrollments = []; state.users = []; state.sched = null; }
     persist(); go('login');
   };
 }
@@ -5624,7 +5650,7 @@ async function autoLocalSnapshot(){
     const list = (await idbGet(SNAP_KEY)) || [];
     if(list.length && Date.now() - new Date(list[0].at).getTime() < 7 * 86400000) return;
     if(!state.students.length) return;
-    const data = {app:'spark-students', version: 4, exportedAt: new Date().toISOString(), students: state.students, programs: state.programs, enrollments: state.enrollments, categories: state.categories, attendance: state.attendance};
+    const data = {app:'spark-students', version: 4, exportedAt: new Date().toISOString(), students: state.students, programs: state.programs, enrollments: state.enrollments, categories: state.categories, attendance: state.attendance, sched: state.sched};
     list.unshift({at: data.exportedAt, n: state.students.length, data}); await idbSet(SNAP_KEY, list.slice(0, 4));
   } catch(e){}
 }
@@ -5674,6 +5700,7 @@ function dailyAuto(date){
   const st = [];
   if(sh) st.push('الدوام: ' + (sh.inTime || '—') + ' – ' + (sh.outTime || 'لم أسجّل الانصراف بعد') + (sh.hours ? ' (' + sh.hours + ' ساعة)' : ''));
   if(reg) st.push('طلاب جدد سجّلتهم: ' + reg);
+  const tkDone = SD().tasks.filter(t => isMine(t.assignee) && t.doneAt === date).length; if(tkDone) st.push('مهام أنجزتها: ' + tkDone);
   if(att.length) st.push('طلاب حضّرتهم: ' + att.length + ' في ' + byProg.size + ' ' + (byProg.size === 1 ? 'جلسة' : 'جلسات'));
   if(wa) st.push('رسائل واتساب لأولياء الأمور: ' + wa);
   if(sms) st.push('رسائل SMS: ' + sms);
@@ -6283,7 +6310,7 @@ function renderExport(v){
   $('#expOne', v).onclick = () => { const [k, id] = $('#oneSel', v).value.split('|'); exportOne(k, id); };
   [$('#tpl', v), $('#tpl2', v)].forEach(b => { if(b) b.onclick = exportTemplate; });
   $('#backup', v).onclick = () => {
-    const data = {app:'spark-students', version:2, exportedAt:new Date().toISOString(), students:state.students, programs:state.programs, enrollments:state.enrollments, categories:state.categories};
+    const data = {app:'spark-students', version:2, exportedAt:new Date().toISOString(), students:state.students, programs:state.programs, enrollments:state.enrollments, categories:state.categories, sched:state.sched};
     saveFile('نسخة احتياطية سبارك ' + todayISO() + '.json', new Blob([JSON.stringify(data, null, 1)], {type:'application/json'}), 'application/json');
   };
   if($('#restoreIn', v)) $('#restoreIn', v).onchange = async e => {
@@ -6294,9 +6321,422 @@ function renderExport(v){
       if(!ok) return;
       state.students = data.students; state.programs = data.programs || []; state.enrollments = data.enrollments || [];
       if(data.categories && data.categories.length) state.categories = data.categories;
+      if(data.sched && Array.isArray(data.sched.rooms)) state.sched = Object.assign(newSched(false), data.sched);
       persist(); toast('تمت استعادة ' + fmtNum(data.students.length) + ' طالب'); render();
     } catch(err){ toast('الملف ليس نسخة احتياطية صالحة', 'err'); }
   };
+}
+
+/* =====================================================================
+   v4.6 — rooms & occupancy, meetings with minutes, staff tasks
+   Mirrors the «Rooms, meetings and staff tasks» block of server/Code.gs
+   ===================================================================== */
+const ROOM_ST = ['متاحة', 'متوقفة'], BOOK_KINDS = ['برنامج', 'نشاط', 'ورشة', 'صيانة', 'أخرى'], TASK_ST = ['جديدة', 'قيد التنفيذ', 'منجزة'], TASK_PR = ['عادية', 'مهمة', 'عاجلة'];
+const DEFAULT_ROOMS = [[1, 'قاعة 1'], [2, 'قاعة البنات'], [3, 'قاعة السينما'], [4, 'قاعة 4'], [5, 'الهب الخارجي']];
+const MIN_DRAFT = 'spark_minutes_draft_v1';
+const newSched = seed => ({rooms: seed ? DEFAULT_ROOMS.map(r => ({id: 'r' + r[0], number: r[0], name: r[1], capacity: '', status: 'متاحة', notes: ''})) : [], bookings: [], meetings: [], busy: [], tasks: [], settings: {from: '08:00', to: '20:00'}, staff: null});
+/** undefined on the server mode = the server has not been updated yet */
+const schedReady = () => !!state.sched;
+const SD = () => state.sched || newSched(false);
+const meName = () => state.me ? state.me.username : 'local';
+const csv = v => String(v == null ? '' : v).split(/[,،\s]+/).filter(Boolean);
+const mins = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m; };
+const hm = n => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
+const t12 = (t, bare) => { const [h, m] = String(t).split(':').map(Number); return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + (bare ? '' : h < 12 ? ' ص' : ' م'); };
+const range12 = (a, b) => t12(a, (mins(a) < 720) === (mins(b) < 720)) + ' – ' + t12(b);
+const dayFull = iso => dayName(iso) + ' ' + fmtDate(iso);
+const relDay = iso => iso === todayISO() ? 'اليوم' : iso === addDays(todayISO(), 1) ? 'غداً' : iso === addDays(todayISO(), -1) ? 'أمس' : '';
+const roomById = id => SD().rooms.find(r => r.id === id);
+const roomsSorted = () => [...SD().rooms].sort((a, b) => (Number(a.number) || 999) - (Number(b.number) || 999) || byName(a, b));
+const staffList = () => (SD().staff && SD().staff.length) ? SD().staff : [{username: meName(), name: state.me ? state.me.name || state.me.username : 'أنا', title: ''}];
+const isMine = u => String(u || '').toLowerCase() === meName().toLowerCase();
+
+const endOfB = b => b.days ? b.until || b.date : b.date;
+function occursOn(b, iso){ if(!b.days) return b.date === iso; return iso >= b.date && iso <= endOfB(b) && csv(b.days).includes(String(parseISO(iso).getDay())) && !csv(b.skip).includes(iso); }
+function busySlots(){
+  const S = SD();
+  return S.bookings.map(b => ({id: b.id, b, title: b.title, roomId: b.roomId, roomName: b.roomName, people: b.trainer ? [b.trainer] : [], date: b.date, until: b.until, days: b.days, skip: b.skip, from: b.from, to: b.to}))
+    .concat(S.meetings.filter(m => m.status !== 'ملغى').map(m => ({id: m.id, m, title: m.title, roomId: m.roomId, roomName: m.roomName, people: String(m.attendeeNames || '').split('،').map(clean).filter(Boolean), date: m.date, from: m.from, to: m.to})))
+    .concat((S.busy || []).map(m => ({id: m.id, hiddenMeet: true, title: 'اجتماع', roomId: m.roomId, roomName: (roomById(m.roomId) || {}).name || '', people: [], date: m.date, from: m.from, to: m.to})));
+}
+const slotsOn = (iso, roomId) => busySlots().filter(x => x.roomId && (!roomId || x.roomId === roomId) && occursOn(x, iso)).sort((a, b) => a.from.localeCompare(b.from));
+/** first clash of a candidate slot: {hard, msg} or null */
+function conflictOf(c){
+  if(!c.date || !c.from || !c.to || c.from >= c.to || (c.days && !c.until)) return null;
+  const names = new Set(c.people.map(normName).filter(Boolean)); let soft = null;
+  for(const b of busySlots()){
+    if(b.id === c.id || !(c.from < b.to && b.from < c.to)) continue;
+    const room = c.roomId && b.roomId === c.roomId, who = b.people.find(n => names.has(normName(n)));
+    if(!room && !who) continue;
+    let d = c.date > b.date ? c.date : b.date, hit = ''; const end = [endOfB(c), endOfB(b)].sort()[0];
+    for(let i = 0; d <= end && i < 400 && !hit; i++, d = addDays(d, 1)) if(occursOn(c, d) && occursOn(b, d)) hit = d;
+    if(!hit) continue;
+    const when = ' يوم ' + dayFull(hit) + '، ' + range12(b.from, b.to) + ' (' + (b.b ? b.title : 'اجتماع') + ')';
+    if(room) return {hard: true, msg: 'القاعة محجوزة' + when};
+    if(!c.meet && b.b) return {hard: true, msg: 'لدى ' + who + ' حجز آخر في ' + b.roomName + when};
+    soft = soft || {hard: false, msg: 'لدى ' + who + ' موعد آخر' + when};
+  }
+  return soft;
+}
+/** free gaps of a room inside working hours (30 minutes or more; for today: from now on) */
+function freeGaps(iso, roomId){
+  const set = SD().settings, now = new Date(), T = todayISO(); if(iso < T) return [];
+  let at = mins(set.from); const end = mins(set.to), out = [];
+  if(iso === T) at = Math.max(at, Math.ceil((now.getHours() * 60 + now.getMinutes()) / 30) * 30);
+  slotsOn(iso, roomId).forEach(s => { const f = mins(s.from), t = mins(s.to); if(f - at >= 30) out.push([hm(at), hm(Math.min(f, end))]); at = Math.max(at, t); });
+  if(end - at >= 30) out.push([hm(at), hm(end)]);
+  return out.filter(g => mins(g[1]) - mins(g[0]) >= 30);
+}
+const taskLate = t => t.status !== 'منجزة' && t.due < todayISO();
+const openTasks = () => SD().tasks.filter(t => t.status !== 'منجزة');
+const lateDays = t => Math.round((parseISO(todayISO()) - parseISO(t.due)) / 86400000);
+const dueTag = t => t.status === 'منجزة' ? `<span class="tag ok">أُنجزت${t.doneAt ? ' ' + fmtDate(t.doneAt) : ''}</span>` : taskLate(t) ? `<span class="tag bad">متأخرة ${lateDays(t) === 1 ? 'يوماً' : lateDays(t) === 2 ? 'يومين' : fmtNum(lateDays(t)) + (lateDays(t) < 11 ? ' أيام' : ' يوماً')}</span>` : t.due === todayISO() ? '<span class="tag warn">تستحق اليوم</span>' : `<span class="tag">${relDay(t.due) || dayFull(t.due)}</span>`;
+
+/* ---- writes: the server decides about conflicts, so everything but the task status needs a connection ---- */
+const upsert = (list, o) => { const i = list.findIndex(x => x.id === o.id); if(i >= 0) list[i] = Object.assign({}, list[i], o); else list.push(o); };
+async function schRun(action, p){
+  if(!state.sched) throw new ApiError('OLD', 'يحتاج الخادم إلى تحديث قبل استخدام هذه الشاشة');
+  const S = state.sched, r = state.mode === 'local' ? schLocal(action, p) : await api(action, p);
+  if(r.room) upsert(S.rooms, r.room);
+  if(r.booking) upsert(S.bookings, r.booking);
+  if(r.meeting) upsert(S.meetings, r.meeting);
+  if(r.task) upsert(S.tasks, r.task);
+  (r.tasks || []).forEach(t => upsert(S.tasks, t));
+  if(r.settings) S.settings = r.settings;
+  if(r.deleted){ const k = {deleteBooking: 'bookings', deleteMeeting: 'meetings', deleteTask: 'tasks', deleteRoom: 'rooms'}[action]; S[k] = S[k].filter(x => x.id !== p.id); }
+  if(action === 'deleteRoom') schDropRoom(p.id);
+  if(action === 'saveRoom' && r.room) S.bookings.concat(S.meetings).forEach(x => { if(x.roomId === r.room.id) x.roomName = r.room.name; });
+  persist(); return r;
+}
+function schDropRoom(id){
+  const S = state.sched, T = todayISO();
+  S.bookings = S.bookings.filter(b => b.roomId !== id || b.date < T); S.bookings.forEach(b => { if(b.roomId === id && b.days && endOfB(b) >= T) b.until = addDays(T, -1); });
+  S.meetings.forEach(m => { if(m.roomId === id && m.date >= T && m.status !== 'ملغى'){ m.roomId = ''; m.roomName = ''; } });
+}
+function schLocal(action, p){
+  const S = state.sched, T = todayISO(), bad = (c, m) => { throw new ApiError(c, m); }, nm = u => (staffList().find(s => s.username === u) || {}).name || u;
+  const guard = c => { const x = conflictOf(c); if(x && (x.hard || !p.force)) bad(x.hard ? 'CONFLICT' : 'PEOPLE', x.msg); };
+  const mk = (t, m) => ({id: uid(), title: t.title, details: t.details || '', assignee: t.assignee, assigneeName: nm(t.assignee), due: t.due, priority: t.priority || 'عادية', status: 'جديدة', note: '', doneAt: '', meetingId: m ? m.id : '', meetingTitle: m ? m.title : '', createdBy: meName(), createdByName: nm(meName()), createdAt: new Date().toISOString()});
+  const del = {deleted: true, id: p.id};
+  switch(action){
+    case 'saveRoom': if(S.rooms.some(r => r.id !== p.room.id && normName(r.name) === normName(p.room.name))) bad('DUP', 'توجد قاعة بنفس الاسم'); return {room: Object.assign({}, p.room, {id: p.room.id || uid()})};
+    case 'deleteRoom': { const n = S.bookings.filter(b => b.roomId === p.id && endOfB(b) >= T).length, m = S.meetings.filter(x => x.roomId === p.id && x.date >= T && x.status !== 'ملغى').length; if((n || m) && !p.force) bad('IN_USE', 'للقاعة مواعيد قادمة: ' + n + ' حجز و' + m + ' اجتماع'); return del; }
+    case 'saveSchedSettings': return {settings: p.settings};
+    case 'saveBooking': { const b = p.booking; guard({id: b.id, roomId: b.roomId, people: b.trainer ? [b.trainer] : [], date: b.date, until: b.until, days: b.days, skip: b.skip, from: b.from, to: b.to}); return {booking: Object.assign({}, b, {id: b.id || uid(), roomName: roomById(b.roomId).name})}; }
+    case 'deleteBooking': { const b = S.bookings.find(x => x.id === p.id); if(b && p.date && b.days) return {booking: Object.assign({}, b, {skip: csv(b.skip).concat(p.date).join(',')})}; if(b && b.days && b.date < T) return {booking: Object.assign({}, b, {until: addDays(T, -1)})}; return del; }
+    case 'saveMeeting': { const m = p.meeting, names = m.attendees.map(nm); if(m.status !== 'ملغى') guard({id: m.id, meet: true, roomId: m.roomId, people: names, date: m.date, from: m.from, to: m.to}); return {meeting: Object.assign({}, m, {id: m.id || uid(), status: m.status || 'قادم', roomName: m.roomId ? roomById(m.roomId).name : '', attendees: m.attendees.join(','), attendeeNames: names.join('، ')})}; }
+    case 'saveMinutes': { const m = S.meetings.find(x => x.id === p.id); return {meeting: Object.assign({}, m, {minutes: p.minutes, status: 'انعقد'}), tasks: p.decisions.map(d => mk(d, m))}; }
+    case 'saveTask': return {task: p.task.id ? Object.assign({}, p.task, {assigneeName: nm(p.task.assignee)}) : mk(p.task)};
+    case 'deleteMeeting': case 'deleteTask': return del;
+  }
+}
+async function setTask(t, status, note){
+  const pl = {id: t.id, status}; if(note !== undefined) pl.note = note;
+  try { await mutate('setTaskStatus', pl); toast(status === 'منجزة' ? 'أُنجزت المهمة' : 'حُفظت حالة المهمة'); } catch(e){ toast(e.message, 'err'); }
+  render(true);
+}
+const oldServerHtml = () => `<section class="card">${emptyState('هذه الشاشة غير جاهزة بعد', state.schedError ? 'تعذّر تحميل الجدول: ' + state.schedError : 'ستعمل بعد تحديث الخادم ومزامنة التطبيق.')}</section>`;
+const waShare = txt => openExternal('https://wa.me/?text=' + encodeURIComponent(txt));
+const PLUS = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+
+/* ============ Home card + menu ============ */
+function schedHomeHtml(){
+  if(!schedReady()) return '';
+  const T = todayISO(), now = hhmmNow(), rooms = SD().rooms.filter(r => r.status !== 'متوقفة');
+  const mineOpen = openTasks().filter(t => isMine(t.assignee)), late = mineOpen.filter(taskLate).length, due = mineOpen.filter(t => t.due === T).length;
+  const others = has('tasks') ? openTasks().filter(t => !isMine(t.assignee) && taskLate(t)).length : 0;
+  const meets = SD().meetings.filter(m => m.date === T && m.status === 'قادم' && m.to > now && (csv(m.attendees).some(isMine) || has('meetings'))).sort((a, b) => a.from.localeCompare(b.from));
+  const busyNow = new Set(slotsOn(T).filter(s => s.from <= now && s.to > now).map(s => s.roomId)), free = rooms.filter(r => !busyNow.has(r.id)).length;
+  const line = (href, icon, bg, t, d, attr = '') => `<a href="#${href}" class="row-item" style="min-height:64px" ${attr}><span class="w-11 h-11 rounded-xl flex items-center justify-center text-xl shrink-0" style="background:${bg}" aria-hidden="true">${icon}</span><span class="flex-1 min-w-0"><span class="font-bold block leading-snug">${t}</span><span class="muted text-sm">${d}</span></span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--muted)" stroke-width="2"><path d="m15 6-6 6 6 6"/></svg></a>`;
+  const rows = [];
+  if(late || due) rows.push(line('tasks', '✅', late ? 'var(--bad-bg)' : 'var(--warn-bg)', late ? `<span style="color:var(--bad)">لديك ${late === 1 ? 'مهمة متأخرة' : fmtNum(late) + ' مهام متأخرة'}</span>` : due === 1 ? 'لديك مهمة تستحق اليوم' : 'لديك ' + fmtNum(due) + ' مهام تستحق اليوم', late && due ? 'و' + fmtNum(due) + ' تستحق اليوم' : 'اضغط لعرض مهامك', 'data-tk="mine"'));
+  if(others) rows.push(line('tasks', '⏳', 'var(--bad-bg)', 'مهام متأخرة لدى الموظفين: ' + fmtNum(others), 'اضغط للمتابعة والتذكير', 'data-tk="late"'));
+  if(meets.length) rows.push(line('meetings', '🤝', 'var(--boy-bg)', 'اجتماع اليوم ' + t12(meets[0].from) + ': ' + esc(meets[0].title), meets.length > 1 ? 'و' + fmtNum(meets.length - 1) + ' غيره اليوم' : esc(meets[0].roomName || meets[0].place || '')));
+  if(rooms.length) rows.push(line('rooms', '🚪', 'var(--ok-bg)', 'القاعات الفارغة الآن: ' + fmtNum(free) + ' من ' + fmtNum(rooms.length), slotsOn(T).length ? 'مواعيد اليوم: ' + fmtNum(slotsOn(T).length) : 'لا توجد حجوزات اليوم', 'data-rm-today'));
+  return rows.length ? `<section class="card overflow-hidden mb-5" id="schedHome">${rows.join('')}</section>` : '';
+}
+function bindSchedHome(v){
+  $$('[data-tk]', v).forEach(a => a.onclick = () => { ui.tkTab = a.dataset.tk === 'mine' ? 'mine' : 'all'; ui.tkSt = a.dataset.tk === 'mine' ? 'open' : 'late'; ui.tkWho = ''; });
+  $$('[data-rm-today]', v).forEach(a => a.onclick = () => { ui.rmTab = 'day'; ui.rmDate2 = todayISO(); });
+}
+
+/* ============ Screen: Rooms ============ */
+function renderRooms(v){
+  if(!schedReady()){ v.innerHTML = oldServerHtml(); return; }
+  ui.rmTab = ui.rmTab || 'day'; ui.rmDate2 = ui.rmDate2 || todayISO();
+  const D = ui.rmDate2, T = todayISO(), rooms = roomsSorted(), set = SD().settings, book = has('bookings'), edit = has('rooms');
+  const tabs = `<div class="seg mb-4" id="rmTabs">${[['day', 'اليوم'], ['week', 'الأسبوع'], ['rooms', 'القاعات (' + fmtNum(rooms.length) + ')']].map(([k, l]) => `<button type="button" data-t="${k}" aria-pressed="${ui.rmTab === k}">${l}</button>`).join('')}</div>`;
+  const week = periodOf('week', D);
+  const nav = (label, sub) => `<div class="card p-2 mb-4 flex items-center gap-2"><button class="btn btn-ghost shrink-0" data-mv="-1" aria-label="السابق" style="width:48px;padding:0">‹</button><button class="flex-1 text-center min-w-0" id="rmPick" style="min-height:48px"><span class="font-extrabold block">${label}</span><span class="muted text-sm">${sub}</span></button><button class="btn btn-ghost shrink-0" data-mv="1" aria-label="التالي" style="width:48px;padding:0">›</button><input type="date" id="rmDateIn" value="${D}" tabindex="-1" aria-hidden="true" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px"></div>`;
+  let body = '';
+  if(!rooms.length) body = `<section class="card">${emptyState('لا توجد قاعات', edit ? 'أضف أول قاعة من تبويب «القاعات».' : 'سيظهر هنا ما تضيفه الإدارة.')}</section>`;
+  if(ui.rmTab === 'day' && rooms.length){
+    const now = hhmmNow(), all = slotsOn(D), lo = Math.min(mins(set.from), ...all.map(s => mins(s.from))), hi = Math.max(mins(set.to), ...all.map(s => mins(s.to))), pct = n => ((n - lo) * 100 / (hi - lo)).toFixed(2);
+    body = nav((relDay(D) ? relDay(D) + '، ' : '') + dayName(D), fmtDate(D)) + (book ? `<button id="bkNew" class="btn btn-amber w-full mb-4" style="min-height:54px">${PLUS}حجز قاعة</button>` : '') +
+      rooms.map(r => {
+        const S = all.filter(s => s.roomId === r.id), cur = D === T ? S.find(s => s.from <= now && s.to > now) : null, off = r.status === 'متوقفة', gaps = off ? [] : freeGaps(D, r.id);
+        const tag = off ? '<span class="tag bad">متوقفة</span>' : cur ? `<span class="tag bad">مشغولة حتى ${t12(cur.to)}</span>` : D === T ? '<span class="tag ok">فارغة الآن</span>' : S.length ? `<span class="tag warn">محجوز منها ${fmtNum(S.length)}</span>` : '<span class="tag ok">فارغة</span>';
+        return `<section class="card p-4 mb-3" data-room="${esc(r.id)}"><div class="flex items-center gap-3 mb-3">${roomBadge(r)}<div class="flex-1 min-w-0"><div class="font-extrabold leading-snug">${esc(r.name)}</div>${r.capacity ? `<div class="muted text-sm">تتسع لـ ${fmtNum(r.capacity)}</div>` : ''}</div>${tag}</div>
+          <div class="rm-bar" role="img" aria-label="${S.length ? 'أوقات محجوزة: ' + S.map(s => range12(s.from, s.to)).join('، ') : 'لا توجد حجوزات'}">${S.map(s => `<span style="right:${pct(mins(s.from))}%;width:${((mins(s.to) - mins(s.from)) * 100 / (hi - lo)).toFixed(2)}%;background:${s.b ? 'var(--amber)' : 'var(--boy)'}"></span>`).join('')}${D === T && mins(now) > lo && mins(now) < hi ? `<i style="right:${pct(mins(now))}%"></i>` : ''}</div>
+          <div class="flex justify-between muted text-xs mt-1 num"><span>${t12(hm(lo))}</span><span>${t12(hm(Math.round((lo + hi) / 2 / 30) * 30))}</span><span>${t12(hm(hi))}</span></div>
+          ${S.length ? `<div class="flex flex-col gap-2 mt-3">${S.map(s => `<button class="rm-slot" data-slot="${esc(s.id)}" style="border-color:${s.b ? 'var(--amber)' : 'var(--boy)'}"><span class="font-bold block leading-snug">${esc(s.title)}</span><span class="muted text-sm">${range12(s.from, s.to)}${s.b && s.b.trainer ? ' · ' + esc(s.b.trainer) : ''}${s.b ? '' : ' · اجتماع'}</span></button>`).join('')}</div>` : ''}
+          ${book && gaps.length ? `<div class="flex flex-wrap gap-2 mt-3">${gaps.map(g => `<button class="chip" data-gap="${g.join('|')}" aria-label="حجز ${esc(r.name)} ${range12(g[0], g[1])}" style="color:var(--ok);background:var(--ok-bg);border-color:transparent">+ ${range12(g[0], g[1])}</button>`).join('')}</div>` : ''}</section>`; }).join('');
+  }
+  if(ui.rmTab === 'week' && rooms.length){
+    const days = Array.from({length: 7}, (_, i) => addDays(week.from, i)), span = mins(set.to) - mins(set.from);
+    body = nav(fmtDate(days[0]).slice(0, 5) + ' إلى ' + fmtDate(days[6]).slice(0, 5), days.includes(T) ? 'هذا الأسبوع' : 'اضغط لاختيار تاريخ') +
+      `<section class="card p-3 mb-3"><table class="rm-week"><thead><tr><th></th>${days.map(d => `<th style="${d === T ? 'color:var(--amber-ink)' : ''}">${dayName(d).replace(/^ال/, '')}<span class="num block">${parseISO(d).getDate()}</span></th>`).join('')}</tr></thead><tbody>${rooms.map(r => `<tr><th scope="row">${esc(r.name)}</th>${days.map(d => { const S = slotsOn(d, r.id), m = S.reduce((a, s) => a + mins(s.to) - mins(s.from), 0), a = m ? Math.min(1, .25 + .75 * m / span) : 0; return `<td><button data-cell="${d}" class="num" aria-label="${esc(r.name)} ${dayName(d)}: ${S.length ? 'محجوز ' + hoursTxt(m / 60) + ' ساعة' : 'فارغة'}" style="${m ? `background:rgba(245,158,11,${a.toFixed(2)});color:${a > .55 ? 'var(--on-amber)' : 'var(--fg)'}` : ''}">${m ? hoursTxt(m / 60) : ''}</button></td>`; }).join('')}</tr>`).join('')}</tbody></table></section>
+      <p class="muted text-sm leading-6 mb-6">الرقم هو ساعات الحجز في ذلك اليوم، والخانة الفارغة تعني أن القاعة متاحة طوال اليوم. اضغط أي خانة لعرض يومها.</p>`;
+  }
+  if(ui.rmTab === 'rooms') body = `${edit ? `<button id="rmNew" class="btn btn-amber w-full mb-4" style="min-height:54px">${PLUS}إضافة قاعة</button>` : ''}
+    ${rooms.length ? `<section class="card overflow-hidden mb-4">${rooms.map(r => { const n = SD().bookings.filter(b => b.roomId === r.id && endOfB(b) >= T).length; return `<${edit ? 'button' : 'div'} class="row-item w-full text-right" data-rid="${esc(r.id)}">${roomBadge(r)}<span class="flex-1 min-w-0"><span class="font-bold block">${esc(r.name)}</span><span class="muted text-sm">${r.capacity ? 'تتسع لـ ' + fmtNum(r.capacity) : 'السعة غير محددة'}${n ? ' · حجوزات قائمة: ' + fmtNum(n) : ''}</span></span><span class="tag ${r.status === 'متوقفة' ? 'bad' : 'ok'}">${esc(r.status || 'متاحة')}</span></${edit ? 'button' : 'div'}>`; }).join('')}</section>` : body}
+    ${edit ? `<section class="card p-4 mb-6"><div class="font-extrabold mb-1">ساعات العمل</div><div class="muted text-sm mb-3 leading-6">تُحسب منها الأوقات الفارغة في جدول كل يوم.</div><div class="grid grid-cols-2 gap-3 mb-3"><div class="field"><label for="shF">من</label><input id="shF" type="time" class="inp num" value="${esc(set.from)}"></div><div class="field"><label for="shT">إلى</label><input id="shT" type="time" class="inp num" value="${esc(set.to)}"></div></div><button class="btn btn-navy w-full" id="shSave">حفظ الساعات</button></section>` : ''}`;
+  v.innerHTML = tabs + body;
+  $$('#rmTabs button', v).forEach(b => b.onclick = () => { ui.rmTab = b.dataset.t; render(true); });
+  $$('[data-mv]', v).forEach(b => b.onclick = () => { ui.rmDate2 = addDays(D, Number(b.dataset.mv) * (ui.rmTab === 'week' ? 7 : 1)); render(true); });
+  if($('#rmPick', v)){ const inp = $('#rmDateIn', v); $('#rmPick', v).onclick = () => { try { inp.showPicker(); } catch(e){ inp.focus(); inp.click(); } }; inp.onchange = () => { if(inp.value){ ui.rmDate2 = inp.value; render(true); } }; }
+  if($('#bkNew', v)) $('#bkNew', v).onclick = () => bookingForm(null, {date: D < T ? T : D});
+  $$('[data-gap]', v).forEach(b => b.onclick = () => { const [f, t] = b.dataset.gap.split('|'); bookingForm(null, {date: D, roomId: b.closest('[data-room]').dataset.room, from: f, to: hm(Math.min(mins(t), mins(f) + 120))}); });
+  $$('[data-slot]', v).forEach(b => b.onclick = () => { const s = slotById(b.dataset.slot); if(s) slotSheet(s, D); });
+  $$('[data-cell]', v).forEach(b => b.onclick = () => { ui.rmDate2 = b.dataset.cell; ui.rmTab = 'day'; render(); });
+  if($('#rmNew', v)) $('#rmNew', v).onclick = () => roomForm(null);
+  if(edit) $$('[data-rid]', v).forEach(b => b.onclick = () => roomForm(roomById(b.dataset.rid)));
+  if($('#shSave', v)) $('#shSave', v).onclick = async e => { const f = $('#shF', v).value, t = $('#shT', v).value; if(!f || !t || f >= t) return toast('وقت النهاية يجب أن يكون بعد البداية', 'err'); const b = e.currentTarget; busy(b, true); try { await schRun('saveSchedSettings', {settings: {from: f, to: t}}); toast('حُفظت ساعات العمل'); render(true); } catch(err){ toast(err.message, 'err'); busy(b, false); } };
+}
+const slotById = id => busySlots().find(s => s.id === id);
+const roomBadge = r => `<span class="avatar num" style="background:var(--navy);color:#FCD34D">${esc(r.number || clean(r.name).charAt(0))}</span>`;
+function roomForm(r){
+  const isNew = !r; const nextNo = Math.max(0, ...SD().rooms.map(x => Number(x.number) || 0)) + 1; r = r || {name: '', number: nextNo, capacity: '', status: 'متاحة', notes: ''};
+  openSheet(`<h3 class="text-lg font-extrabold mb-3">${isNew ? 'قاعة جديدة' : 'تعديل ' + esc(r.name)}</h3><form id="rf" class="flex flex-col gap-4 pb-2" novalidate>
+    <div class="field"><label for="rName">اسم القاعة <span class="req">*</span></label><input id="rName" class="inp" maxlength="60" value="${esc(r.name)}" placeholder="مثال: قاعة الروبوتيكس"></div>
+    <div class="grid grid-cols-2 gap-3"><div class="field"><label for="rNo">الرقم</label><input id="rNo" class="inp num" inputmode="numeric" value="${esc(r.number)}"></div><div class="field"><label for="rCap">السعة</label><input id="rCap" class="inp num" inputmode="numeric" value="${esc(r.capacity)}" placeholder="عدد الأشخاص"></div></div>
+    <div class="field"><label>الحالة</label><div class="seg" id="rSt">${ROOM_ST.map(s => `<button type="button" data-v="${s}" aria-pressed="${(r.status || 'متاحة') === s}">${s}</button>`).join('')}</div><div class="hint">القاعة المتوقفة لا تقبل حجوزات جديدة.</div></div>
+    <div class="field"><label for="rNote">ملاحظات</label><textarea id="rNote" class="inp" placeholder="التجهيزات: شاشة، أجهزة، مكيف…">${esc(r.notes)}</textarea></div>
+    <div class="hint" id="rHint"></div>
+    <div class="grid ${isNew ? 'grid-cols-1' : 'grid-cols-2'} gap-3"><button class="btn btn-amber" id="rSave">${isNew ? 'إضافة القاعة' : 'حفظ'}</button>${isNew ? '' : '<button type="button" class="btn btn-danger" id="rDel">حذف القاعة</button>'}</div></form>`, sh => {
+    let st = r.status || 'متاحة'; segBind($('#rSt', sh), x => st = x);
+    $('#rf', sh).onsubmit = async e => { e.preventDefault(); const hint = $('#rHint', sh), room = {id: r.id, name: clean($('#rName', sh).value), number: digits($('#rNo', sh).value), capacity: digits($('#rCap', sh).value), status: st, notes: $('#rNote', sh).value.trim()};
+      if(room.name.length < 2){ hint.className = 'hint err'; hint.textContent = 'اكتب اسم القاعة'; return; }
+      const b = $('#rSave', sh); busy(b, true);
+      try { await schRun('saveRoom', {room}); closeSheet(); toast(isNew ? 'أضيفت القاعة: ' + room.name : 'حُفظت القاعة'); render(true); } catch(err){ hint.className = 'hint err'; hint.textContent = err.message; busy(b, false); } };
+    if($('#rDel', sh)) $('#rDel', sh).onclick = async () => {
+      if(!(await confirmBox({title: 'حذف ' + r.name + '؟', text: 'ستختفي القاعة من الجدول ومن قوائم الحجز.', okText: 'حذف', danger: true}))) return;
+      const done = () => { toast('حُذفت القاعة', 'warn'); render(true); };
+      try { await schRun('deleteRoom', {id: r.id}); done(); }
+      catch(err){ if(err.code !== 'IN_USE') return toast(err.message, 'err');
+        if(!(await confirmBox({title: 'للقاعة مواعيد قادمة', text: err.message + '. عند الحذف تُلغى الحجوزات القادمة، وتبقى الاجتماعات بدون قاعة.', okText: 'حذف مع المواعيد', danger: true}))) return;
+        try { await schRun('deleteRoom', {id: r.id, force: true}); done(); } catch(e2){ toast(e2.message, 'err'); } }
+    };
+  });
+}
+function segBind(box, cb){ $$('button', box).forEach(b => b.onclick = () => { $$('button', box).forEach(x => x.setAttribute('aria-pressed', x === b)); cb(b.dataset.v); }); }
+/** «السبت 4:00 – 6:00 مساءً» → [16:00, 18:00] */
+function scheduleTimes(txt){
+  const t = toEnDigits(txt || ''), m = [...t.matchAll(/(\d{1,2})(?::(\d{2}))?/g)].slice(0, 2); if(m.length < 2) return null;
+  const am = /صباح|ظهر/.test(t), r = m.map(x => { let h = +x[1]; if(h < 8 && !am) h += 12; return h > 23 ? '' : hm(h * 60 + Number(x[2] || 0)); });
+  return r[0] && r[1] && r[0] < r[1] ? r : null;
+}
+function bookingForm(b, pre = {}){
+  const isNew = !b, T = todayISO(); b = Object.assign({title: '', kind: 'برنامج', date: T, from: '16:00', to: '18:00', days: '', until: '', trainer: '', programId: '', group: '', notes: '', roomId: ''}, b || pre);
+  const progs = state.programs.filter(p => (p.status || 'نشط') !== 'منتهي' || p.id === b.programId), rooms = roomsSorted().filter(r => r.status !== 'متوقفة' || r.id === b.roomId);
+  if(!rooms.length) return toast('أضف قاعة متاحة أولاً', 'warn');
+  let kind = b.kind, days = new Set(csv(b.days)), force = false;
+  openSheet(`<h3 class="text-lg font-extrabold mb-3">${isNew ? 'حجز قاعة' : 'تعديل الحجز'}</h3><form id="bf" class="flex flex-col gap-4 pb-2" novalidate>
+    <div class="field"><label for="bRoom">القاعة</label><select id="bRoom" class="inp">${rooms.map(r => `<option value="${esc(r.id)}" ${r.id === b.roomId ? 'selected' : ''}>${esc(r.name)}${r.capacity ? ' (تتسع لـ ' + r.capacity + ')' : ''}</option>`).join('')}</select></div>
+    <div class="field"><label for="bKind">نوع الحجز</label><select id="bKind" class="inp">${BOOK_KINDS.map(k => `<option ${k === kind ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
+    <div class="field" id="bProgBox"><label for="bProg">البرنامج</label><select id="bProg" class="inp"><option value="">بدون ربط ببرنامج</option>${progs.map(p => `<option value="${esc(p.id)}" ${p.id === b.programId ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select><select id="bGroup" class="inp mt-2" aria-label="المجموعة"></select></div>
+    <div class="field"><label for="bTitle">العنوان <span class="req">*</span></label><input id="bTitle" class="inp" maxlength="120" value="${esc(b.title)}" placeholder="مثال: ورشة الطباعة ثلاثية الأبعاد"></div>
+    <div class="field"><label for="bDate" id="bDateL">التاريخ</label><input id="bDate" type="date" class="inp num" value="${esc(b.date)}"></div>
+    <div class="grid grid-cols-2 gap-3"><div class="field"><label for="bFrom">من</label><input id="bFrom" type="time" class="inp num" value="${esc(b.from)}"></div><div class="field"><label for="bTo">إلى</label><input id="bTo" type="time" class="inp num" value="${esc(b.to)}"></div></div>
+    <label class="flex items-center gap-3 min-h-[44px]"><input type="checkbox" id="bRep" class="w-5 h-5" ${days.size ? 'checked' : ''}><span class="font-bold">يتكرر كل أسبوع</span></label>
+    <div id="bRepBox" class="flex flex-col gap-3"><div class="flex flex-wrap gap-2" id="bDays">${[6, 0, 1, 2, 3, 4, 5].map(d => `<button type="button" class="chip" data-d="${d}">${DAYS_AR[d]}</button>`).join('')}</div><div class="field"><label for="bUntil">حتى تاريخ</label><input id="bUntil" type="date" class="inp num" value="${esc(b.until || addDays(b.date, 90))}"></div></div>
+    <div class="field"><label for="bTr">المدرب / المسؤول</label><input id="bTr" class="inp" list="bTrL" maxlength="80" value="${esc(b.trainer)}"><datalist id="bTrL">${[...new Set(staffList().map(u => u.name).concat(state.programs.map(p => p.trainer)).filter(Boolean))].map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
+    <div class="field"><label for="bNote">ملاحظات</label><textarea id="bNote" class="inp" placeholder="التجهيزات المطلوبة…">${esc(b.notes)}</textarea></div>
+    <div class="hint" id="bHint" aria-live="polite" style="font-size:.92rem;line-height:1.7"></div>
+    <div class="grid grid-cols-2 gap-3"><button type="button" class="btn btn-ghost" id="bNo">إلغاء</button><button class="btn btn-amber" id="bSave">${isNew ? 'حجز' : 'حفظ'}</button></div></form>`, sh => {
+    const q = s => $(s, sh), hint = (m, c) => { q('#bHint').className = 'hint ' + (c || ''); q('#bHint').textContent = m; };
+    const read = () => { const rep = q('#bRep').checked; return {id: b.id, roomId: q('#bRoom').value, title: clean(q('#bTitle').value), kind, date: q('#bDate').value, from: q('#bFrom').value, to: q('#bTo').value, days: rep ? [...days].sort().join(',') : '', until: rep ? q('#bUntil').value : '', skip: b.skip || '', trainer: clean(q('#bTr').value), programId: kind === 'برنامج' ? q('#bProg').value : '', group: kind === 'برنامج' ? q('#bGroup').value : '', notes: q('#bNote').value.trim()}; };
+    const drawGroups = () => { const p = programById(q('#bProg').value), g = p ? splitGroups(p.groups) : []; q('#bGroup').hidden = !g.length; q('#bGroup').innerHTML = '<option value="">كل المجموعات</option>' + g.map(x => `<option ${x === b.group ? 'selected' : ''}>${esc(x)}</option>`).join(''); };
+    const check = () => { const o = read(); force = false; q('#bSave').textContent = isNew ? 'حجز' : 'حفظ';
+      if(o.from && o.to && o.from >= o.to) return hint('وقت النهاية يجب أن يكون بعد وقت البداية', 'err');
+      if(q('#bRep').checked && !o.days) return hint('اختر أيام التكرار', 'warn');
+      const x = conflictOf({id: o.id, roomId: o.roomId, people: o.trainer ? [o.trainer] : [], date: o.date, until: o.until, days: o.days, skip: o.skip, from: o.from, to: o.to});
+      x ? hint(x.msg, x.hard ? 'err' : 'warn') : hint(o.date && o.from && o.to ? 'القاعة متاحة في هذا الوقت' : '', 'ok'); };
+    const draw = () => { q('#bProgBox').hidden = kind !== 'برنامج' || !progs.length; q('#bRepBox').hidden = !q('#bRep').checked; q('#bDateL').textContent = q('#bRep').checked ? 'ابتداءً من' : 'التاريخ'; $$('[data-d]', sh).forEach(x => x.setAttribute('aria-pressed', days.has(x.dataset.d))); check(); };
+    drawGroups(); draw();
+    q('#bKind').onchange = e => { kind = e.target.value; draw(); };
+    q('#bProg').onchange = () => { const p = programById(q('#bProg').value); drawGroups(); if(p){ q('#bTitle').value = p.name; if(p.trainer) q('#bTr').value = p.trainer; const sd = scheduleDays(p.schedule); if(sd.size){ q('#bRep').checked = true; days = new Set([...sd].map(String)); } const st = scheduleTimes(p.schedule); if(st){ q('#bFrom').value = st[0]; q('#bTo').value = st[1]; } } draw(); };
+    q('#bRep').onchange = () => { if(q('#bRep').checked && !days.size && q('#bDate').value) days.add(String(parseISO(q('#bDate').value).getDay())); draw(); };
+    $$('[data-d]', sh).forEach(x => x.onclick = () => { const d = x.dataset.d; days.has(d) ? days.delete(d) : days.add(d); draw(); });
+    ['#bRoom', '#bDate', '#bFrom', '#bTo', '#bUntil', '#bTr'].forEach(s => q(s).addEventListener('change', check));
+    q('#bNo').onclick = closeSheet;
+    q('#bf').onsubmit = async e => { e.preventDefault(); const o = read();
+      if(o.title.length < 2) return hint('اكتب عنوان الحجز أو اختر البرنامج', 'err');
+      if(!o.date || !o.from || !o.to || o.from >= o.to) return hint('أكمل التاريخ والوقت، والنهاية بعد البداية', 'err');
+      if(q('#bRep').checked && (!o.days || !o.until)) return hint('اختر أيام التكرار وتاريخ النهاية', 'err');
+      const btn = q('#bSave'); busy(btn, true);
+      try { await schRun('saveBooking', {booking: o, force}); closeSheet(); ui.rmTab = ui.rmTab === 'rooms' ? 'day' : ui.rmTab; toast(isNew ? 'حُجزت القاعة' : 'حُفظ الحجز'); render(true); }
+      catch(err){ busy(btn, false); hint(err.message, 'err'); if(err.code === 'PEOPLE'){ force = true; btn.textContent = 'متابعة رغم التعارض'; } if(err.code === 'CONFLICT' && state.mode === 'server') refresh(true); } };
+  });
+}
+function slotSheet(s, date){
+  if(s.m) return meetingSheet(s.m);
+  if(s.hiddenMeet) return openSheet(`<h3 class="text-lg font-extrabold mb-2">اجتماع</h3><p class="muted mb-4">${esc(s.roomName)} · ${dayFull(date)} · ${range12(s.from, s.to)}</p>`);
+  const b = s.b, p = programById(b.programId), row = (l, x) => x ? `<div class="flex gap-3 py-2" style="border-top:1px solid var(--line)"><span class="muted shrink-0" style="width:92px">${l}</span><span class="font-bold flex-1">${x}</span></div>` : '';
+  openSheet(`<h3 class="text-lg font-extrabold mb-3">${esc(b.title)}</h3>${row('القاعة', esc(b.roomName))}${row('الموعد', dayFull(date) + '<br>' + range12(b.from, b.to))}${row('التكرار', b.days ? 'كل ' + csv(b.days).map(d => DAYS_AR[d]).join(' و') + ' حتى ' + fmtDate(b.until) : '')}${row('النوع', esc(b.kind))}${row('البرنامج', p ? esc(p.name) + (b.group ? ' (' + esc(b.group) + ')' : '') : '')}${row('المدرب', esc(b.trainer))}${row('ملاحظات', esc(b.notes))}
+    ${has('bookings') ? `<div class="flex flex-col gap-2 mt-4 pb-2"><button class="btn btn-navy" id="sEd">تعديل الحجز</button>${b.days ? `<button class="btn btn-ghost" id="sDay">إلغاء موعد ${dayFull(date)} فقط</button>` : ''}<button class="btn btn-danger" id="sDel">${b.days ? 'إلغاء كل المواعيد القادمة' : 'حذف الحجز'}</button></div>` : ''}`, sh => {
+    if(!$('#sEd', sh)) return;
+    $('#sEd', sh).onclick = () => bookingForm(b);
+    const kill = async (day, title, text) => { if(!(await confirmBox({title, text, okText: 'تأكيد الإلغاء', danger: true}))) return; try { await schRun('deleteBooking', day ? {id: b.id, date: day} : {id: b.id}); toast('أُلغي الحجز', 'warn'); render(true); } catch(e){ toast(e.message, 'err'); } };
+    if($('#sDay', sh)) $('#sDay', sh).onclick = () => kill(date, 'إلغاء هذا الموعد؟', b.title + '، ' + dayFull(date) + '. تبقى بقية المواعيد كما هي.');
+    $('#sDel', sh).onclick = () => kill('', b.days ? 'إلغاء كل المواعيد القادمة؟' : 'حذف الحجز؟', b.title + ' في ' + b.roomName + (b.days ? '. تبقى المواعيد السابقة في السجل.' : '، ' + dayFull(b.date) + '.'));
+  });
+}
+
+/* ============ Screen: Meetings ============ */
+const meetOver = m => m.date < todayISO() || (m.date === todayISO() && m.to <= hhmmNow());
+const meetTag = m => m.status === 'ملغى' ? '<span class="tag bad">ملغى</span>' : m.status === 'انعقد' ? '<span class="tag ok">انعقد</span>' : meetOver(m) ? '<span class="tag warn">بانتظار المحضر</span>' : `<span class="tag amber">${relDay(m.date) || 'قادم'}</span>`;
+function renderMeetings(v){
+  if(!schedReady()){ v.innerHTML = oldServerHtml(); return; }
+  ui.mtTab = ui.mtTab || 'next';
+  const all = SD().meetings, isNext = m => m.status === 'قادم', next = all.filter(isNext).sort((a, b) => (a.date + a.from).localeCompare(b.date + b.from)), past = all.filter(m => !isNext(m)).sort((a, b) => (b.date + b.from).localeCompare(a.date + a.from)), list = ui.mtTab === 'next' ? next : past;
+  v.innerHTML = `<div class="seg mb-4" id="mtTabs"><button type="button" data-t="next" aria-pressed="${ui.mtTab === 'next'}">القادمة (${fmtNum(next.length)})</button><button type="button" data-t="past" aria-pressed="${ui.mtTab === 'past'}">السابقة (${fmtNum(past.length)})</button></div>
+    ${has('meetings') ? `<button id="mtNew" class="btn btn-amber w-full mb-4" style="min-height:54px">${PLUS}اجتماع جديد</button>` : ''}
+    ${list.map(m => { const tk = SD().tasks.filter(t => t.meetingId === m.id), dn = tk.filter(t => t.status === 'منجزة').length; return `<button class="card p-4 mb-3 w-full text-right flex flex-col gap-2" data-mt="${esc(m.id)}"><span class="flex items-start justify-between gap-2"><span class="font-extrabold leading-snug">${esc(m.title)}</span>${meetTag(m)}</span><span class="text-sm">${dayFull(m.date)} · ${range12(m.from, m.to)}</span><span class="muted text-sm leading-6">${esc(m.roomName || m.place || 'المكان غير محدد')} · ${esc(m.attendeeNames)}</span>${tk.length ? `<span class="tag ${dn === tk.length ? 'ok' : ''}" style="align-self:flex-start">أُنجز ${fmtNum(dn)} من ${fmtNum(tk.length)} من المهام</span>` : ''}</button>`; }).join('') || `<section class="card">${ui.mtTab === 'next' ? emptyState('لا توجد اجتماعات قادمة', has('meetings') ? 'أضف اجتماعاً وحدد الحضور والقاعة.' : 'ستظهر هنا الاجتماعات التي تُدعى إليها.') : emptyState('لا توجد اجتماعات سابقة', 'تنتقل الاجتماعات إلى هنا بعد كتابة محضرها.')}</section>`}`;
+  $$('#mtTabs button', v).forEach(b => b.onclick = () => { ui.mtTab = b.dataset.t; render(true); });
+  if($('#mtNew', v)) $('#mtNew', v).onclick = () => meetingForm(null);
+  $$('[data-mt]', v).forEach(b => b.onclick = () => meetingSheet(SD().meetings.find(m => m.id === b.dataset.mt)));
+}
+function meetingText(m){
+  const tk = SD().tasks.filter(t => t.meetingId === m.id), held = m.status === 'انعقد';
+  return (held ? '📋 محضر اجتماع: ' : '🤝 دعوة لاجتماع: ') + m.title + '\n🗓️ ' + dayFull(m.date) + '\n⏰ ' + range12(m.from, m.to) + '\n📍 ' + (m.roomName || m.place || 'يُحدد لاحقاً') + '\n👥 ' + m.attendeeNames + (m.agenda && !held ? '\n\nجدول الأعمال:\n' + m.agenda : '') + (held && m.minutes ? '\n\n' + m.minutes : '') + (held && tk.length ? '\n\nالمهام:\n' + tk.map(t => '• ' + t.title + ' (' + t.assigneeName + '، حتى ' + fmtDate(t.due) + ')').join('\n') : '') + '\n\n' + ORG;
+}
+function meetingSheet(m){
+  if(!m) return;
+  const tk = SD().tasks.filter(t => t.meetingId === m.id), can1 = has('meetings'), live = m.status !== 'ملغى';
+  openSheet(`<div class="flex items-start justify-between gap-2 mb-2"><h3 class="text-lg font-extrabold">${esc(m.title)}</h3>${meetTag(m)}</div>
+    <div class="leading-8 mb-3"><div>🗓️ ${dayFull(m.date)} · ${range12(m.from, m.to)}</div><div>📍 ${esc(m.roomName || m.place || 'المكان غير محدد')}</div><div>👥 ${esc(m.attendeeNames)}</div></div>
+    ${m.agenda ? `<div class="font-bold mb-1">جدول الأعمال</div><div class="note-block mb-3">${esc(m.agenda)}</div>` : ''}${m.minutes ? `<div class="font-bold mb-1">المحضر</div><div class="note-block mb-3">${esc(m.minutes)}</div>` : ''}
+    ${tk.length ? `<div class="font-bold mb-1">المهام الناتجة</div><div class="card overflow-hidden mb-3">${tk.map(t => `<button class="row-item w-full text-right" style="min-height:58px" data-t="${esc(t.id)}"><span class="flex-1 min-w-0"><span class="font-bold block">${esc(t.title)}</span><span class="muted text-sm">${esc(t.assigneeName)}</span></span>${dueTag(t)}</button>`).join('')}</div>` : ''}
+    <div class="flex flex-col gap-2 pb-2">${can1 && live ? `<button class="btn btn-amber" id="mMin">${m.status === 'انعقد' ? 'تعديل المحضر وإضافة مهام' : 'كتابة المحضر والقرارات'}</button>` : ''}
+    ${live ? `<button class="btn" style="background:#16A34A;color:#fff" id="mWa">${m.status === 'انعقد' ? 'مشاركة المحضر عبر واتساب' : 'إرسال الدعوة عبر واتساب'}</button>` : ''}
+    ${can1 ? `<div class="grid grid-cols-2 gap-2"><button class="btn btn-ghost" id="mEd">تعديل</button>${m.status === 'قادم' ? '<button class="btn btn-danger" id="mCan">إلغاء الاجتماع</button>' : '<button class="btn btn-danger" id="mDel">حذف</button>'}</div>` : ''}</div>`, sh => {
+    const on = (s, f) => { const b = $(s, sh); if(b) b.onclick = f; };
+    $$('[data-t]', sh).forEach(b => b.onclick = () => taskSheet(SD().tasks.find(t => t.id === b.dataset.t)));
+    on('#mMin', () => minutesForm(m)); on('#mWa', () => waShare(meetingText(m))); on('#mEd', () => meetingForm(m));
+    on('#mCan', async () => { if(!(await confirmBox({title: 'إلغاء الاجتماع؟', text: 'تعود القاعة فارغة في هذا الموعد. لا يصل إشعار تلقائي للحضور.', okText: 'إلغاء الاجتماع', danger: true}))) return; try { await schRun('saveMeeting', {meeting: Object.assign({}, m, {attendees: csv(m.attendees), status: 'ملغى'})}); toast('أُلغي الاجتماع', 'warn'); render(true); } catch(e){ toast(e.message, 'err'); } });
+    on('#mDel', async () => { if(!(await confirmBox({title: 'حذف الاجتماع؟', text: 'يُحذف الاجتماع ومحضره نهائياً، وتبقى المهام الناتجة عنه.', okText: 'حذف', danger: true}))) return; try { await schRun('deleteMeeting', {id: m.id}); toast('حُذف الاجتماع', 'warn'); render(true); } catch(e){ toast(e.message, 'err'); } });
+  });
+}
+function meetingForm(m){
+  const isNew = !m, T = todayISO(); m = m || {title: '', date: addDays(T, 1), from: '10:00', to: '11:00', roomId: '', place: '', attendees: meName(), attendeeNames: '', agenda: '', status: 'قادم'};
+  const pick = new Set(csv(m.attendees)), staff = [...staffList()], names = String(m.attendeeNames || '').split('،').map(clean); csv(m.attendees).forEach((u, i) => { if(!staff.some(s => s.username === u)) staff.push({username: u, name: names[i] || u}); });
+  let force = false;
+  openSheet(`<h3 class="text-lg font-extrabold mb-3">${isNew ? 'اجتماع جديد' : 'تعديل الاجتماع'}</h3><form id="mf" class="flex flex-col gap-4 pb-2" novalidate>
+    <div class="field"><label for="mTitle">عنوان الاجتماع <span class="req">*</span></label><input id="mTitle" class="inp" maxlength="120" value="${esc(m.title)}" placeholder="مثال: الاجتماع الأسبوعي للطاقم"></div>
+    <div class="field"><label for="mDate">التاريخ</label><input id="mDate" type="date" class="inp num" value="${esc(m.date)}"></div>
+    <div class="grid grid-cols-2 gap-3"><div class="field"><label for="mFrom">من</label><input id="mFrom" type="time" class="inp num" value="${esc(m.from)}"></div><div class="field"><label for="mTo">إلى</label><input id="mTo" type="time" class="inp num" value="${esc(m.to)}"></div></div>
+    <div class="field"><label for="mRoom">القاعة</label><select id="mRoom" class="inp"><option value="">بدون قاعة (خارجي أو عبر الإنترنت)</option>${roomsSorted().filter(r => r.status !== 'متوقفة' || r.id === m.roomId).map(r => `<option value="${esc(r.id)}" ${r.id === m.roomId ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select><input id="mPlace" class="inp mt-2" maxlength="120" value="${esc(m.place)}" placeholder="المكان أو رابط الاجتماع" aria-label="المكان أو الرابط"></div>
+    <div class="field"><label>الحضور <span class="req">*</span></label><div class="flex flex-wrap gap-2" id="mWho">${staff.map(s => `<button type="button" class="chip" data-u="${esc(s.username)}">${esc(s.name)}</button>`).join('')}</div>${staff.length > 2 ? '<button type="button" class="text-sm font-bold" style="color:var(--amber-ink);min-height:44px;align-self:flex-start" id="mAll">تحديد الجميع</button>' : ''}</div>
+    <div class="field"><label for="mAg">جدول الأعمال</label><textarea id="mAg" class="inp" style="min-height:110px" placeholder="كل بند في سطر">${esc(m.agenda)}</textarea></div>
+    <div class="hint" id="mHint" aria-live="polite" style="font-size:.92rem;line-height:1.7"></div>
+    <div class="grid grid-cols-2 gap-3"><button type="button" class="btn btn-ghost" id="mNo">إلغاء</button><button class="btn btn-amber" id="mSave">${isNew ? 'إضافة الاجتماع' : 'حفظ'}</button></div></form>`, sh => {
+    const q = s => $(s, sh), hint = (t, c) => { q('#mHint').className = 'hint ' + (c || ''); q('#mHint').textContent = t; };
+    const read = () => ({id: m.id, title: clean(q('#mTitle').value), date: q('#mDate').value, from: q('#mFrom').value, to: q('#mTo').value, roomId: q('#mRoom').value, place: clean(q('#mPlace').value), attendees: staff.filter(s => pick.has(s.username)).map(s => s.username), agenda: q('#mAg').value.trim(), status: m.status, minutes: m.minutes || ''});
+    const draw = () => { $$('[data-u]', sh).forEach(x => x.setAttribute('aria-pressed', pick.has(x.dataset.u))); q('#mPlace').hidden = !!q('#mRoom').value; force = false; q('#mSave').textContent = isNew ? 'إضافة الاجتماع' : 'حفظ';
+      const o = read(); if(o.from && o.to && o.from >= o.to) return hint('وقت النهاية يجب أن يكون بعد وقت البداية', 'err');
+      const x = m.status === 'ملغى' ? null : conflictOf({id: o.id, meet: true, roomId: o.roomId, people: staff.filter(s => pick.has(s.username)).map(s => s.name), date: o.date, from: o.from, to: o.to}); x ? hint(x.msg, x.hard ? 'err' : 'warn') : hint(''); };
+    draw();
+    $$('[data-u]', sh).forEach(x => x.onclick = () => { const u = x.dataset.u; pick.has(u) ? pick.delete(u) : pick.add(u); draw(); });
+    if(q('#mAll')) q('#mAll').onclick = () => { staff.forEach(s => pick.add(s.username)); draw(); };
+    ['#mDate', '#mFrom', '#mTo', '#mRoom'].forEach(s => q(s).addEventListener('change', draw));
+    q('#mNo').onclick = closeSheet;
+    q('#mf').onsubmit = async e => { e.preventDefault(); const o = read();
+      if(o.title.length < 2) return hint('اكتب عنوان الاجتماع', 'err');
+      if(!o.date || !o.from || !o.to || o.from >= o.to) return hint('أكمل التاريخ والوقت، والنهاية بعد البداية', 'err');
+      if(!o.attendees.length) return hint('اختر شخصاً واحداً على الأقل للحضور', 'err');
+      const btn = q('#mSave'); busy(btn, true);
+      try { const r = await schRun('saveMeeting', {meeting: o, force}); render(true); if(isNew){ ui.mtTab = 'next'; render(true); toast('أضيف الاجتماع'); meetingSheet(r.meeting); } else { closeSheet(); toast('حُفظ الاجتماع'); } }
+      catch(err){ busy(btn, false); hint(err.message, 'err'); if(err.code === 'PEOPLE'){ force = true; btn.textContent = 'متابعة رغم التعارض'; } } };
+  });
+}
+function minutesForm(m){
+  const d0 = lsJson(MIN_DRAFT, {}), mineD = d0.id === m.id ? d0 : null, staff = staffList(); let text = mineD ? mineD.text : m.minutes || '', dec = mineD ? mineD.dec : [];
+  const keep = () => lsPut(MIN_DRAFT, {id: m.id, text, dec});
+  openSheet(`<h3 class="text-lg font-extrabold mb-1">محضر الاجتماع</h3><p class="muted text-sm mb-3">${esc(m.title)} · ${dayFull(m.date)}</p><form id="nf" class="flex flex-col gap-4 pb-2" novalidate>
+    <div class="field"><label for="nText">أهم ما نوقش</label><textarea id="nText" class="inp" style="min-height:140px" placeholder="ملخص النقاش والملاحظات">${esc(text)}</textarea></div>
+    <div class="field"><label>القرارات</label><div class="hint">كل قرار يصبح مهمة تظهر عند المسؤول عنها.</div><div id="nDec" class="flex flex-col gap-3"></div><button type="button" class="btn btn-ghost" id="nAdd">${PLUS}إضافة قرار</button></div>
+    <div class="hint" id="nHint" aria-live="polite"></div><button class="btn btn-amber" id="nSave">حفظ المحضر</button></form>`, sh => {
+    const draw = () => { $('#nDec', sh).innerHTML = dec.map((d, i) => `<div class="card p-3 flex flex-col gap-2" data-i="${i}" style="background:var(--bg)"><div class="flex gap-2"><input class="inp flex-1" data-f="title" aria-label="القرار أو المهمة" placeholder="ما المطلوب تنفيذه؟" maxlength="200" value="${esc(d.title)}"><button type="button" class="btn btn-ghost shrink-0" data-x aria-label="حذف القرار" style="width:48px;padding:0">✕</button></div><div class="grid grid-cols-2 gap-2"><select class="inp" data-f="assignee" aria-label="المسؤول"><option value="">المسؤول…</option>${staff.map(s => `<option value="${esc(s.username)}" ${s.username === d.assignee ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select><input type="date" class="inp num" data-f="due" aria-label="تاريخ الاستحقاق" value="${esc(d.due)}"></div></div>`).join('');
+      $$('[data-i]', sh).forEach(c => { const d = dec[+c.dataset.i]; $$('[data-f]', c).forEach(x => x.oninput = () => { d[x.dataset.f] = x.value; keep(); }); $('[data-x]', c).onclick = () => { dec.splice(+c.dataset.i, 1); keep(); draw(); }; }); };
+    draw();
+    $('#nText', sh).oninput = e => { text = e.target.value; keep(); };
+    $('#nAdd', sh).onclick = () => { dec.push({title: '', assignee: '', due: addDays(todayISO(), 7)}); draw(); const L = $$('[data-f=title]', sh); L[L.length - 1].focus(); };
+    $('#nf', sh).onsubmit = async e => { e.preventDefault(); const h = $('#nHint', sh), err = t => { h.className = 'hint err'; h.textContent = t; };
+      const list = dec.filter(d => clean(d.title)).map(d => ({title: clean(d.title), assignee: d.assignee, due: d.due}));
+      if(!text.trim() && !list.length) return err('اكتب المحضر أو أضف قراراً واحداً على الأقل');
+      const miss = list.find(d => !d.assignee || !d.due); if(miss) return err('حدد المسؤول والتاريخ للقرار: ' + miss.title);
+      const b = $('#nSave', sh); busy(b, true);
+      try { const r = await schRun('saveMinutes', {id: m.id, minutes: text.trim(), decisions: list}); lsPut(MIN_DRAFT, null); ui.mtTab = 'past'; render(true); toast(list.length ? 'حُفظ المحضر وأضيفت المهام: ' + fmtNum(list.length) : 'حُفظ المحضر'); meetingSheet(SD().meetings.find(x => x.id === r.meeting.id)); } catch(x){ busy(b, false); err(x.message); } };
+  });
+}
+
+/* ============ Screen: Tasks ============ */
+function renderTasks(v){
+  if(!schedReady()){ v.innerHTML = oldServerHtml(); return; }
+  const wide = has('tasks') || SD().tasks.some(t => !isMine(t.assignee)); ui.tkTab = wide ? ui.tkTab || (has('tasks') ? 'all' : 'mine') : 'mine'; ui.tkSt = ui.tkSt || 'open';
+  const base = SD().tasks.filter(t => ui.tkTab === 'mine' ? isMine(t.assignee) : !ui.tkWho || t.assignee === ui.tkWho);
+  const F = {open: t => t.status !== 'منجزة', late: taskLate, done: t => t.status === 'منجزة'}, pr = t => TASK_PR.indexOf(t.priority);
+  const list = base.filter(F[ui.tkSt]).sort((a, b) => ui.tkSt === 'done' ? String(b.doneAt).localeCompare(String(a.doneAt)) : a.due.localeCompare(b.due) || pr(b) - pr(a));
+  const people = [...new Map(SD().tasks.map(t => [t.assignee, t.assigneeName])).entries()].sort((a, b) => collator.compare(a[1], b[1]));
+  v.innerHTML = `${wide ? `<div class="seg mb-3" id="tkTabs"><button type="button" data-t="mine" aria-pressed="${ui.tkTab === 'mine'}">مهامي</button><button type="button" data-t="all" aria-pressed="${ui.tkTab === 'all'}">${has('tasks') ? 'كل الموظفين' : 'كل ما يخصني'}</button></div>` : ''}
+    <button id="tkNew" class="btn btn-amber w-full mb-3" style="min-height:54px">${PLUS}${has('tasks') ? 'مهمة جديدة' : 'مهمة جديدة لي'}</button>
+    ${ui.tkTab === 'all' && people.length > 1 ? `<select id="tkWho" class="inp mb-3" aria-label="الموظف"><option value="">كل الموظفين</option>${people.map(([u, n]) => { const o = SD().tasks.filter(t => t.assignee === u && t.status !== 'منجزة'), l = o.filter(taskLate).length; return `<option value="${esc(u)}" ${ui.tkWho === u ? 'selected' : ''}>${esc(n)}: ${fmtNum(o.length)} مفتوحة${l ? '، منها ' + fmtNum(l) + ' متأخرة' : ''}</option>`; }).join('')}</select>` : ''}
+    <div class="flex gap-2 mb-4" id="tkSt">${[['open', 'المفتوحة'], ['late', 'المتأخرة'], ['done', 'المنجزة']].map(([k, l]) => `<button type="button" class="chip" data-s="${k}" aria-pressed="${ui.tkSt === k}">${l}<span class="n">${fmtNum(base.filter(F[k]).length)}</span></button>`).join('')}</div>
+    <section class="card overflow-hidden mb-6">${list.map(t => `<div class="row-item" style="align-items:flex-start"><button class="shrink-0 flex items-center justify-center" data-ck="${esc(t.id)}" aria-label="${t.status === 'منجزة' ? 'إعادة فتح' : 'إنجاز'} ${esc(t.title)}" style="width:44px;height:44px;margin:-8px -8px 0 -8px"><span class="check ${t.status === 'منجزة' ? 'on' : ''}"></span></button><button class="flex-1 min-w-0 text-right" data-tid="${esc(t.id)}"><span class="font-bold block leading-snug" style="${t.status === 'منجزة' ? 'text-decoration:line-through;color:var(--muted)' : ''}">${esc(t.title)}</span><span class="flex flex-wrap gap-1.5 mt-2">${dueTag(t)}${ui.tkTab === 'all' ? `<span class="tag">${esc(t.assigneeName)}</span>` : ''}${t.status === 'قيد التنفيذ' ? '<span class="tag amber">قيد التنفيذ</span>' : ''}${t.priority && t.priority !== 'عادية' && t.status !== 'منجزة' ? `<span class="tag ${t.priority === 'عاجلة' ? 'bad' : 'warn'}">${esc(t.priority)}</span>` : ''}</span></button></div>`).join('') || (ui.tkSt === 'late' ? emptyState('لا توجد مهام متأخرة', 'كل المهام المفتوحة ضمن موعدها.') : ui.tkSt === 'done' ? emptyState('لا توجد مهام منجزة', 'تظهر هنا مهام آخر شهرين بعد إنجازها.') : emptyState('لا توجد مهام مفتوحة', 'أضف مهمة، أو سجّل قرارات اجتماع لتصبح مهام.'))}</section>`;
+  $$('#tkTabs button', v).forEach(b => b.onclick = () => { ui.tkTab = b.dataset.t; ui.tkWho = ''; render(true); });
+  $$('#tkSt button', v).forEach(b => b.onclick = () => { ui.tkSt = b.dataset.s; render(true); });
+  if($('#tkWho', v)) $('#tkWho', v).onchange = e => { ui.tkWho = e.target.value; render(true); };
+  $('#tkNew', v).onclick = () => taskForm(null);
+  const T1 = id => SD().tasks.find(t => t.id === id);
+  $$('[data-ck]', v).forEach(b => b.onclick = () => { const t = T1(b.dataset.ck); setTask(t, t.status === 'منجزة' ? 'قيد التنفيذ' : 'منجزة'); });
+  $$('[data-tid]', v).forEach(b => b.onclick = () => taskSheet(T1(b.dataset.tid)));
+}
+function taskSheet(t){
+  if(!t) return;
+  const own = has('tasks') || isMine(t.createdBy), act = own || isMine(t.assignee); let st = t.status;
+  openSheet(`<h3 class="text-lg font-extrabold mb-2">${esc(t.title)}</h3><div class="flex flex-wrap gap-1.5 mb-3">${dueTag(t)}${t.priority && t.priority !== 'عادية' ? `<span class="tag ${t.priority === 'عاجلة' ? 'bad' : 'warn'}">${esc(t.priority)}</span>` : ''}</div>
+    <div class="leading-8 mb-3"><div><span class="muted">المسؤول:</span> <b>${esc(t.assigneeName)}</b></div><div><span class="muted">الاستحقاق:</span> <b>${dayFull(t.due)}</b></div>${t.createdByName ? `<div><span class="muted">أسندها:</span> ${esc(t.createdByName)}</div>` : ''}${t.meetingTitle ? `<div><span class="muted">من اجتماع:</span> ${esc(t.meetingTitle)}</div>` : ''}</div>
+    ${t.details ? `<div class="note-block mb-3">${esc(t.details)}</div>` : ''}
+    ${act ? `<div class="field mb-3"><label>الحالة</label><div class="seg" id="tSt">${TASK_ST.map(s => `<button type="button" data-v="${s}" aria-pressed="${st === s}">${s}</button>`).join('')}</div></div><div class="field mb-3"><label for="tNote">ملاحظة التنفيذ</label><textarea id="tNote" class="inp" placeholder="ما الذي تم؟ أو سبب التأخير">${esc(t.note)}</textarea></div><button class="btn btn-amber w-full mb-2" id="tOk">حفظ</button>` : t.note ? `<div class="note-block mb-3">${esc(t.note)}</div>` : ''}
+    ${t.status !== 'منجزة' && !isMine(t.assignee) ? '<button class="btn w-full mb-2" style="background:#16A34A;color:#fff" id="tWa">تذكير عبر واتساب</button>' : ''}
+    ${own ? '<div class="grid grid-cols-2 gap-2 pb-2"><button class="btn btn-ghost" id="tEd">تعديل المهمة</button><button class="btn btn-danger" id="tDel">حذف</button></div>' : ''}`, sh => {
+    const on = (s, f) => { const b = $(s, sh); if(b) b.onclick = f; };
+    if($('#tSt', sh)) segBind($('#tSt', sh), x => st = x);
+    on('#tOk', () => { const n = $('#tNote', sh).value.trim(); closeSheet(); setTask(t, st, n); });
+    on('#tWa', () => waShare('مرحباً ' + t.assigneeName + '،\n' + (taskLate(t) ? 'تذكير بمهمة تجاوزت موعدها:' : 'تذكير بمهمة:') + '\n✅ ' + t.title + '\n🗓️ الاستحقاق: ' + dayFull(t.due) + (t.details ? '\n' + t.details : '') + '\n\n' + ORG));
+    on('#tEd', () => taskForm(t));
+    on('#tDel', async () => { if(!(await confirmBox({title: 'حذف المهمة؟', text: t.title, okText: 'حذف', danger: true}))) return; try { await schRun('deleteTask', {id: t.id}); toast('حُذفت المهمة', 'warn'); render(true); } catch(e){ toast(e.message, 'err'); } });
+  });
+}
+function taskForm(t){
+  const isNew = !t; t = t || {title: '', details: '', assignee: has('tasks') ? ui.tkWho || '' : meName(), due: addDays(todayISO(), 1), priority: 'عادية'}; let pr = t.priority || 'عادية';
+  const staff = has('tasks') ? [...staffList()] : staffList().filter(s => isMine(s.username)); if(t.assignee && !staff.some(s => s.username === t.assignee)) staff.push({username: t.assignee, name: t.assigneeName || t.assignee});
+  openSheet(`<h3 class="text-lg font-extrabold mb-3">${isNew ? 'مهمة جديدة' : 'تعديل المهمة'}</h3><form id="tf" class="flex flex-col gap-4 pb-2" novalidate>
+    <div class="field"><label for="tTitle">المهمة <span class="req">*</span></label><input id="tTitle" class="inp" maxlength="200" value="${esc(t.title)}" placeholder="مثال: تجهيز شهادات دورة الروبوتيكس"></div>
+    <div class="field"><label for="tWho">المسؤول</label><select id="tWho" class="inp">${has('tasks') ? '<option value="">اختر الموظف…</option>' : ''}${staff.map(s => `<option value="${esc(s.username)}" ${s.username === t.assignee ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div>
+    <div class="field"><label for="tDue">تاريخ الاستحقاق</label><input id="tDue" type="date" class="inp num" value="${esc(t.due)}"></div>
+    <div class="field"><label>الأولوية</label><div class="seg" id="tPr">${TASK_PR.map(s => `<button type="button" data-v="${s}" aria-pressed="${pr === s}">${s}</button>`).join('')}</div></div>
+    <div class="field"><label for="tDet">التفاصيل</label><textarea id="tDet" class="inp">${esc(t.details)}</textarea></div>
+    <div class="hint" id="tHint" aria-live="polite"></div>
+    <div class="grid grid-cols-2 gap-3"><button type="button" class="btn btn-ghost" id="tNo">إلغاء</button><button class="btn btn-amber" id="tSave">${isNew ? 'إضافة المهمة' : 'حفظ'}</button></div></form>`, sh => {
+    segBind($('#tPr', sh), x => pr = x); $('#tNo', sh).onclick = closeSheet;
+    $('#tf', sh).onsubmit = async e => { e.preventDefault(); const err = m => { $('#tHint', sh).className = 'hint err'; $('#tHint', sh).textContent = m; };
+      const o = Object.assign({}, t, {title: clean($('#tTitle', sh).value), assignee: $('#tWho', sh).value, due: $('#tDue', sh).value, priority: pr, details: $('#tDet', sh).value.trim()});
+      if(o.title.length < 2) return err('اكتب المهمة'); if(!o.assignee) return err('اختر المسؤول'); if(!o.due) return err('حدد تاريخ الاستحقاق');
+      const b = $('#tSave', sh); busy(b, true);
+      try { await schRun('saveTask', {task: o}); closeSheet(); toast(isNew ? 'أضيفت المهمة' : 'حُفظت المهمة'); render(true); } catch(x){ busy(b, false); err(x.message); } };
+  });
 }
 
 /* ============ Boot ============ */

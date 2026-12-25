@@ -121,3 +121,15 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .nav a[aria-current="page"] svg{stroke-width:2}
 .nav a svg circle[r="1.6"]{fill:currentColor}
 @keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---- rooms ---- */
+.rm-bar{position:relative;height:16px;border-radius:9px;background:var(--ok-bg);overflow:hidden}
+.rm-bar > span{position:absolute;top:0;bottom:0;border-radius:4px}
+.rm-bar > i{position:absolute;top:0;bottom:0;width:3px;background:var(--fg)}
+.rm-slot{text-align:right;width:100%;padding:.6rem .8rem;border-radius:12px;background:var(--surface-2);border-right:4px solid}
+.rm-week{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:3px;font-size:.74rem}
+.rm-week thead th{color:var(--muted);font-weight:700;line-height:1.5;padding-bottom:4px;font-size:.66rem;white-space:nowrap}
+.rm-week thead th:first-child{width:74px}
+.rm-week tbody th{text-align:right;font-weight:700;font-size:.78rem;line-height:1.35}
+.rm-week td{padding:0}
+.rm-week td button{width:100%;height:46px;border-radius:9px;background:var(--surface-2);font-weight:700}
