@@ -110,6 +110,7 @@ const PERMS = [
   {k:'print', g:'التواصل والتقارير', l:'طباعة الشهادات وبطاقات الطلاب'},
   {k:'rooms', g:'القاعات والاجتماعات والمهام', l:'إضافة القاعات وتعديلها وحذفها'},
   {k:'bookings', g:'القاعات والاجتماعات والمهام', l:'حجز القاعات وإلغاء الحجوزات'},
+  {k:'workshops', g:'القاعات والاجتماعات والمهام', l:'إضافة الورشات وتعديلها وإلغاؤها'},
   {k:'meetings', g:'القاعات والاجتماعات والمهام', l:'إنشاء الاجتماعات وكتابة محاضرها وقراراتها'},
   {k:'tasks', g:'القاعات والاجتماعات والمهام', l:'إسناد المهام للموظفين ومتابعتها'},
   {k:'daily_review', g:'الإدارة', l:'استلام التقارير اليومية للموظفين ومراجعتها'},
@@ -118,11 +119,11 @@ const PERMS = [
 const PERM_KEYS = PERMS.map(p => p.k);
 const ROLE_PERMS = {
   'مدير': PERM_KEYS.filter(k => k !== 'view_own' && k !== 'attendance_own'),
-  'استقبال': ['students_add', 'notes', 'students_edit', 'import', 'attendance', 'messages', 'reports', 'export', 'print', 'rooms', 'bookings'],
+  'استقبال': ['students_add', 'notes', 'students_edit', 'import', 'attendance', 'messages', 'reports', 'export', 'print', 'rooms', 'bookings', 'workshops'],
   'مدرب': ['notes', 'attendance_own', 'view_own', 'messages', 'reports', 'print'],
   'مشاهد': ['reports'],
   'إضافة': ['students_add', 'notes', 'attendance', 'reports', 'export', 'print'],
-  'تعديل': ['students_add', 'notes', 'students_edit', 'students_delete', 'import', 'programs', 'attendance', 'messages', 'reports', 'export', 'print', 'rooms', 'bookings'],
+  'تعديل': ['students_add', 'notes', 'students_edit', 'students_delete', 'import', 'programs', 'attendance', 'messages', 'reports', 'export', 'print', 'rooms', 'bookings', 'workshops'],
   'مخصص': ['reports'],
 };
 const ROLES = [
@@ -541,8 +542,8 @@ function openExternal(url){
 }
 
 /* ============ Router ============ */
-const TITLES = {login:'تسجيل الدخول', home:'لوحة الإحصائيات', students:'سجل الطلاب', register:'تسجيل طالب جديد', programs:'البرامج التدريبية', program:'تفاصيل البرنامج', more:'المزيد', import:'استيراد ملف Excel', export:'التصدير والنسخ الاحتياطي', users:'المستخدمون والصلاحيات', categories:'الفئات العمرية', account:'حسابي والإعدادات', attend:'التحضير', absence:'تقرير الحضور والغياب', quality:'مركز الجودة', staff:'دوام الموظفين', reports:'تقارير الحضور الدورية', sms:'رسائل SMS', remind:'رسائل واتساب', waauto:'مجموعات واتساب والمهام', print:'الشهادات والبطاقات', prospects:'طلاب محتملون', daily:'التقارير اليومية', requests:'طلبات التسجيل الإلكتروني', rooms:'القاعات والانشغال', meetings:'الاجتماعات', tasks:'مهام الموظفين'};
-const SUBPAGES = ['program','import','export','users','categories','account','attend','absence','quality','staff','reports','sms','remind','waauto','print','prospects','daily','requests','rooms','meetings','tasks'];
+const TITLES = {login:'تسجيل الدخول', home:'لوحة الإحصائيات', students:'سجل الطلاب', register:'تسجيل طالب جديد', programs:'البرامج التدريبية', program:'تفاصيل البرنامج', more:'المزيد', import:'استيراد ملف Excel', export:'التصدير والنسخ الاحتياطي', users:'المستخدمون والصلاحيات', categories:'الفئات العمرية', account:'حسابي والإعدادات', attend:'التحضير', absence:'تقرير الحضور والغياب', quality:'مركز الجودة', staff:'دوام الموظفين', reports:'تقارير الحضور الدورية', sms:'رسائل SMS', remind:'رسائل واتساب', waauto:'مجموعات واتساب والمهام', print:'الشهادات والبطاقات', prospects:'طلاب محتملون', daily:'التقارير اليومية', requests:'طلبات التسجيل الإلكتروني', rooms:'القاعات والانشغال', meetings:'الاجتماعات', tasks:'مهام الموظفين', workshops:'الورشات', timetable:'جدول إشغال الدورات'};
+const SUBPAGES = ['program','import','export','users','categories','account','attend','absence','quality','staff','reports','sms','remind','waauto','print','prospects','daily','requests','rooms','meetings','tasks','workshops','timetable'];
 let current = 'home';
 const ui = { dirFlag: '', dirCat: '__all', dirProg: '__all', dirSort: 'name', dirQuery: '', dirLimit: 60, editId: null, progId: null, progGroup: '__all', importData: null, attGroup: '__all', attDate: null, attDraft: null };
 function go(name){ if(location.hash !== '#' + name) location.hash = name; else route(); }
@@ -571,7 +572,8 @@ function render(keepScroll){
   const y = window.scrollY;
   const loggedOut = current === 'login';
   $('#nav').hidden = loggedOut; $('#syncBtn').hidden = loggedOut;
-  $$('.nav a').forEach(a => a.setAttribute('aria-current', a.dataset.nav === current || (current === 'program' && a.dataset.nav === 'programs') || (SUBPAGES.includes(current) && current !== 'program' && a.dataset.nav === 'more') ? 'page' : 'false'));
+  const inProgs = ['program', 'workshops', 'timetable'].includes(current);
+  $$('.nav a').forEach(a => a.setAttribute('aria-current', a.dataset.nav === current || (inProgs && a.dataset.nav === 'programs') || (SUBPAGES.includes(current) && !inProgs && a.dataset.nav === 'more') ? 'page' : 'false'));
   const regLink = $('.nav a[data-nav=register]'); regLink.style.visibility = has('students_add') || loggedOut ? '' : 'hidden';
   const sub = SUBPAGES.includes(current);
   $('#backBtn').classList.toggle('hidden', !sub); $('#backBtn').classList.toggle('flex', sub); $('#brandMark').hidden = sub;
@@ -582,13 +584,13 @@ function render(keepScroll){
   $('#screenTitle').textContent = title;
   drawSync();
   const v = $('#view'); v.className = 'max-w-3xl mx-auto' + (keepScroll ? '' : ' screen'); if(!keepScroll) void v.offsetWidth;
-  const fn = {login: renderLogin, home: renderHome, students: renderStudents, register: renderRegister, programs: renderPrograms, program: renderProgram, more: renderMore, import: renderImport, export: renderExport, users: renderUsers, categories: renderCategories, account: renderAccount, attend: renderAttend, absence: renderAbsence, quality: renderQuality, staff: renderStaff, reports: renderReports, sms: renderSms, remind: renderRemind, waauto: renderWaAuto, print: renderPrint, prospects: renderProspects, daily: renderDaily, requests: renderRequests, rooms: renderRooms, meetings: renderMeetings, tasks: renderTasks}[current];
+  const fn = {login: renderLogin, home: renderHome, students: renderStudents, register: renderRegister, programs: renderPrograms, program: renderProgram, more: renderMore, import: renderImport, export: renderExport, users: renderUsers, categories: renderCategories, account: renderAccount, attend: renderAttend, absence: renderAbsence, quality: renderQuality, staff: renderStaff, reports: renderReports, sms: renderSms, remind: renderRemind, waauto: renderWaAuto, print: renderPrint, prospects: renderProspects, daily: renderDaily, requests: renderRequests, rooms: renderRooms, meetings: renderMeetings, tasks: renderTasks, workshops: renderWorkshops, timetable: renderTimetable}[current];
   if(keepScroll && (current === 'register' || current === 'import' || current === 'login')) return; // don't wipe forms on background refresh
   fn(v);
   if(keepScroll) window.scrollTo(0, y);
   if(!window.__callResumed && current !== 'login'){ window.__callResumed = true; setTimeout(resumeCallNote, 600); }
 }
-$('#backBtn').onclick = () => { if(current === 'program') go('programs'); else if(current === 'attend') go('program'); else if(['remind', 'waauto', 'print', 'prospects', 'daily', 'requests', 'rooms', 'meetings', 'tasks'].includes(current) && history.length > 1) history.back(); else go('more'); };
+$('#backBtn').onclick = () => { if(['program', 'workshops', 'timetable'].includes(current)) go('programs'); else if(current === 'attend') go('program'); else if(['remind', 'waauto', 'print', 'prospects', 'daily', 'requests', 'rooms', 'meetings', 'tasks'].includes(current) && history.length > 1) history.back(); else go('more'); };
 $('#syncBtn').onclick = () => { if(state.mode === 'server') refresh(false); else toast('أنت في الوضع المحلي: البيانات على هذا الجهاز فقط', 'warn'); };
 
 /* ============ Screen: Login ============ */
@@ -1157,7 +1159,7 @@ function renderRegister(v){
 /* ============ Screen: Programs ============ */
 function renderPrograms(v){
   const list = [...state.programs].sort((a,b) => collator.compare(a.name, b.name));
-  v.innerHTML = `
+  v.innerHTML = `${learnTabs()}
     ${has('programs') ? '<button id="newProg" class="btn btn-amber w-full mb-4" style="min-height:54px"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>إضافة برنامج جديد</button>' : ''}
     <div class="flex flex-col gap-3">
     ${list.length ? list.map(p => {
@@ -1266,6 +1268,7 @@ function renderProgram(v){
         <span class="tag amber num">${fmtNum(members.length)}${p.capacity !== '' && p.capacity != null ? ' / ' + fmtNum(p.capacity) + ' مقعد' : ' طالب'}</span>${p.isPublic === 'نعم' ? '<span class="tag ok">🌐 في صفحة التسجيل</span>' : ''}<span class="tag boy num">${fmtNum(boys)} ذكور</span><span class="tag girl num">${fmtNum(members.length - boys)} إناث</span>
       </div>
       ${p.schedule ? `<div class="flex items-center gap-2 text-sm"><span class="tag amber">🗓️ الموعد</span><span class="font-bold">${esc(p.schedule)}</span></div>` : ''}
+      ${schedReady() ? progBookings(p.id, todayISO()).map(b => `<div class="flex items-center gap-2 text-sm"><span class="tag ok">🚪 ${esc(b.roomName)}</span><span class="font-bold">${b.days ? dayNames(b) : dayFull(b.date)}، ${range12(b.from, b.to)}${b.group ? ' (' + esc(b.group) + ')' : ''}</span></div>`).join('') + (has('bookings') ? '<button class="btn btn-ghost" id="progRoom">🚪 حجز قاعة وموعد</button>' : '') : ''}
       ${has('programs') || has('programs_delete') ? `<div class="grid grid-cols-2 gap-2">${has('programs') ? '<button class="btn btn-ghost" id="editProg">تعديل البرنامج</button>' : '<span></span>'}${has('programs_delete') ? '<button class="btn btn-danger" id="delProg">حذف البرنامج</button>' : '<span></span>'}</div>` : ''}
     </section>
     <div class="grid grid-cols-2 gap-2 mb-4">
@@ -1281,6 +1284,7 @@ function renderProgram(v){
     <section class="card overflow-hidden">${listHtml || emptyState('لا يوجد طلاب في هذا البرنامج', has('students_add') ? 'اضغط «إضافة طلاب» لاختيارهم من السجل.' : '')}</section>`;
   $$('#gTabs .chip', v).forEach(c => c.onclick = () => { ui.progGroup = c.dataset.g; render(true); });
   if($('#editProg', v)) $('#editProg', v).onclick = () => programForm(p);
+  if($('#progRoom', v)) $('#progRoom', v).onclick = () => bookCourse(p, ui.progGroup === '__all' || ui.progGroup === NOGROUP ? '' : ui.progGroup);
   if($('#regLinkProg', v)) $('#regLinkProg', v).onclick = () => qrSheet(p);
   if($('#pubToggle', v)) $('#pubToggle', v).onclick = e => setProgramPublic(p, p.isPublic !== 'نعم', e.currentTarget);
   if($('#delProg', v)) $('#delProg', v).onclick = async () => {
@@ -1411,6 +1415,8 @@ function renderMore(v){
     ${state.sheetUrl && state.mode === 'server' ? `<button id="openSheet" class="card menu-item mb-4"><span class="ic" style="background:var(--ok-bg);color:var(--ok)">${I('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/>')}</span><span class="flex-1"><span class="font-bold block">فتح ملف Google Sheet</span><span class="muted text-sm">الكشوفات المنسقة لكل فئة وبرنامج</span></span></button>` : ''}
     ${state.mode === 'server' ? `<section class="card overflow-hidden mb-4">${item('daily', 'التقارير اليومية', has('daily_review') ? 'تقارير الموظفين اليومية ومراجعتها، وتقريري' : 'اكتب تقرير يومك وأرسله للإدارة', I('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'))}</section>` : ''}
     <section class="card overflow-hidden mb-4">
+      ${item('timetable', 'جدول إشغال الدورات', 'أيام الدورات والورشات وساعاتها وقاعاتها', I('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M9 9v12M15 9v12M3 15h18"/>'))}
+      ${item('workshops', 'الورشات', 'ورشات دورية أو لمرة واحدة', I('<path d="M14.7 6.3a4 4 0 0 0-5.2 5.2L3 18l3 3 6.5-6.5a4 4 0 0 0 5.2-5.2l-2.7 2.7-2.6-.4-.4-2.6z"/>'))}
       ${item('rooms', 'القاعات والانشغال', 'الفارغ والمشغول كل يوم، وحجز القاعات بلا تعارض', I('<path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17M3 21h18"/><path d="M14.5 12h.01"/>'))}
       ${item('meetings', 'الاجتماعات', 'المواعيد والحضور والمحاضر والقرارات', I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15h5"/>'))}
       ${item('tasks', 'مهام الموظفين' + (lateN ? ` <span class="tag bad num">${fmtNum(lateN)} متأخرة</span>` : ''), 'من ينفّذ ماذا ومتى', I('<path d="M10 6h11M10 12h11M10 18h11"/><path d="m3 6 1.2 1.2L6.5 5M3 12l1.2 1.2L6.5 11M3 18l1.2 1.2L6.5 17"/>'))}
@@ -3881,7 +3887,7 @@ function renderExport(v){
 const ROOM_ST = ['متاحة', 'متوقفة'], BOOK_KINDS = ['برنامج', 'نشاط', 'ورشة', 'صيانة', 'أخرى'], TASK_ST = ['جديدة', 'قيد التنفيذ', 'منجزة'], TASK_PR = ['عادية', 'مهمة', 'عاجلة'];
 const DEFAULT_ROOMS = [[1, 'قاعة 1'], [2, 'قاعة البنات'], [3, 'قاعة السينما'], [4, 'قاعة 4'], [5, 'الهب الخارجي']];
 const MIN_DRAFT = 'spark_minutes_draft_v1';
-const newSched = seed => ({rooms: seed ? DEFAULT_ROOMS.map(r => ({id: 'r' + r[0], number: r[0], name: r[1], capacity: '', status: 'متاحة', notes: ''})) : [], bookings: [], meetings: [], busy: [], tasks: [], settings: {from: '08:00', to: '20:00'}, staff: null});
+const newSched = seed => ({rooms: seed ? DEFAULT_ROOMS.map(r => ({id: 'r' + r[0], number: r[0], name: r[1], capacity: '', status: 'متاحة', notes: ''})) : [], bookings: [], workshops: [], meetings: [], busy: [], tasks: [], settings: {from: '08:00', to: '20:00'}, staff: null});
 /** undefined on the server mode = the server has not been updated yet */
 const schedReady = () => !!state.sched;
 const SD = () => state.sched || newSched(false);
@@ -3899,10 +3905,11 @@ const staffList = () => (SD().staff && SD().staff.length) ? SD().staff : [{usern
 const isMine = u => String(u || '').toLowerCase() === meName().toLowerCase();
 
 const endOfB = b => b.days ? b.until || b.date : b.date;
-function occursOn(b, iso){ if(!b.days) return b.date === iso; return iso >= b.date && iso <= endOfB(b) && csv(b.days).includes(String(parseISO(iso).getDay())) && !csv(b.skip).includes(iso); }
+function occursOn(b, iso){ if(!b.days) return b.date === iso; return iso >= b.date && iso <= endOfB(b) && csv(b.days).includes(String(parseISO(iso).getDay())) && !csv(b.skip).includes(iso) && inCycle(b, iso); }
 function busySlots(){
   const S = SD();
   return S.bookings.map(b => ({id: b.id, b, title: b.title, roomId: b.roomId, roomName: b.roomName, people: b.trainer ? [b.trainer] : [], date: b.date, until: b.until, days: b.days, skip: b.skip, from: b.from, to: b.to}))
+    .concat((S.workshops || []).map(w => ({id: w.id, w, title: w.title, roomId: w.roomId, roomName: w.roomName, people: w.trainer ? [w.trainer] : [], date: w.date, until: w.until, days: w.days, every: w.every, skip: w.skip, from: w.from, to: w.to})))
     .concat(S.meetings.filter(m => m.status !== 'ملغى').map(m => ({id: m.id, m, title: m.title, roomId: m.roomId, roomName: m.roomName, people: String(m.attendeeNames || '').split('،').map(clean).filter(Boolean), date: m.date, from: m.from, to: m.to})))
     .concat((S.busy || []).map(m => ({id: m.id, hiddenMeet: true, title: 'اجتماع', roomId: m.roomId, roomName: (roomById(m.roomId) || {}).name || '', people: [], date: m.date, from: m.from, to: m.to})));
 }
@@ -3918,9 +3925,9 @@ function conflictOf(c){
     let d = c.date > b.date ? c.date : b.date, hit = ''; const end = [endOfB(c), endOfB(b)].sort()[0];
     for(let i = 0; d <= end && i < 400 && !hit; i++, d = addDays(d, 1)) if(occursOn(c, d) && occursOn(b, d)) hit = d;
     if(!hit) continue;
-    const when = ' يوم ' + dayFull(hit) + '، ' + range12(b.from, b.to) + ' (' + (b.b ? b.title : 'اجتماع') + ')';
+    const when = ' يوم ' + dayFull(hit) + '، ' + range12(b.from, b.to) + ' (' + (b.b || b.w ? b.title : 'اجتماع') + ')';
     if(room) return {hard: true, msg: 'القاعة محجوزة' + when};
-    if(!c.meet && b.b) return {hard: true, msg: 'لدى ' + who + ' حجز آخر في ' + b.roomName + when};
+    if(!c.meet && (b.b || b.w)) return {hard: true, msg: 'لدى ' + who + ' موعد آخر' + (b.roomName ? ' في ' + b.roomName : '') + when};
     soft = soft || {hard: false, msg: 'لدى ' + who + ' موعد آخر' + when};
   }
   return soft;
@@ -3946,18 +3953,20 @@ async function schRun(action, p){
   const S = state.sched, r = state.mode === 'local' ? schLocal(action, p) : await api(action, p);
   if(r.room) upsert(S.rooms, r.room);
   if(r.booking) upsert(S.bookings, r.booking);
+  if(r.workshop) upsert(S.workshops = S.workshops || [], r.workshop);
   if(r.meeting) upsert(S.meetings, r.meeting);
   if(r.task) upsert(S.tasks, r.task);
   (r.tasks || []).forEach(t => upsert(S.tasks, t));
   if(r.settings) S.settings = r.settings;
-  if(r.deleted){ const k = {deleteBooking: 'bookings', deleteMeeting: 'meetings', deleteTask: 'tasks', deleteRoom: 'rooms'}[action]; S[k] = S[k].filter(x => x.id !== p.id); }
+  if(r.deleted){ const k = {deleteBooking: 'bookings', deleteWorkshop: 'workshops', deleteMeeting: 'meetings', deleteTask: 'tasks', deleteRoom: 'rooms'}[action]; S[k] = S[k].filter(x => x.id !== p.id); }
   if(action === 'deleteRoom') schDropRoom(p.id);
-  if(action === 'saveRoom' && r.room) S.bookings.concat(S.meetings).forEach(x => { if(x.roomId === r.room.id) x.roomName = r.room.name; });
+  if(action === 'saveRoom' && r.room) S.bookings.concat(S.meetings, S.workshops || []).forEach(x => { if(x.roomId === r.room.id) x.roomName = r.room.name; });
   persist(); return r;
 }
 function schDropRoom(id){
   const S = state.sched, T = todayISO();
   S.bookings = S.bookings.filter(b => b.roomId !== id || b.date < T); S.bookings.forEach(b => { if(b.roomId === id && b.days && endOfB(b) >= T) b.until = addDays(T, -1); });
+  (S.workshops || []).forEach(w => { if(w.roomId === id && endOfB(w) >= T){ w.roomId = ''; w.roomName = ''; } });
   S.meetings.forEach(m => { if(m.roomId === id && m.date >= T && m.status !== 'ملغى'){ m.roomId = ''; m.roomName = ''; } });
 }
 function schLocal(action, p){
@@ -3967,10 +3976,12 @@ function schLocal(action, p){
   const del = {deleted: true, id: p.id};
   switch(action){
     case 'saveRoom': if(S.rooms.some(r => r.id !== p.room.id && normName(r.name) === normName(p.room.name))) bad('DUP', 'توجد قاعة بنفس الاسم'); return {room: Object.assign({}, p.room, {id: p.room.id || uid()})};
-    case 'deleteRoom': { const n = S.bookings.filter(b => b.roomId === p.id && endOfB(b) >= T).length, m = S.meetings.filter(x => x.roomId === p.id && x.date >= T && x.status !== 'ملغى').length; if((n || m) && !p.force) bad('IN_USE', 'للقاعة مواعيد قادمة: ' + n + ' حجز و' + m + ' اجتماع'); return del; }
+    case 'deleteRoom': { const n = S.bookings.filter(b => b.roomId === p.id && endOfB(b) >= T).length, m = S.meetings.filter(x => x.roomId === p.id && x.date >= T && x.status !== 'ملغى').length, k = WS().filter(w => w.roomId === p.id && endOfB(w) >= T).length; if((n || m || k) && !p.force) bad('IN_USE', 'للقاعة مواعيد قادمة: ' + n + ' حجز و' + m + ' اجتماع و' + k + ' ورشة'); return del; }
     case 'saveSchedSettings': return {settings: p.settings};
     case 'saveBooking': { const b = p.booking; guard({id: b.id, roomId: b.roomId, people: b.trainer ? [b.trainer] : [], date: b.date, until: b.until, days: b.days, skip: b.skip, from: b.from, to: b.to}); return {booking: Object.assign({}, b, {id: b.id || uid(), roomName: roomById(b.roomId).name})}; }
-    case 'deleteBooking': { const b = S.bookings.find(x => x.id === p.id); if(b && p.date && b.days) return {booking: Object.assign({}, b, {skip: csv(b.skip).concat(p.date).join(',')})}; if(b && b.days && b.date < T) return {booking: Object.assign({}, b, {until: addDays(T, -1)})}; return del; }
+    case 'deleteBooking': { const b = S.bookings.find(x => x.id === p.id); if(b && p.date && b.days) return {booking: Object.assign({}, b, {skip: csv(b.skip).concat(p.date).join(',')})}; if(b && b.days && b.date < T && endOfB(b) >= T) return {booking: Object.assign({}, b, {until: addDays(T, -1)})}; return del; }
+    case 'saveWorkshop': { const w = p.workshop; guard(Object.assign({people: w.trainer ? [w.trainer] : []}, w)); return {workshop: Object.assign({}, w, {id: w.id || uid(), roomName: w.roomId ? roomById(w.roomId).name : ''})}; }
+    case 'deleteWorkshop': { const w = WS().find(x => x.id === p.id); if(w && p.date && w.days) return {workshop: Object.assign({}, w, {skip: csv(w.skip).concat(p.date).join(',')})}; if(w && w.days && w.date < T && endOfB(w) >= T) return {workshop: Object.assign({}, w, {until: addDays(T, -1)})}; return del; }
     case 'saveMeeting': { const m = p.meeting, names = m.attendees.map(nm); if(m.status !== 'ملغى') guard({id: m.id, meet: true, roomId: m.roomId, people: names, date: m.date, from: m.from, to: m.to}); return {meeting: Object.assign({}, m, {id: m.id || uid(), status: m.status || 'قادم', roomName: m.roomId ? roomById(m.roomId).name : '', attendees: m.attendees.join(','), attendeeNames: names.join('، ')})}; }
     case 'saveMinutes': { const m = S.meetings.find(x => x.id === p.id); return {meeting: Object.assign({}, m, {minutes: p.minutes, status: 'انعقد'}), tasks: p.decisions.map(d => mk(d, m))}; }
     case 'saveTask': return {task: p.task.id ? Object.assign({}, p.task, {assigneeName: nm(p.task.assignee)}) : mk(p.task)};
@@ -3999,6 +4010,8 @@ function schedHomeHtml(){
   if(late || due) rows.push(line('tasks', '✅', late ? 'var(--bad-bg)' : 'var(--warn-bg)', late ? `<span style="color:var(--bad)">لديك ${late === 1 ? 'مهمة متأخرة' : fmtNum(late) + ' مهام متأخرة'}</span>` : due === 1 ? 'لديك مهمة تستحق اليوم' : 'لديك ' + fmtNum(due) + ' مهام تستحق اليوم', late && due ? 'و' + fmtNum(due) + ' تستحق اليوم' : 'اضغط لعرض مهامك', 'data-tk="mine"'));
   if(others) rows.push(line('tasks', '⏳', 'var(--bad-bg)', 'مهام متأخرة لدى الموظفين: ' + fmtNum(others), 'اضغط للمتابعة والتذكير', 'data-tk="late"'));
   if(meets.length) rows.push(line('meetings', '🤝', 'var(--boy-bg)', 'اجتماع اليوم ' + t12(meets[0].from) + ': ' + esc(meets[0].title), meets.length > 1 ? 'و' + fmtNum(meets.length - 1) + ' غيره اليوم' : esc(meets[0].roomName || meets[0].place || '')));
+  const wsT = has('view_own') && !has('workshops') ? [] : WS().filter(w => occursOn(w, T) && w.to > now).sort((a, b) => a.from.localeCompare(b.from));
+  if(wsT.length) rows.push(line('workshops', '🛠️', 'var(--warn-bg)', 'ورشة اليوم ' + t12(wsT[0].from) + ': ' + esc(wsT[0].title), wsT.length > 1 ? 'و' + fmtNum(wsT.length - 1) + ' غيرها اليوم' : esc(wsPlace(wsT[0]))));
   if(rooms.length) rows.push(line('rooms', '🚪', 'var(--ok-bg)', 'القاعات الفارغة الآن: ' + fmtNum(free) + ' من ' + fmtNum(rooms.length), slotsOn(T).length ? 'مواعيد اليوم: ' + fmtNum(slotsOn(T).length) : 'لا توجد حجوزات اليوم', 'data-rm-today'));
   return rows.length ? `<section class="card overflow-hidden mb-5" id="schedHome">${rows.join('')}</section>` : '';
 }
@@ -4024,9 +4037,9 @@ function renderRooms(v){
         const S = all.filter(s => s.roomId === r.id), cur = D === T ? S.find(s => s.from <= now && s.to > now) : null, off = r.status === 'متوقفة', gaps = off ? [] : freeGaps(D, r.id);
         const tag = off ? '<span class="tag bad">متوقفة</span>' : cur ? `<span class="tag bad">مشغولة حتى ${t12(cur.to)}</span>` : D === T ? '<span class="tag ok">فارغة الآن</span>' : S.length ? `<span class="tag warn">محجوز منها ${fmtNum(S.length)}</span>` : '<span class="tag ok">فارغة</span>';
         return `<section class="card p-4 mb-3" data-room="${esc(r.id)}"><div class="flex items-center gap-3 mb-3">${roomBadge(r)}<div class="flex-1 min-w-0"><div class="font-extrabold leading-snug">${esc(r.name)}</div>${r.capacity ? `<div class="muted text-sm">تتسع لـ ${fmtNum(r.capacity)}</div>` : ''}</div>${tag}</div>
-          <div class="rm-bar" role="img" aria-label="${S.length ? 'أوقات محجوزة: ' + S.map(s => range12(s.from, s.to)).join('، ') : 'لا توجد حجوزات'}">${S.map(s => `<span style="right:${pct(mins(s.from))}%;width:${((mins(s.to) - mins(s.from)) * 100 / (hi - lo)).toFixed(2)}%;background:${s.b ? 'var(--amber)' : 'var(--boy)'}"></span>`).join('')}${D === T && mins(now) > lo && mins(now) < hi ? `<i style="right:${pct(mins(now))}%"></i>` : ''}</div>
+          <div class="rm-bar" role="img" aria-label="${S.length ? 'أوقات محجوزة: ' + S.map(s => range12(s.from, s.to)).join('، ') : 'لا توجد حجوزات'}">${S.map(s => `<span style="right:${pct(mins(s.from))}%;width:${((mins(s.to) - mins(s.from)) * 100 / (hi - lo)).toFixed(2)}%;background:${s.b ? 'var(--amber)' : s.w ? 'var(--ok)' : 'var(--boy)'}"></span>`).join('')}${D === T && mins(now) > lo && mins(now) < hi ? `<i style="right:${pct(mins(now))}%"></i>` : ''}</div>
           <div class="flex justify-between muted text-xs mt-1 num"><span>${t12(hm(lo))}</span><span>${t12(hm(Math.round((lo + hi) / 2 / 30) * 30))}</span><span>${t12(hm(hi))}</span></div>
-          ${S.length ? `<div class="flex flex-col gap-2 mt-3">${S.map(s => `<button class="rm-slot" data-slot="${esc(s.id)}" style="border-color:${s.b ? 'var(--amber)' : 'var(--boy)'}"><span class="font-bold block leading-snug">${esc(s.title)}</span><span class="muted text-sm">${range12(s.from, s.to)}${s.b && s.b.trainer ? ' · ' + esc(s.b.trainer) : ''}${s.b ? '' : ' · اجتماع'}</span></button>`).join('')}</div>` : ''}
+          ${S.length ? `<div class="flex flex-col gap-2 mt-3">${S.map(s => `<button class="rm-slot" data-slot="${esc(s.id)}" style="border-color:${s.b ? 'var(--amber)' : s.w ? 'var(--ok)' : 'var(--boy)'}"><span class="font-bold block leading-snug">${esc(s.title)}</span><span class="muted text-sm">${range12(s.from, s.to)}${(s.b || s.w || {}).trainer ? ' · ' + esc((s.b || s.w).trainer) : ''}${s.b ? '' : s.w ? ' · ورشة' : ' · اجتماع'}</span></button>`).join('')}</div>` : ''}
           ${book && gaps.length ? `<div class="flex flex-wrap gap-2 mt-3">${gaps.map(g => `<button class="chip" data-gap="${g.join('|')}" aria-label="حجز ${esc(r.name)} ${range12(g[0], g[1])}" style="color:var(--ok);background:var(--ok-bg);border-color:transparent">+ ${range12(g[0], g[1])}</button>`).join('')}</div>` : ''}</section>`; }).join('');
   }
   if(ui.rmTab === 'week' && rooms.length){
@@ -4071,7 +4084,7 @@ function roomForm(r){
       const done = () => { toast('حُذفت القاعة', 'warn'); render(true); };
       try { await schRun('deleteRoom', {id: r.id}); done(); }
       catch(err){ if(err.code !== 'IN_USE') return toast(err.message, 'err');
-        if(!(await confirmBox({title: 'للقاعة مواعيد قادمة', text: err.message + '. عند الحذف تُلغى الحجوزات القادمة، وتبقى الاجتماعات بدون قاعة.', okText: 'حذف مع المواعيد', danger: true}))) return;
+        if(!(await confirmBox({title: 'للقاعة مواعيد قادمة', text: err.message + '. عند الحذف تُلغى الحجوزات القادمة، وتبقى الاجتماعات والورشات بدون قاعة.', okText: 'حذف مع المواعيد', danger: true}))) return;
         try { await schRun('deleteRoom', {id: r.id, force: true}); done(); } catch(e2){ toast(e2.message, 'err'); } }
     };
   });
@@ -4090,9 +4103,9 @@ function bookingForm(b, pre = {}){
   let kind = b.kind, days = new Set(csv(b.days)), force = false;
   openSheet(`<h3 class="text-lg font-extrabold mb-3">${isNew ? 'حجز قاعة' : 'تعديل الحجز'}</h3><form id="bf" class="flex flex-col gap-4 pb-2" novalidate>
     <div class="field"><label for="bRoom">القاعة</label><select id="bRoom" class="inp">${rooms.map(r => `<option value="${esc(r.id)}" ${r.id === b.roomId ? 'selected' : ''}>${esc(r.name)}${r.capacity ? ' (تتسع لـ ' + r.capacity + ')' : ''}</option>`).join('')}</select></div>
-    <div class="field"><label for="bKind">نوع الحجز</label><select id="bKind" class="inp">${BOOK_KINDS.map(k => `<option ${k === kind ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
+    <div class="field"><label for="bKind">نوع الحجز</label><select id="bKind" class="inp">${BOOK_KINDS.filter(k => k !== 'ورشة' || k === kind).map(k => `<option ${k === kind ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
     <div class="field" id="bProgBox"><label for="bProg">البرنامج</label><select id="bProg" class="inp"><option value="">بدون ربط ببرنامج</option>${progs.map(p => `<option value="${esc(p.id)}" ${p.id === b.programId ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select><select id="bGroup" class="inp mt-2" aria-label="المجموعة"></select></div>
-    <div class="field"><label for="bTitle">العنوان <span class="req">*</span></label><input id="bTitle" class="inp" maxlength="120" value="${esc(b.title)}" placeholder="مثال: ورشة الطباعة ثلاثية الأبعاد"></div>
+    <div class="field"><label for="bTitle">العنوان <span class="req">*</span></label><input id="bTitle" class="inp" maxlength="120" value="${esc(b.title)}" placeholder="مثال: زيارة مدرسية"></div>
     <div class="field"><label for="bDate" id="bDateL">التاريخ</label><input id="bDate" type="date" class="inp num" value="${esc(b.date)}"></div>
     <div class="grid grid-cols-2 gap-3"><div class="field"><label for="bFrom">من</label><input id="bFrom" type="time" class="inp num" value="${esc(b.from)}"></div><div class="field"><label for="bTo">إلى</label><input id="bTo" type="time" class="inp num" value="${esc(b.to)}"></div></div>
     <label class="flex items-center gap-3 min-h-[44px]"><input type="checkbox" id="bRep" class="w-5 h-5" ${days.size ? 'checked' : ''}><span class="font-bold">يتكرر كل أسبوع</span></label>
@@ -4128,6 +4141,7 @@ function bookingForm(b, pre = {}){
 }
 function slotSheet(s, date){
   if(s.m) return meetingSheet(s.m);
+  if(s.w) return workshopSheet(s.w, date);
   if(s.hiddenMeet) return openSheet(`<h3 class="text-lg font-extrabold mb-2">اجتماع</h3><p class="muted mb-4">${esc(s.roomName)} · ${dayFull(date)} · ${range12(s.from, s.to)}</p>`);
   const b = s.b, p = programById(b.programId), row = (l, x) => x ? `<div class="flex gap-3 py-2" style="border-top:1px solid var(--line)"><span class="muted shrink-0" style="width:92px">${l}</span><span class="font-bold flex-1">${x}</span></div>` : '';
   openSheet(`<h3 class="text-lg font-extrabold mb-3">${esc(b.title)}</h3>${row('القاعة', esc(b.roomName))}${row('الموعد', dayFull(date) + '<br>' + range12(b.from, b.to))}${row('التكرار', b.days ? 'كل ' + csv(b.days).map(d => DAYS_AR[d]).join(' و') + ' حتى ' + fmtDate(b.until) : '')}${row('النوع', esc(b.kind))}${row('البرنامج', p ? esc(p.name) + (b.group ? ' (' + esc(b.group) + ')' : '') : '')}${row('المدرب', esc(b.trainer))}${row('ملاحظات', esc(b.notes))}
@@ -4138,6 +4152,186 @@ function slotSheet(s, date){
     if($('#sDay', sh)) $('#sDay', sh).onclick = () => kill(date, 'إلغاء هذا الموعد؟', b.title + '، ' + dayFull(date) + '. تبقى بقية المواعيد كما هي.');
     $('#sDel', sh).onclick = () => kill('', b.days ? 'إلغاء كل المواعيد القادمة؟' : 'حذف الحجز؟', b.title + ' في ' + b.roomName + (b.days ? '. تبقى المواعيد السابقة في السجل.' : '، ' + dayFull(b.date) + '.'));
   });
+}
+
+/* ============ Workshops (v4.7): the section beside the programs ============ */
+const WS_EVERY = [['', 'كل أسبوع'], ['2', 'كل أسبوعين'], ['m', 'كل شهر']];
+const WS = () => SD().workshops || [];
+/** links between the three screens: programs, workshops, timetable */
+const learnTabs = () => `<nav class="seg seg-links mb-4" aria-label="البرامج والورشات">${[['programs', 'البرامج'], ['workshops', 'الورشات'], ['timetable', 'جدول الإشغال']].map(([h, l]) => `<a href="#${h}" ${current === h ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`;
+const monthNth = iso => Math.ceil(Number(iso.slice(8)) / 7);
+const weekNo = iso => { const [y, m, d] = iso.split('-').map(Number); return Math.floor((Date.UTC(y, m - 1, d) / 86400000 - 2) / 7); };
+/** same rule as inCycle_ on the server */
+function inCycle(b, iso){
+  if(b.every === '2') return (weekNo(iso) - weekNo(b.date)) % 2 === 0;
+  if(b.every === 'm') return monthNth(b.date) < 5 ? monthNth(iso) === monthNth(b.date) : addDays(iso, 7).slice(0, 7) !== iso.slice(0, 7);
+  return true;
+}
+const dayNames = o => csv(o.days).sort((a, b) => (+a + 1) % 7 - (+b + 1) % 7).map(d => DAYS_AR[d]).join(' و');
+function patternTxt(o){
+  if(!o.days) return '';
+  const names = dayNames(o).replace(/(^| و)ال/g, '$1');
+  return o.every === 'm' ? ['أول', 'ثاني', 'ثالث', 'رابع', 'آخر'][monthNth(o.date) - 1] + ' ' + names + ' من كل شهر' : 'كل ' + names + (o.every === '2' ? '، مرة كل أسبوعين' : '');
+}
+/** dates of a workshop that are not over yet */
+function wsDates(w, max = 400){
+  const T = todayISO(), end = endOfB(w), out = [];
+  for(let d = w.date > T ? w.date : T, i = 0; d <= end && i < 400 && out.length < max; i++, d = addDays(d, 1)) if(occursOn(w, d) && (d > T || w.to > hhmmNow())) out.push(d);
+  return out;
+}
+const wsPlace = w => w.roomName || w.place || 'المكان غير محدد';
+const datesN = n => n === 1 ? 'موعد واحد' : n === 2 ? 'موعدان' : fmtNum(n) + (n < 11 ? ' مواعيد' : ' موعداً');
+function renderWorkshops(v){
+  if(!schedReady()){ v.innerHTML = learnTabs() + oldServerHtml(); return; }
+  const all = WS().map(w => ({w, next: wsDates(w, 1)[0]})), live = all.filter(x => x.next).sort((a, b) => (a.next + a.w.from).localeCompare(b.next + b.w.from)), past = all.filter(x => !x.next).sort((a, b) => endOfB(b.w).localeCompare(endOfB(a.w)));
+  const sets = {all: live, rep: live.filter(x => x.w.days), one: live.filter(x => !x.w.days), past}; ui.wsTab = sets[ui.wsTab] ? ui.wsTab : 'all';
+  const EMPTY = {all: 'لا توجد ورشات قادمة', rep: 'لا توجد ورشات دورية', one: 'لا توجد ورشات لمرة واحدة', past: 'لا توجد ورشات سابقة'};
+  v.innerHTML = learnTabs() + (has('workshops') ? `<button id="wsNew" class="btn btn-amber w-full mb-4" style="min-height:54px">${PLUS}إضافة ورشة</button>` : '') +
+    `<div class="scroll-x flex gap-2 mb-3" id="wsTabs">${[['all', 'القادمة'], ['rep', 'دورية'], ['one', 'لمرة واحدة'], ['past', 'السابقة']].map(([k, l]) => `<button class="chip" data-t="${k}" aria-pressed="${ui.wsTab === k}">${l}<span class="n">${fmtNum(sets[k].length)}</span></button>`).join('')}</div>` +
+    (sets[ui.wsTab].map(({w, next}) => `<button class="card p-4 mb-3 w-full text-right flex flex-col gap-2" data-ws="${esc(w.id)}"><span class="flex items-start justify-between gap-2"><span class="text-lg font-extrabold leading-snug">${esc(w.title)}</span><span class="tag ${w.days ? 'boy' : 'amber'} shrink-0">${w.days ? 'دورية' : 'لمرة واحدة'}</span></span>
+      <span class="font-bold">${next ? (w.days ? 'الموعد القادم: ' : '') + (relDay(next) ? relDay(next) + '، ' : '') + dayFull(next) : dayFull(endOfB(w))} · <span class="whitespace-nowrap">${range12(w.from, w.to)}</span></span>${w.days ? `<span class="text-sm">${esc(patternTxt(w))} حتى ${fmtDate(w.until)}</span>` : ''}
+      <span class="muted text-sm leading-6">${[wsPlace(w), w.trainer, w.audience, w.capacity ? 'المقاعد: ' + fmtNum(w.capacity) : ''].filter(Boolean).map(esc).join(' · ')}</span></button>`).join('') || `<section class="card">${emptyState(EMPTY[ui.wsTab], ui.wsTab === 'past' ? 'تنتقل الورشات إلى هنا بعد انتهاء مواعيدها.' : has('workshops') ? 'أضف ورشة بموعد واحد، أو ورشة تتكرر أسبوعياً أو شهرياً.' : 'سيظهر هنا ما تضيفه الإدارة.')}</section>`);
+  if($('#wsNew', v)) $('#wsNew', v).onclick = () => workshopForm(null);
+  $$('#wsTabs .chip', v).forEach(b => b.onclick = () => { ui.wsTab = b.dataset.t; render(true); });
+  $$('[data-ws]', v).forEach(b => b.onclick = () => workshopSheet(WS().find(w => w.id === b.dataset.ws)));
+}
+function workshopText(w){
+  const next = wsDates(w, 1)[0] || endOfB(w);
+  return '🛠️ ورشة: ' + w.title + '\n🗓️ ' + (w.days ? patternTxt(w) + '\nالموعد القادم: ' + dayFull(next) : dayFull(w.date)) + '\n⏰ ' + range12(w.from, w.to) + '\n📍 ' + (w.roomName || w.place || 'يُحدد لاحقاً') + (w.audience ? '\n👥 ' + w.audience : '') + (w.trainer ? '\n👤 ' + w.trainer : '') + (w.description ? '\n\n' + w.description : '') + '\n\n' + ORG;
+}
+function workshopSheet(w, date){
+  if(!w) return;
+  const dates = w.days ? wsDates(w) : [], show = dates.slice(0, 6), can1 = has('workshops'), running = w.days && w.date < todayISO() && endOfB(w) >= todayISO();
+  if(date && w.days && date >= todayISO() && occursOn(w, date) && !show.includes(date)) show.push(date);
+  const row = (l, x) => x ? `<div class="flex gap-3 py-2" style="border-top:1px solid var(--line)"><span class="muted shrink-0" style="width:92px">${l}</span><span class="font-bold flex-1">${x}</span></div>` : '';
+  openSheet(`<div class="flex items-start justify-between gap-2 mb-3"><h3 class="text-lg font-extrabold">${esc(w.title)}</h3><span class="tag ${w.days ? 'boy' : 'amber'} shrink-0">${w.days ? 'دورية' : 'لمرة واحدة'}</span></div>
+    ${row(w.days ? 'التكرار' : 'الموعد', w.days ? esc(patternTxt(w)) + '<br>من ' + fmtDate(w.date) + ' حتى ' + fmtDate(w.until) : dayFull(w.date))}${row('الساعة', range12(w.from, w.to))}${row('المكان', esc(wsPlace(w)))}${row('المدرب', esc(w.trainer))}${row('الفئة', esc(w.audience))}${row('المقاعد', w.capacity ? fmtNum(w.capacity) : '')}
+    ${w.description ? `<div class="note-block mt-2 mb-2">${esc(w.description)}</div>` : ''}
+    ${show.length ? `<div class="font-bold mt-3 mb-1">المواعيد القادمة <span class="muted text-sm">(${datesN(dates.length)})</span></div><div class="card overflow-hidden">${show.map(d => `<div class="row-item" style="min-height:52px"><span class="flex-1 font-bold">${dayFull(d)}</span>${can1 ? `<button class="text-sm font-bold" style="color:var(--bad);min-height:44px;padding:0 8px" data-skip="${d}" aria-label="إلغاء موعد ${dayFull(d)}">إلغاء الموعد</button>` : ''}</div>`).join('')}</div>` : ''}
+    <div class="flex flex-col gap-2 mt-4 pb-2"><button class="btn" style="background:#16A34A;color:#fff" id="wWa">مشاركة عبر واتساب</button>${can1 ? `<div class="grid grid-cols-2 gap-2"><button class="btn btn-ghost" id="wEd">تعديل</button><button class="btn btn-danger" id="wDel">${running ? 'إيقاف الورشة' : 'حذف الورشة'}</button></div>` : ''}</div>`, sh => {
+    const kill = async (day, title, text, okText) => { if(!(await confirmBox({title, text, okText, danger: true}))) return; try { await schRun('deleteWorkshop', day ? {id: w.id, date: day} : {id: w.id}); toast(day ? 'أُلغي الموعد' : running ? 'أُوقفت الورشة' : 'حُذفت الورشة', 'warn'); render(true); } catch(e){ toast(e.message, 'err'); } };
+    $('#wWa', sh).onclick = () => waShare(workshopText(w));
+    if(!can1) return;
+    $('#wEd', sh).onclick = () => workshopForm(w);
+    $('#wDel', sh).onclick = () => running ? kill('', 'إيقاف الورشة؟', 'تُلغى كل المواعيد القادمة وتعود القاعة فارغة. تبقى المواعيد السابقة في السجل.', 'إيقاف الورشة') : kill('', 'حذف الورشة؟', w.title + '. لا يمكن التراجع عن الحذف.', 'حذف');
+    $$('[data-skip]', sh).forEach(b => b.onclick = () => kill(b.dataset.skip, 'إلغاء هذا الموعد؟', w.title + '، ' + dayFull(b.dataset.skip) + '. تبقى بقية المواعيد كما هي.', 'إلغاء الموعد'));
+  });
+}
+function workshopForm(w){
+  const isNew = !w; w = Object.assign({title: '', date: addDays(todayISO(), 1), from: '16:00', to: '18:00', days: '', every: '', until: '', roomId: '', place: '', trainer: '', audience: '', capacity: '', description: '', skip: ''}, w || {});
+  const rooms = roomsSorted().filter(r => r.status !== 'متوقفة' || r.id === w.roomId); let rep = !!w.days, every = w.every || '', days = new Set(csv(w.days)), force = false;
+  openSheet(`<h3 class="text-lg font-extrabold mb-3">${isNew ? 'ورشة جديدة' : 'تعديل الورشة'}</h3><form id="wf" class="flex flex-col gap-4 pb-2" novalidate>
+    <div class="field"><label for="wTitle">عنوان الورشة <span class="req">*</span></label><input id="wTitle" class="inp" maxlength="120" value="${esc(w.title)}" placeholder="مثال: ورشة الطباعة ثلاثية الأبعاد"></div>
+    <div class="field"><label>نوع الورشة</label><div class="seg" id="wType"><button type="button" data-v="one" aria-pressed="${!rep}">لمرة واحدة</button><button type="button" data-v="rep" aria-pressed="${rep}">دورية</button></div></div>
+    <div class="field" id="wEvBox"><label>تتكرر</label><div class="seg" id="wEv">${WS_EVERY.map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${every === k}">${l}</button>`).join('')}</div></div>
+    <div class="flex flex-wrap gap-2" id="wDays" role="group" aria-label="أيام التكرار">${[6, 0, 1, 2, 3, 4, 5].map(d => `<button type="button" class="chip" data-d="${d}">${DAYS_AR[d]}</button>`).join('')}</div>
+    <div class="grid grid-cols-2 gap-3" id="wDates"><div class="field"><label for="wDate" id="wDateL">التاريخ</label><input id="wDate" type="date" class="inp num" value="${esc(w.date)}"></div><div class="field" id="wUntilBox"><label for="wUntil">حتى تاريخ</label><input id="wUntil" type="date" class="inp num" value="${esc(w.until || addDays(w.date, 90))}"></div></div>
+    <div class="grid grid-cols-2 gap-3"><div class="field"><label for="wFrom">من</label><input id="wFrom" type="time" class="inp num" value="${esc(w.from)}"></div><div class="field"><label for="wTo">إلى</label><input id="wTo" type="time" class="inp num" value="${esc(w.to)}"></div></div>
+    <div class="field"><label for="wRoom">القاعة</label><select id="wRoom" class="inp"><option value="">بدون قاعة (خارج المؤسسة)</option>${rooms.map(r => `<option value="${esc(r.id)}" ${r.id === w.roomId ? 'selected' : ''}>${esc(r.name)}${r.capacity ? ' (تتسع لـ ' + r.capacity + ')' : ''}</option>`).join('')}</select><input id="wPlace" class="inp mt-2" maxlength="120" value="${esc(w.place)}" placeholder="المكان، مثال: مدرسة النور" aria-label="المكان"></div>
+    <div class="hint" id="wHint" aria-live="polite" style="font-size:.92rem;line-height:1.7"></div>
+    <div class="field"><label for="wTr">المدرب / المسؤول</label><input id="wTr" class="inp" list="wTrL" maxlength="80" value="${esc(w.trainer)}"><datalist id="wTrL">${[...new Set(staffList().map(u => u.name).concat(state.programs.map(p => p.trainer)).filter(Boolean))].map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
+    <div class="grid grid-cols-2 gap-3"><div class="field"><label for="wAud">الفئة المستهدفة</label><input id="wAud" class="inp" maxlength="120" value="${esc(w.audience)}" placeholder="مثال: 10–13 سنة"></div><div class="field"><label for="wCap">عدد المقاعد</label><input id="wCap" class="inp num" inputmode="numeric" value="${esc(w.capacity)}" placeholder="فارغ = بدون حد"></div></div>
+    <div class="field"><label for="wDesc">وصف الورشة</label><textarea id="wDesc" class="inp" placeholder="المحتوى والمستلزمات…">${esc(w.description)}</textarea></div>
+    <div class="grid grid-cols-2 gap-3"><button type="button" class="btn btn-ghost" id="wNo">إلغاء</button><button class="btn btn-amber" id="wSave">${isNew ? 'إضافة الورشة' : 'حفظ'}</button></div></form>`, sh => {
+    const q = s => $(s, sh), hint = (m, c) => { q('#wHint').className = 'hint ' + (c || ''); q('#wHint').textContent = m; };
+    const read = () => { const date = q('#wDate').value, ds = !rep ? '' : every === 'm' ? (date ? String(parseISO(date).getDay()) : '') : [...days].sort().join(',');
+      return {id: w.id, title: clean(q('#wTitle').value), date, from: q('#wFrom').value, to: q('#wTo').value, days: ds, every: rep ? every : '', until: rep ? q('#wUntil').value : '', skip: rep ? w.skip || '' : '', roomId: q('#wRoom').value, place: q('#wRoom').value ? '' : clean(q('#wPlace').value), trainer: clean(q('#wTr').value), audience: clean(q('#wAud').value), capacity: digits(q('#wCap').value) ? +digits(q('#wCap').value) : '', description: q('#wDesc').value.trim()}; };
+    /** what is wrong with the time, or '' */
+    const bad = o => !o.date || !o.from || !o.to ? 'أكمل التاريخ والوقت' : o.from >= o.to ? 'وقت النهاية يجب أن يكون بعد وقت البداية' : !rep ? '' : !o.days ? 'اختر أيام التكرار' : !o.until || o.until < o.date ? 'اختر تاريخ نهاية بعد تاريخ البداية' : o.until > addDays(o.date, 366) ? 'أقصى مدة للتكرار سنة واحدة' : '';
+    const check = () => { const o = read(); force = false; q('#wSave').textContent = isNew ? 'إضافة الورشة' : 'حفظ';
+      const e = bad(o); if(e) return hint(e, 'warn');
+      const x = conflictOf(Object.assign({people: o.trainer ? [o.trainer] : []}, o)); if(x) return hint(x.msg, x.hard ? 'err' : 'warn');
+      let n = 1; if(rep){ n = 0; for(let d = o.date, i = 0; d <= o.until && i < 400; i++, d = addDays(d, 1)) if(occursOn(o, d)) n++; if(!n) return hint('لا يوجد أي موعد في الأيام المختارة خلال هذه المدة', 'err'); }
+      hint((rep ? patternTxt(o) + ': ' + datesN(n) + '. ' : '') + (o.roomId ? 'القاعة متاحة' + (rep ? ' في كل المواعيد' : ' في هذا الوقت') : ''), 'ok'); };
+    const draw = () => { q('#wEvBox').hidden = q('#wUntilBox').hidden = !rep; q('#wDates').style.gridTemplateColumns = rep ? '' : '1fr'; q('#wDays').hidden = !rep || every === 'm'; q('#wPlace').hidden = !!q('#wRoom').value; q('#wDateL').textContent = rep ? (every === 'm' ? 'أول موعد' : 'ابتداءً من') : 'التاريخ'; $$('[data-d]', sh).forEach(x => x.setAttribute('aria-pressed', days.has(x.dataset.d))); check(); };
+    segBind(q('#wType'), x => { rep = x === 'rep'; if(rep && !days.size && q('#wDate').value) days.add(String(parseISO(q('#wDate').value).getDay())); draw(); });
+    segBind(q('#wEv'), x => { every = x; draw(); });
+    $$('[data-d]', sh).forEach(x => x.onclick = () => { const d = x.dataset.d; days.has(d) ? days.delete(d) : days.add(d); draw(); });
+    ['#wRoom', '#wDate', '#wFrom', '#wTo', '#wUntil', '#wTr'].forEach(s => q(s).addEventListener('change', draw));
+    draw(); q('#wNo').onclick = closeSheet;
+    q('#wf').onsubmit = async e => { e.preventDefault(); const o = read(), b = o.title.length < 2 ? 'اكتب عنوان الورشة' : bad(o);
+      const fail = m => { hint(m, 'err'); q('#wHint').scrollIntoView({block: 'center'}); };
+      if(b) return fail(b);
+      const btn = q('#wSave'); busy(btn, true);
+      try { await schRun('saveWorkshop', {workshop: o, force}); closeSheet(); if(ui.wsTab === (rep ? 'one' : 'rep')) ui.wsTab = 'all'; toast(isNew ? 'أُضيفت الورشة' : 'حُفظت الورشة'); render(true); }
+      catch(err){ busy(btn, false); fail(err.message); if(err.code === 'PEOPLE'){ force = true; btn.textContent = 'متابعة رغم التعارض'; } if(err.code === 'CONFLICT' && state.mode === 'server') refresh(true); } };
+  });
+}
+
+/* ============ Screen: occupancy timetable of courses and workshops (v4.7) ============ */
+const liveProgs = () => state.programs.filter(p => (p.status || 'نشط') === 'نشط').sort((a, b) => collator.compare(a.name, b.name));
+const progBookings = (pid, from) => SD().bookings.filter(b => b.programId === pid && endOfB(b) >= from);
+/** the written schedule leaves the day open, e.g. «الثلاثاء أو الأربعاء» */
+const vagueDays = p => /(^|\s)[أا]و\s/.test(p.schedule || '');
+/** one day: rooms' slots, plus courses known only by their written schedule (no room yet) */
+function ttDay(iso){
+  const typeOf = s => s.w ? 'ws' : s.b ? (s.b.programId || s.b.kind === 'برنامج' ? 'course' : s.b.kind === 'ورشة' ? 'ws' : 'other') : 'other';
+  const out = busySlots().filter(s => occursOn(s, iso) && (s.roomId || s.w)).map(s => ({s, type: typeOf(s), title: s.title, group: s.b ? s.b.group || '' : '', from: s.from, to: s.to, roomId: s.roomId, place: s.roomName || (s.w ? wsPlace(s.w) : ''), trainer: s.b ? s.b.trainer : s.w ? s.w.trainer : ''}));
+  liveProgs().forEach(p => { if(vagueDays(p) || !hasSession(p, iso) || progBookings(p.id, iso).length) return; const t = scheduleTimes(p.schedule) || ['', '']; out.push({p, type: 'course', title: p.name, group: '', from: t[0], to: t[1], roomId: '', place: '', trainer: p.trainer || ''}); });
+  return out.sort((a, b) => (a.from || '99').localeCompare(b.from || '99') || collator.compare(a.title, b.title));
+}
+/** the filter belongs to the day list; the room grid always shows everything that occupies a room */
+const ttShown = x => ui.ttTab === 'days' && ui.ttKind !== 'all' ? x.type === ui.ttKind : x.type !== 'other';
+/** booking form filled from the course's own data */
+function bookCourse(p, group){
+  const sd = scheduleDays(p.schedule), st = scheduleTimes(p.schedule), T = todayISO(), start = p.startDate && dkey(p.startDate) > T ? dkey(p.startDate) : T;
+  const b = Object.assign({programId: p.id, title: p.name, group: group || '', trainer: p.trainer || '', date: start, from: '16:00', to: '18:00', until: addDays(start, 90), days: vagueDays(p) ? '' : [...sd].sort().join(',')}, st ? {from: st[0], to: st[1]} : {});
+  const free = roomsSorted().find(r => r.status !== 'متوقفة' && !conflictOf({roomId: r.id, people: [], date: b.date, until: b.until, days: b.days, from: b.from, to: b.to}));
+  bookingForm(null, Object.assign(b, {roomId: free ? free.id : ''}));
+}
+function renderTimetable(v){
+  if(!schedReady()){ v.innerHTML = learnTabs() + oldServerHtml(); return; }
+  ui.ttTab = ui.ttTab || 'days'; ui.ttKind = ui.ttKind || 'all'; ui.ttDate = ui.ttDate || todayISO();
+  const T = todayISO(), W = periodOf('week', ui.ttDate), days = Array.from({length: 7}, (_, i) => addDays(W.from, i)), book = has('bookings');
+  let body = '';
+  if(ui.ttTab !== 'courses'){
+    const week = days.map(d => ({d, list: ttDay(d)})), any = week.some(x => x.list.some(ttShown));
+    body = `<div class="card p-2 mb-3 flex items-center gap-2"><button class="btn btn-ghost shrink-0" data-mv="-7" aria-label="الأسبوع السابق" style="width:48px;padding:0">‹</button><button class="flex-1 text-center min-w-0" id="ttNow" style="min-height:48px"><span class="font-extrabold block">${fmtDate(days[0]).slice(0, 5)} إلى ${fmtDate(days[6]).slice(0, 5)}</span><span class="muted text-sm">${days.includes(T) ? 'هذا الأسبوع' : 'العودة إلى هذا الأسبوع'}</span></button><button class="btn btn-ghost shrink-0" data-mv="7" aria-label="الأسبوع التالي" style="width:48px;padding:0">›</button></div>${ui.ttTab === 'days' ? `
+      <div class="scroll-x flex gap-2 mb-3" id="ttKind">${[['all', 'الدورات والورشات'], ['course', 'الدورات فقط'], ['ws', 'الورشات فقط']].map(([k, l]) => `<button class="chip" data-k="${k}" aria-pressed="${ui.ttKind === k}">${l}</button>`).join('')}</div>` : ''}`;
+    if(ui.ttTab === 'days') body += (any ? week.filter(x => x.list.some(ttShown)).map(({d, list}) => `<section class="card overflow-hidden mb-3"><div class="group-head"><span>${relDay(d) ? relDay(d) + '، ' : ''}${dayName(d)}</span><span class="num">${fmtDate(d).slice(0, 5)}</span></div>${list.filter(ttShown).map(i => ttRow(i, d)).join('')}</section>`).join('') : `<section class="card mb-3">${emptyState('لا توجد مواعيد في هذا الأسبوع', 'حدد أيام كل دورة وساعاتها وقاعتها من تبويب «حسب الدورة».')}</section>`);
+    else {
+      const rooms = roomsSorted(), none = week.some(x => x.list.some(i => !i.roomId && ttShown(i)));
+      const cell = (x, rid) => x.list.filter(i => (i.roomId || '') === rid ).map(i => `<button class="tt-it ${i.type}" ${i.s ? `data-slot="${esc(i.s.id)}" data-day="${x.d}"` : `data-bk="${esc(i.p.id)}"`}><span class="num block">${i.from ? range12(i.from, i.to) : 'الساعة غير محددة'}</span><span class="font-bold">${esc(i.title)}${i.group ? ' (' + esc(i.group) + ')' : ''}</span></button>`).join('');
+      const hours = rid => week.reduce((a, x) => a + x.list.filter(i => i.roomId === rid).reduce((s, i) => s + mins(i.to) - mins(i.from), 0), 0) / 60;
+      body += `<section class="card mb-3 tt-wrap" tabindex="0" role="region" aria-label="جدول القاعات خلال الأسبوع"><table class="tt"><thead><tr><th>القاعة</th>${days.map(d => `<th class="${d === T ? 'now' : ''}">${dayName(d)}<span class="num block">${fmtDate(d).slice(0, 5)}</span></th>`).join('')}</tr></thead><tbody>${rooms.map(r => `<tr><th scope="row">${esc(r.name)}<span class="muted block">${hours(r.id) ? hoursTxt(hours(r.id)) + ' ساعة' : 'فارغة'}</span></th>${week.map(x => `<td>${cell(x, r.id)}</td>`).join('')}</tr>`).join('')}${none ? `<tr><th scope="row">بلا قاعة</th>${week.map(x => `<td>${cell(x, '')}</td>`).join('')}</tr>` : ''}</tbody></table></section>
+        <p class="muted text-sm leading-6 mb-4">اسحب الجدول جانبياً لرؤية بقية الأيام. اللون الرمادي حجز أو اجتماع آخر يشغل القاعة.</p>`;
+    }
+    body += `<div class="grid grid-cols-2 gap-3 mb-6"><button class="btn btn-navy" id="ttXls">تصدير Excel</button><button class="btn" style="background:#16A34A;color:#fff" id="ttWa">مشاركة واتساب</button></div>`;
+  } else {
+    const list = liveProgs(), need = list.filter(p => !progBookings(p.id, T).length).length;
+    body = need ? `<div class="card p-4 mb-3 leading-7" style="background:var(--warn-bg)"><b>${need === 1 ? 'دورة واحدة' : need === 2 ? 'دورتان' : fmtNum(need) + (need < 11 ? ' دورات' : ' دورة')} بلا قاعة محددة.</b>${book ? ' اضغط «تحديد القاعة والموعد» لتدخل في الجدول ويُمنع التعارض عليها.' : ''}</div>` : '';
+    body += list.map(p => { const bs = progBookings(p.id, T).sort((a, b) => a.date.localeCompare(b.date)), left = bs.length && !bs.some(b => !b.group) ? splitGroups(p.groups).filter(g => !bs.some(b => b.group === g)) : [];
+      const wk = bs.reduce((a, b) => a + (mins(b.to) - mins(b.from)) / 60 * csv(b.days).length, 0);
+      return `<section class="card p-4 mb-3"><div class="flex items-start justify-between gap-2 mb-2"><div class="font-extrabold leading-snug">${esc(p.name)}</div>${bs.length ? (wk ? `<span class="tag ok shrink-0">${hoursTxt(wk)} ساعة أسبوعياً</span>` : '') : '<span class="tag warn shrink-0">بلا قاعة</span>'}</div>
+        ${p.trainer ? `<div class="muted text-sm mb-2">${esc(p.trainer)}</div>` : ''}
+        ${bs.length ? `<div class="flex flex-col gap-2">${bs.map(b => `<button class="rm-slot" data-slot="${esc(b.id)}" style="border-color:var(--amber)"><span class="font-bold block">${b.days ? dayNames(b) : dayFull(b.date)}${b.group ? ' (' + esc(b.group) + ')' : ''}</span><span class="text-sm">${range12(b.from, b.to)} · ${esc(b.roomName)}</span>${b.days ? `<span class="muted text-sm block">${b.date > T ? 'من ' + fmtDate(b.date) + ' ' : ''}حتى ${fmtDate(b.until)}</span>` : ''}</button>`).join('')}</div>` : `<div class="text-sm leading-7">${p.schedule ? 'الموعد المكتوب: <b>' + esc(p.schedule) + '</b>' + (vagueDays(p) ? '<br><span style="color:var(--bad)">اليوم غير محسوم، لذلك لا يظهر في جدول الأيام.</span>' : '') : 'لم يُكتب موعد لهذه الدورة.'}</div>`}
+        ${left.length ? `<div class="muted text-sm mt-2">مجموعات بلا موعد: ${left.map(esc).join('، ')}</div>` : ''}
+        ${book ? `<button class="btn ${bs.length ? 'btn-ghost' : 'btn-amber'} w-full mt-3" data-bk="${esc(p.id)}" data-g="${esc(left[0] || '')}">${bs.length ? 'إضافة موعد آخر' : 'تحديد القاعة والموعد'}</button>` : ''}</section>`; }).join('') || `<section class="card">${emptyState('لا توجد دورات نشطة', 'تظهر هنا البرامج التي حالتها «نشط».')}</section>`;
+  }
+  v.innerHTML = learnTabs() + `<div class="seg mb-4" id="ttTabs">${[['days', 'حسب اليوم'], ['rooms', 'حسب القاعة'], ['courses', 'حسب الدورة']].map(([k, l]) => `<button type="button" data-t="${k}" aria-pressed="${ui.ttTab === k}">${l}</button>`).join('')}</div>` + body;
+  $$('#ttTabs button', v).forEach(b => b.onclick = () => { ui.ttTab = b.dataset.t; render(true); });
+  $$('#ttKind .chip', v).forEach(b => b.onclick = () => { ui.ttKind = b.dataset.k; render(true); });
+  $$('[data-mv]', v).forEach(b => b.onclick = () => { ui.ttDate = addDays(ui.ttDate, +b.dataset.mv); render(true); });
+  if($('#ttNow', v)) $('#ttNow', v).onclick = () => { ui.ttDate = T; render(true); };
+  $$('[data-slot]', v).forEach(b => b.onclick = () => { const s = slotById(b.dataset.slot); if(s) slotSheet(s, b.dataset.day || (s.b && s.b.days ? wsDates(s.b, 1)[0] : '') || s.date); });
+  $$('[data-bk]', v).forEach(b => b.onclick = () => { const p = programById(b.dataset.bk); if(book) bookCourse(p, b.dataset.g); else { ui.progId = p.id; ui.progGroup = '__all'; go('program'); } });
+  if($('#ttXls', v)) $('#ttXls', v).onclick = () => exportTimetable(days);
+  if($('#ttWa', v)) $('#ttWa', v).onclick = () => { const t = days.map(d => { const l = ttDay(d).filter(ttShown); return l.length ? '*' + dayName(d) + ' ' + fmtDate(d).slice(0, 5) + '*\n' + l.map(i => '• ' + (i.from ? range12(i.from, i.to) + ' ' : '') + i.title + (i.group ? ' (' + i.group + ')' : '') + (i.place ? ' — ' + i.place : '')).join('\n') : ''; }).filter(Boolean); if(!t.length) return toast('لا توجد مواعيد في هذا الأسبوع', 'warn'); waShare('🗓️ جدول الأسبوع ' + fmtDate(days[0]).slice(0, 5) + ' إلى ' + fmtDate(days[6]).slice(0, 5) + '\n\n' + t.join('\n\n') + '\n\n' + ORG); };
+}
+function ttRow(i, day){
+  const body = `<span class="tt-time num">${i.from ? `<b>${t12(i.from)}</b><span>${t12(i.to)}</span>` : '<span>الساعة غير محددة</span>'}</span><span class="flex-1 min-w-0"><span class="font-bold block leading-snug">${esc(i.title)}${i.group ? ' (' + esc(i.group) + ')' : ''}</span><span class="muted text-sm">${[i.place, i.trainer].filter(Boolean).map(esc).join(' · ')}</span></span>${i.type === 'ws' ? '<span class="tag boy">ورشة</span>' : i.p ? '<span class="tag warn">بلا قاعة</span>' : ''}`;
+  return `<button class="row-item w-full text-right" ${i.s ? `data-slot="${esc(i.s.id)}" data-day="${day}"` : `data-bk="${esc(i.p.id)}"`}>${body}</button>`;
+}
+function exportTimetable(days){
+  const T = {course: 'دورة', ws: 'ورشة', other: 'حجز آخر'}, week = days.map(d => ({d, list: ttDay(d)})), rows = [];
+  week.forEach(x => x.list.filter(ttShown).forEach(i => rows.push([rows.length + 1, dayName(x.d), fmtDate(x.d), i.from ? t12(i.from) : 'غير محدد', i.to ? t12(i.to) : 'غير محدد', i.place || 'بلا قاعة', i.title, i.group, T[i.type], i.trainer])));
+  if(!rows.length) return toast('لا توجد مواعيد في هذا الأسبوع', 'warn');
+  const label = 'أسبوع ' + fmtDate(days[0]) + ' – ' + fmtDate(days[6]), wb = XLSX.utils.book_new(), used = new Set();
+  const cell = (x, rid) => x.list.filter(i => (i.roomId || '') === rid ).map(i => (i.from ? range12(i.from, i.to) + '\n' : '') + i.title + (i.group ? ' (' + i.group + ')' : '')).join('\n\n');
+  const grid = roomsSorted().map(r => [r.name].concat(week.map(x => cell(x, r.id)))); if(week.some(x => cell(x, ''))) grid.push(['بلا قاعة'].concat(week.map(x => cell(x, ''))));
+  XLSX.utils.book_append_sheet(wb, styledSheet('جدول إشغال القاعات — ' + label, ['القاعة'].concat(days.map(d => dayName(d) + ' ' + fmtDate(d).slice(0, 5))), [18].concat(days.map(() => 24)), grid, []), safeSheetName('حسب القاعة', used));
+  XLSX.utils.book_append_sheet(wb, styledSheet('مواعيد الدورات والورشات — ' + label, ['م', 'اليوم', 'التاريخ', 'من', 'إلى', 'القاعة / المكان', 'العنوان', 'المجموعة', 'النوع', 'المدرب'], [6, 12, 13, 12, 12, 22, 34, 18, 10, 22], rows, [6]), safeSheetName('حسب اليوم', used));
+  setRTL(wb); writeWb(wb, 'جدول_الإشغال_' + days[0] + '.xlsx');
 }
 
 /* ============ Screen: Meetings ============ */
