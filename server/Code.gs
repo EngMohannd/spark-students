@@ -417,7 +417,7 @@ function dispatch_(p) {
     case 'listDailyReports': need_(user, 1); return listDailyReports_(user, p);
     case 'reviewDailyReport': needP_(user, 'daily_review'); return withLock_(function () { return reviewDailyReport_(user, p.id, p.note, p.decision); }, true);
     case 'listRequests': case 'reviewRequest': case 'requestDoc': case 'attachRequestDoc': case 'archiveCheck': case 'savePublicSettings': case 'uploadProgramImage': return requestAction_(user, a, p); // طلبات التسجيل الإلكتروني
-    case 'saveRoom': case 'deleteRoom': case 'saveSchedSettings': case 'saveBooking': case 'deleteBooking': case 'saveWorkshop': case 'deleteWorkshop': case 'saveMeeting': case 'saveMinutes': case 'deleteMeeting':
+    case 'saveRoom': case 'deleteRoom': case 'saveSchedSettings': case 'saveBooking': case 'deleteBooking': case 'saveWorkshop': case 'deleteWorkshop': case 'addWorkshopPeople': case 'removeWorkshopPerson': case 'saveWorkshopAttendance': case 'saveMeeting': case 'saveMinutes': case 'deleteMeeting':
     case 'saveTask': case 'setTaskStatus': case 'deleteTask': return withLock_(function () { return scheduleAction_(user, a, p); }); // القاعات والاجتماعات والمهام
     case 'listArchive': case 'searchArchive': case 'uploadArchive': case 'updateArchive': case 'fileInbox': case 'archiveDoc': case 'deleteArchive': return archiveAction_(user, a, p); // أرشيف ملفات المؤسسة
     case 'backupNow': needP_(user, 'admin'); return withLock_(function () { return backupNow_(user); }, true);
@@ -1972,7 +1972,7 @@ function goSearch() { goTo_(SEARCH); }
 
 /** Tab order: home, search, statistics, daily work, programs, age lists, staff months, system sheets. */
 function orderSheets_(ss) {
-  var first = [HOME, SEARCH, viewName_(SH.stats), SH.students, SH.programs, SH.requests, SH.prospects, viewName_(SH.absence), SH.daily, viewName_(SH.coursePlan), viewName_(SH.plan), SH.workshops, SH.bookings, SH.meetings, SH.tasks, SH.rooms, SH.archive];
+  var first = [HOME, SEARCH, viewName_(SH.stats), SH.students, SH.programs, SH.requests, SH.prospects, viewName_(SH.absence), SH.daily, viewName_(SH.coursePlan), viewName_(SH.plan), SH.workshops, SH.wsPeople, SH.wsAtt, SH.bookings, SH.meetings, SH.tasks, SH.rooms, SH.archive];
   var rank = function (sh) {
     var n = sh.getName(), i = first.indexOf(n);
     if (i >= 0) return i;
@@ -2092,6 +2092,8 @@ SH.meetings = 'الاجتماعات';
 SH.tasks = 'مهام الموظفين';
 SH.plan = 'جدول القاعات'; // generated view
 SH.workshops = 'الورشات';
+SH.wsPeople = 'المشاركون في الورشات';
+SH.wsAtt = 'حضور الورشات';
 SH.coursePlan = 'جدول إشغال الدورات'; // generated view
 SCHEMA.rooms = {
   keys: ['id', 'number', 'name', 'capacity', 'status', 'notes', 'createdBy', 'createdAt'],
@@ -2111,6 +2113,18 @@ SCHEMA.workshops = {
   widths: [10, 240, 110, 120, 90, 90, 200, 110, 10, 160, 150, 170, 170, 95, 320, 110, 10, 200, 120, 135, 120, 135],
   text: ['id', 'date', 'from', 'to', 'until', 'roomId', 'days', 'every', 'skip']
 };
+SCHEMA.wsPeople = {
+  keys: ['id', 'workshopId', 'workshopTitle', 'name', 'phone', 'studentId', 'createdBy', 'createdAt'],
+  heads: ['المعرف', 'معرف الورشة', 'الورشة', 'الاسم', 'رقم الجوال', 'معرف الطالب', 'أضافه', 'تاريخ الإضافة'],
+  widths: [10, 10, 240, 240, 130, 10, 120, 135],
+  text: ['id', 'workshopId', 'name', 'phone', 'studentId']
+};
+SCHEMA.wsAtt = {
+  keys: ['id', 'workshopId', 'workshopTitle', 'date', 'personId', 'name', 'status', 'by', 'at'],
+  heads: ['المعرف', 'معرف الورشة', 'الورشة', 'التاريخ', 'معرف المشارك', 'الاسم', 'الحالة', 'بواسطة', 'وقت التسجيل'],
+  widths: [10, 10, 240, 110, 10, 240, 90, 120, 135],
+  text: ['id', 'workshopId', 'date', 'personId', 'name']
+};
 SCHEMA.meetings = {
   keys: ['id', 'title', 'date', 'from', 'to', 'roomId', 'roomName', 'place', 'attendees', 'attendeeNames', 'agenda', 'status', 'minutes', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt'],
   heads: ['المعرف', 'عنوان الاجتماع', 'التاريخ', 'من', 'إلى', 'معرف القاعة', 'القاعة', 'مكان آخر', 'حسابات الحضور', 'الحضور', 'جدول الأعمال', 'الحالة', 'المحضر', 'أنشأه', 'تاريخ الإنشاء', 'آخر تعديل بواسطة', 'تاريخ آخر تعديل'],
@@ -2123,7 +2137,7 @@ SCHEMA.tasks = {
   widths: [10, 280, 300, 120, 170, 125, 100, 110, 260, 10, 200, 120, 150, 135, 120, 135],
   text: ['id', 'assignee', 'due', 'meetingId', 'createdBy', 'doneAt']
 };
-HIDE_KEYS.every = 1; HIDE_KEYS.roomId = 1; HIDE_KEYS.meetingId = 1;
+HIDE_KEYS.every = 1; HIDE_KEYS.workshopId = 1; HIDE_KEYS.personId = 1; HIDE_KEYS.roomId = 1; HIDE_KEYS.meetingId = 1;
 var DEFAULT_ROOMS = [[1, 'قاعة 1'], [2, 'قاعة البنات'], [3, 'قاعة السينما'], [4, 'قاعة 4'], [5, 'الهب الخارجي']];
 var ROOM_ST = ['متاحة', 'متوقفة'];
 var BOOK_KINDS = ['برنامج', 'نشاط', 'ورشة', 'صيانة', 'أخرى'];
@@ -2134,7 +2148,7 @@ var WEEK_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربع
 var SCHED_DEFAULTS = { from: '08:00', to: '20:00' };
 
 function setupSchedule_(ss) {
-  ['rooms', 'bookings', 'workshops', 'meetings', 'tasks'].forEach(function (k) { ensureSheet_(ss, k); });
+  ['rooms', 'bookings', 'workshops', 'wsPeople', 'wsAtt', 'meetings', 'tasks'].forEach(function (k) { ensureSheet_(ss, k); });
   seedRooms_();
   try {
     [['rooms', 'status', ROOM_ST], ['meetings', 'status', MEET_ST], ['tasks', 'status', TASK_ST], ['tasks', 'priority', TASK_PR]].forEach(function (x) {
@@ -2235,6 +2249,11 @@ function schedData_(user) {
     busy: all.filter(function (m) { return m.roomId && m.status !== 'ملغى' && m.date >= from && !seesMeeting_(user, m); }).map(function (m) { return { id: m.id, roomId: m.roomId, date: m.date, from: m.from, to: m.to }; }),
     tasks: readAll_('tasks').map(normTask_).filter(function (t) { return t.id && seesTask_(user, t) && (t.status !== 'منجزة' || t.doneAt >= from); }).map(strip_)
   };
+  if (has_(user, 'workshops')) {
+    var ws = {}; out.workshops.forEach(function (w) { ws[w.id] = true; });
+    out.wsPeople = readAll_('wsPeople').filter(function (x) { return ws[x.workshopId]; }).map(strip_);
+    out.wsAtt = readAll_('wsAtt').filter(function (x) { return ws[x.workshopId]; }).map(normAtt_).map(strip_);
+  }
   if (has_(user, 'bookings') || has_(user, 'workshops') || has_(user, 'meetings') || has_(user, 'tasks')) out.staff = staffNames_();
   return out;
 }
@@ -2249,6 +2268,9 @@ function scheduleAction_(user, a, p) {
     case 'deleteBooking': needP_(user, 'bookings'); return deleteBooking_(user, p.id, p.date);
     case 'saveWorkshop': needP_(user, 'workshops'); return saveWorkshop_(user, p.workshop || {}, p.force);
     case 'deleteWorkshop': needP_(user, 'workshops'); return deleteWorkshop_(user, p.id, p.date);
+    case 'addWorkshopPeople': needP_(user, 'workshops'); return addWorkshopPeople_(user, p);
+    case 'removeWorkshopPerson': needP_(user, 'workshops'); return removeWorkshopPerson_(user, p.id);
+    case 'saveWorkshopAttendance': needP_(user, 'workshops'); return saveWorkshopAttendance_(user, p);
     case 'saveMeeting': needP_(user, 'meetings'); return saveMeeting_(user, p.meeting || {}, p.force);
     case 'saveMinutes': needP_(user, 'meetings'); return saveMinutes_(user, p);
     case 'deleteMeeting': needP_(user, 'meetings'); return deleteMeeting_(user, p.id);
@@ -2535,6 +2557,7 @@ function deleteWorkshop_(user, id, date) {
     cur.skip = skip.join(',');
   } else if (cur.days && cur.date < T && endOf_(cur) >= T) cur.until = isoAdd_(T, -1);
   else {
+    dropWorkshopPeople_(id);
     deleteRows_('workshops', [cur._row]);
     log_(user.username, 'حذف ورشة', cur.title + ' ' + cur.date);
     return { deleted: true, id: id };
@@ -2543,6 +2566,81 @@ function deleteWorkshop_(user, id, date) {
   updateObj_('workshops', cur._row, cur);
   log_(user.username, date ? 'إلغاء موعد ورشة' : 'إيقاف ورشة دورية', cur.title + (date ? ' ' + date : ''));
   return { workshop: strip_(cur) };
+}
+/* ---- workshop participants and attendance: seen and written with the «workshops» permission ---- */
+var WS_ATT = ['حاضر', 'غائب'];
+function normAtt_(a) { a.date = day_(a.date); return a; }
+function sameMember_(x, o) {
+  if (x.studentId && o.studentId) return x.studentId === o.studentId;
+  return normName_(x.name) === normName_(o.name) && !(x.phone && o.phone && digits_(x.phone) !== digits_(o.phone));
+}
+/** p.people: [{name, phone, studentId}] are added; one who is already in the list is not repeated, only completed. With an id: corrects that person.
+ * p.present: a date of the workshop on which all of them attended (names copied from a paper sheet). */
+function addWorkshopPeople_(user, p) {
+  var w = normSlot_(byId_('workshops', p.workshopId, 'سجل الورشة')), date = p.present ? sessionDate_(w, p.present) : '';
+  var all = readAll_('wsPeople').filter(function (x) { return x.workshopId === w.id; }), fresh = [], out = [], added = 0, now = nowIso_();
+  if (!Array.isArray(p.people) || !p.people.length) throw err_('BAD', 'لا توجد أسماء للإضافة');
+  if (p.people.length > 500) throw err_('BAD', 'أضف 500 اسم على الأكثر في المرة الواحدة');
+  var list = p.people.map(function (o) {
+    var c = { id: clean_(o.id), studentId: clean_(o.studentId), name: clean_(o.name).slice(0, 120), phone: digits_(o.phone).slice(0, 15) };
+    if (c.name.length < 2) throw err_('BAD', 'يوجد اسم فارغ في القائمة');
+    return c;
+  });
+  list.forEach(function (o) {
+    var cur = o.id ? all.filter(function (x) { return x.id === o.id; })[0] : all.filter(function (x) { return sameMember_(x, o); })[0];
+    if (o.id && !cur) throw err_('NOT_FOUND', 'المشارك غير موجود، ربما حُذف');
+    if (cur) {
+      var name = o.id ? o.name : cur.name, phone = o.id ? o.phone : cur.phone || o.phone, sid = cur.studentId || o.studentId;
+      if (cur._row && (cur.name !== name || digits_(cur.phone) !== phone || cur.studentId !== sid)) { cur.name = name; cur.phone = phone; cur.studentId = sid; updateObj_('wsPeople', cur._row, cur); }
+      if (out.indexOf(cur) < 0) out.push(cur);
+      return;
+    }
+    cur = { id: uid_(), workshopId: w.id, workshopTitle: w.title, studentId: o.studentId, name: o.name, phone: o.phone, createdBy: user.username, createdAt: now };
+    all.push(cur); fresh.push(cur); out.push(cur); added++;
+  });
+  appendMany_('wsPeople', fresh);
+  if (added) log_(user.username, 'إضافة مشاركين لورشة', w.title + ': ' + added);
+  var att = date ? markWorkshop_(user, w, date, out, function () { return 'حاضر'; }) : [];
+  return { people: out.map(strip_), added: added, wsAtt: att };
+}
+function removeWorkshopPerson_(user, id) {
+  var cur = readAll_('wsPeople').filter(function (x) { return x.id === id; })[0];
+  if (!cur) return { removedPerson: id };
+  deleteRows_('wsAtt', readAll_('wsAtt').filter(function (a) { return a.personId === id; }).map(function (a) { return a._row; }));
+  deleteRows_('wsPeople', [cur._row]);
+  log_(user.username, 'حذف مشارك من ورشة', cur.workshopTitle + ': ' + cur.name);
+  return { removedPerson: id };
+}
+/** A date the workshop took place on, up to today. */
+function sessionDate_(w, v) {
+  var date = dateKey_(v);
+  if (date > today_()) throw err_('BAD', 'لا يُسجّل الحضور قبل موعد الورشة');
+  if (!occursOn_(w, date)) throw err_('BAD', 'لا يوجد موعد لهذه الورشة في ' + date);
+  return date;
+}
+function markWorkshop_(user, w, date, people, statusOf) {
+  var old = {}, fresh = [], out = [], now = nowIso_();
+  readAll_('wsAtt').map(normAtt_).forEach(function (a) { if (a.workshopId === w.id && a.date === date) old[a.personId] = a; });
+  people.forEach(function (x) {
+    var st = statusOf(x), cur = old[x.id]; if (WS_ATT.indexOf(st) < 0) return;
+    if (cur) { if (cur.status !== st) { cur.status = st; cur.by = user.username; cur.at = now; updateObj_('wsAtt', cur._row, cur); } out.push(strip_(cur)); return; }
+    cur = { id: uid_(), workshopId: w.id, workshopTitle: w.title, date: date, personId: x.id, name: x.name, status: st, by: user.username, at: now };
+    fresh.push(cur); out.push(cur);
+  });
+  appendMany_('wsAtt', fresh);
+  log_(user.username, 'حضور ورشة', w.title + ' ' + date + ' - حاضر: ' + out.filter(function (a) { return a.status === 'حاضر'; }).length + '، غائب: ' + out.filter(function (a) { return a.status === 'غائب'; }).length);
+  return out;
+}
+/** p.records: [{personId, status}] for one date */
+function saveWorkshopAttendance_(user, p) {
+  var w = normSlot_(byId_('workshops', p.workshopId, 'سجل الورشة')), date = sessionDate_(w, p.date), st = {};
+  (p.records || []).forEach(function (r) { st[r.personId] = r.status; });
+  var people = readAll_('wsPeople').filter(function (x) { return x.workshopId === w.id && st[x.id]; });
+  if (!people.length) throw err_('BAD', 'حدد حضور مشارك واحد على الأقل');
+  return { wsAtt: markWorkshop_(user, w, date, people, function (x) { return st[x.id]; }) };
+}
+function dropWorkshopPeople_(id) {
+  ['wsAtt', 'wsPeople'].forEach(function (k) { deleteRows_(k, readAll_(k).filter(function (x) { return x.workshopId === id; }).map(function (x) { return x._row; })); });
 }
 /** Generated sheet: every active course with its days, hours and room. A course without a booking shows the text of its schedule. */
 function writeCoursePlan_(ss, programs) {

@@ -3013,8 +3013,8 @@ function openExternal(url){
 }
 
 /* ============ Router ============ */
-const TITLES = {login:'تسجيل الدخول', home:'لوحة الإحصائيات', students:'سجل الطلاب', register:'تسجيل طالب جديد', programs:'البرامج التدريبية', program:'تفاصيل البرنامج', more:'المزيد', import:'استيراد ملف Excel', export:'التصدير والنسخ الاحتياطي', users:'المستخدمون والصلاحيات', categories:'الفئات العمرية', account:'حسابي والإعدادات', attend:'التحضير', absence:'تقرير الحضور والغياب', quality:'مركز الجودة', staff:'دوام الموظفين', reports:'تقارير الحضور الدورية', sms:'رسائل SMS', remind:'رسائل واتساب', waauto:'مجموعات واتساب والمهام', print:'الشهادات والبطاقات', prospects:'طلاب محتملون', daily:'التقارير اليومية', requests:'طلبات التسجيل الإلكتروني', rooms:'القاعات والانشغال', meetings:'الاجتماعات', tasks:'مهام الموظفين', workshops:'الورشات', timetable:'جدول إشغال الدورات', archive:'أرشيف الملفات'};
-const SUBPAGES = ['program','import','export','users','categories','account','attend','absence','quality','staff','reports','sms','remind','waauto','print','prospects','daily','requests','rooms','meetings','tasks','workshops','timetable','archive'];
+const TITLES = {login:'تسجيل الدخول', home:'لوحة الإحصائيات', students:'سجل الطلاب', register:'تسجيل طالب جديد', programs:'البرامج التدريبية', program:'تفاصيل البرنامج', more:'المزيد', import:'استيراد ملف Excel', export:'التصدير والنسخ الاحتياطي', users:'المستخدمون والصلاحيات', categories:'الفئات العمرية', account:'حسابي والإعدادات', attend:'التحضير', absence:'تقرير الحضور والغياب', quality:'مركز الجودة', staff:'دوام الموظفين', reports:'تقارير الحضور الدورية', sms:'رسائل SMS', remind:'رسائل واتساب', waauto:'مجموعات واتساب والمهام', print:'الشهادات والبطاقات', prospects:'طلاب محتملون', daily:'التقارير اليومية', requests:'طلبات التسجيل الإلكتروني', rooms:'القاعات والانشغال', meetings:'الاجتماعات', tasks:'مهام الموظفين', workshops:'الورشات', wspeople:'المشاركون والحضور', timetable:'جدول إشغال الدورات', archive:'أرشيف الملفات'};
+const SUBPAGES = ['program','import','export','users','categories','account','attend','absence','quality','staff','reports','sms','remind','waauto','print','prospects','daily','requests','rooms','meetings','tasks','workshops','wspeople','timetable','archive'];
 let current = 'home';
 const ui = { dirFlag: '', dirCat: '__all', dirProg: '__all', dirSort: 'name', dirQuery: '', dirLimit: 60, editId: null, progId: null, progGroup: '__all', importData: null, attGroup: '__all', attDate: null, attDraft: null };
 function go(name){ if(location.hash !== '#' + name) location.hash = name; else route(); }
@@ -3027,6 +3027,7 @@ function route(){
   if(h === 'attend' && !canAttendProg(programById(ui.progId))) h = 'program';
   if(h === 'register' && !(ui.editId ? has('students_edit') : has('students_add'))) { toast('صلاحيتك لا تسمح بتسجيل طلاب', 'warn'); h = 'students'; }
   if(['users','categories'].includes(h) && !has('admin')) h = 'more';
+  if(h === 'wspeople' && !(has('workshops') && WS().some(w => w.id === ui.wsId))) h = 'workshops';
   if(h === 'import' && !has('import')) h = 'more';
   if((h === 'sms' || h === 'remind' || h === 'waauto') && !has('messages')) h = 'more';
   if(h === 'print' && !has('print')) h = 'more';
@@ -3044,7 +3045,7 @@ function render(keepScroll){
   const y = window.scrollY;
   const loggedOut = current === 'login';
   $('#nav').hidden = loggedOut; $('#syncBtn').hidden = loggedOut;
-  const inProgs = ['program', 'workshops', 'timetable'].includes(current);
+  const inProgs = ['program', 'workshops', 'wspeople', 'timetable'].includes(current);
   $$('.nav a').forEach(a => a.setAttribute('aria-current', a.dataset.nav === current || (inProgs && a.dataset.nav === 'programs') || (SUBPAGES.includes(current) && !inProgs && a.dataset.nav === 'more') ? 'page' : 'false'));
   const regLink = $('.nav a[data-nav=register]'); regLink.style.visibility = has('students_add') || loggedOut ? '' : 'hidden';
   const sub = SUBPAGES.includes(current);
@@ -3056,13 +3057,13 @@ function render(keepScroll){
   $('#screenTitle').textContent = title;
   drawSync();
   const v = $('#view'); v.className = 'max-w-3xl mx-auto' + (keepScroll ? '' : ' screen'); if(!keepScroll) void v.offsetWidth;
-  const fn = {login: renderLogin, home: renderHome, students: renderStudents, register: renderRegister, programs: renderPrograms, program: renderProgram, more: renderMore, import: renderImport, export: renderExport, users: renderUsers, categories: renderCategories, account: renderAccount, attend: renderAttend, absence: renderAbsence, quality: renderQuality, staff: renderStaff, reports: renderReports, sms: renderSms, remind: renderRemind, waauto: renderWaAuto, print: renderPrint, prospects: renderProspects, daily: renderDaily, requests: renderRequests, rooms: renderRooms, meetings: renderMeetings, tasks: renderTasks, workshops: renderWorkshops, timetable: renderTimetable, archive: renderArchive}[current];
+  const fn = {login: renderLogin, home: renderHome, students: renderStudents, register: renderRegister, programs: renderPrograms, program: renderProgram, more: renderMore, import: renderImport, export: renderExport, users: renderUsers, categories: renderCategories, account: renderAccount, attend: renderAttend, absence: renderAbsence, quality: renderQuality, staff: renderStaff, reports: renderReports, sms: renderSms, remind: renderRemind, waauto: renderWaAuto, print: renderPrint, prospects: renderProspects, daily: renderDaily, requests: renderRequests, rooms: renderRooms, meetings: renderMeetings, tasks: renderTasks, workshops: renderWorkshops, wspeople: renderWsPeople, timetable: renderTimetable, archive: renderArchive}[current];
   if(keepScroll && (current === 'register' || current === 'import' || current === 'login')) return; // don't wipe forms on background refresh
   fn(v);
   if(keepScroll) window.scrollTo(0, y);
   if(!window.__callResumed && current !== 'login'){ window.__callResumed = true; setTimeout(resumeCallNote, 600); }
 }
-$('#backBtn').onclick = () => { if(['program', 'workshops', 'timetable'].includes(current)) go('programs'); else if(current === 'attend') go('program'); else if(['remind', 'waauto', 'print', 'prospects', 'daily', 'requests', 'rooms', 'meetings', 'tasks', 'archive'].includes(current) && history.length > 1) history.back(); else go('more'); };
+$('#backBtn').onclick = () => { if(['program', 'workshops', 'timetable'].includes(current)) go('programs'); else if(current === 'wspeople') go('workshops'); else if(current === 'attend') go('program'); else if(['remind', 'waauto', 'print', 'prospects', 'daily', 'requests', 'rooms', 'meetings', 'tasks', 'archive'].includes(current) && history.length > 1) history.back(); else go('more'); };
 $('#syncBtn').onclick = () => { if(state.mode === 'server') refresh(false); else toast('أنت في الوضع المحلي: البيانات على هذا الجهاز فقط', 'warn'); };
 
 /* ============ Screen: Login ============ */
@@ -6360,7 +6361,7 @@ function renderExport(v){
 const ROOM_ST = ['متاحة', 'متوقفة'], BOOK_KINDS = ['برنامج', 'نشاط', 'ورشة', 'صيانة', 'أخرى'], TASK_ST = ['جديدة', 'قيد التنفيذ', 'منجزة'], TASK_PR = ['عادية', 'مهمة', 'عاجلة'];
 const DEFAULT_ROOMS = [[1, 'قاعة 1'], [2, 'قاعة البنات'], [3, 'قاعة السينما'], [4, 'قاعة 4'], [5, 'الهب الخارجي']];
 const MIN_DRAFT = 'spark_minutes_draft_v1';
-const newSched = seed => ({rooms: seed ? DEFAULT_ROOMS.map(r => ({id: 'r' + r[0], number: r[0], name: r[1], capacity: '', status: 'متاحة', notes: ''})) : [], bookings: [], workshops: [], meetings: [], busy: [], tasks: [], settings: {from: '08:00', to: '20:00'}, staff: null});
+const newSched = seed => ({rooms: seed ? DEFAULT_ROOMS.map(r => ({id: 'r' + r[0], number: r[0], name: r[1], capacity: '', status: 'متاحة', notes: ''})) : [], bookings: [], workshops: [], wsPeople: [], wsAtt: [], meetings: [], busy: [], tasks: [], settings: {from: '08:00', to: '20:00'}, staff: null});
 /** undefined on the server mode = the server has not been updated yet */
 const schedReady = () => !!state.sched;
 const SD = () => state.sched || newSched(false);
@@ -6426,6 +6427,10 @@ async function schRun(action, p){
   const S = state.sched, r = state.mode === 'local' ? schLocal(action, p) : await api(action, p);
   if(r.room) upsert(S.rooms, r.room);
   if(r.booking) upsert(S.bookings, r.booking);
+  (r.people || []).forEach(x => upsert(S.wsPeople = S.wsPeople || [], x));
+  (r.wsAtt || []).forEach(x => upsert(S.wsAtt = S.wsAtt || [], x));
+  if(r.removedPerson){ S.wsPeople = S.wsPeople.filter(x => x.id !== r.removedPerson); S.wsAtt = (S.wsAtt || []).filter(a => a.personId !== r.removedPerson); }
+  if(r.deleted && action === 'deleteWorkshop') ['wsPeople', 'wsAtt'].forEach(k => S[k] = (S[k] || []).filter(x => x.workshopId !== p.id));
   if(r.workshop) upsert(S.workshops = S.workshops || [], r.workshop);
   if(r.meeting) upsert(S.meetings, r.meeting);
   if(r.task) upsert(S.tasks, r.task);
@@ -6446,6 +6451,7 @@ function schLocal(action, p){
   const S = state.sched, T = todayISO(), bad = (c, m) => { throw new ApiError(c, m); }, nm = u => (staffList().find(s => s.username === u) || {}).name || u;
   const guard = c => { const x = conflictOf(c); if(x && (x.hard || !p.force)) bad(x.hard ? 'CONFLICT' : 'PEOPLE', x.msg); };
   const mk = (t, m) => ({id: uid(), title: t.title, details: t.details || '', assignee: t.assignee, assigneeName: nm(t.assignee), due: t.due, priority: t.priority || 'عادية', status: 'جديدة', note: '', doneAt: '', meetingId: m ? m.id : '', meetingTitle: m ? m.title : '', createdBy: meName(), createdByName: nm(meName()), createdAt: new Date().toISOString()});
+  const mkAtt = (w, date, x, status) => Object.assign({id: uid()}, wsAtt(w.id).find(a => a.date === date && a.personId === x.id), {workshopId: w.id, workshopTitle: w.title, date, personId: x.id, name: x.name, status, by: meName(), at: new Date().toISOString()});
   const del = {deleted: true, id: p.id};
   switch(action){
     case 'saveRoom': if(S.rooms.some(r => r.id !== p.room.id && normName(r.name) === normName(p.room.name))) bad('DUP', 'توجد قاعة بنفس الاسم'); return {room: Object.assign({}, p.room, {id: p.room.id || uid()})};
@@ -6455,6 +6461,11 @@ function schLocal(action, p){
     case 'deleteBooking': { const b = S.bookings.find(x => x.id === p.id); if(b && p.date && b.days) return {booking: Object.assign({}, b, {skip: csv(b.skip).concat(p.date).join(',')})}; if(b && b.days && b.date < T && endOfB(b) >= T) return {booking: Object.assign({}, b, {until: addDays(T, -1)})}; return del; }
     case 'saveWorkshop': { const w = p.workshop; guard(Object.assign({people: w.trainer ? [w.trainer] : []}, w)); return {workshop: Object.assign({}, w, {id: w.id || uid(), roomName: w.roomId ? roomById(w.roomId).name : ''})}; }
     case 'deleteWorkshop': { const w = WS().find(x => x.id === p.id); if(w && p.date && w.days) return {workshop: Object.assign({}, w, {skip: csv(w.skip).concat(p.date).join(',')})}; if(w && w.days && w.date < T && endOfB(w) >= T) return {workshop: Object.assign({}, w, {until: addDays(T, -1)})}; return del; }
+    case 'addWorkshopPeople': { const w = WS().find(x => x.id === p.workshopId), all = wsPeople(w.id).slice(), out = []; let added = 0;
+      p.people.forEach(o => { let c = o.id ? all.find(x => x.id === o.id) : all.find(x => x.studentId && o.studentId ? x.studentId === o.studentId : normName(x.name) === normName(o.name) && !(x.phone && o.phone && x.phone !== o.phone)); if(o.id && c) c = Object.assign({}, c, {name: o.name, phone: o.phone}); if(!c){ c = {id: uid(), workshopId: w.id, workshopTitle: w.title, studentId: o.studentId || '', name: o.name, phone: o.phone || '', createdBy: meName(), createdAt: new Date().toISOString()}; all.push(c); added++; } out.push(c); });
+      return {people: out, added, wsAtt: p.present ? out.map(x => mkAtt(w, p.present, x, 'حاضر')) : []}; }
+    case 'removeWorkshopPerson': return {removedPerson: p.id};
+    case 'saveWorkshopAttendance': { const w = WS().find(x => x.id === p.workshopId); return {wsAtt: p.records.map(r => mkAtt(w, p.date, wsPeople(w.id).find(x => x.id === r.personId), r.status))}; }
     case 'saveMeeting': { const m = p.meeting, names = m.attendees.map(nm); if(m.status !== 'ملغى') guard({id: m.id, meet: true, roomId: m.roomId, people: names, date: m.date, from: m.from, to: m.to}); return {meeting: Object.assign({}, m, {id: m.id || uid(), status: m.status || 'قادم', roomName: m.roomId ? roomById(m.roomId).name : '', attendees: m.attendees.join(','), attendeeNames: names.join('، ')})}; }
     case 'saveMinutes': { const m = S.meetings.find(x => x.id === p.id); return {meeting: Object.assign({}, m, {minutes: p.minutes, status: 'انعقد'}), tasks: p.decisions.map(d => mk(d, m))}; }
     case 'saveTask': return {task: p.task.id ? Object.assign({}, p.task, {assigneeName: nm(p.task.assignee)}) : mk(p.task)};
@@ -6652,6 +6663,7 @@ function wsDates(w, max = 400){
   for(let d = w.date > T ? w.date : T, i = 0; d <= end && i < 400 && out.length < max; i++, d = addDays(d, 1)) if(occursOn(w, d) && (d > T || w.to > hhmmNow())) out.push(d);
   return out;
 }
+const wsName = w => /^ورش[ةه]/.test(w.title) ? w.title : 'ورشة ' + w.title;
 const wsPlace = w => w.roomName || w.place || 'المكان غير محدد';
 const datesN = n => n === 1 ? 'موعد واحد' : n === 2 ? 'موعدان' : fmtNum(n) + (n < 11 ? ' مواعيد' : ' موعداً');
 function renderWorkshops(v){
@@ -6663,14 +6675,14 @@ function renderWorkshops(v){
     `<div class="scroll-x flex gap-2 mb-3" id="wsTabs">${[['all', 'القادمة'], ['rep', 'دورية'], ['one', 'لمرة واحدة'], ['past', 'السابقة']].map(([k, l]) => `<button class="chip" data-t="${k}" aria-pressed="${ui.wsTab === k}">${l}<span class="n">${fmtNum(sets[k].length)}</span></button>`).join('')}</div>` +
     (sets[ui.wsTab].map(({w, next}) => `<button class="card p-4 mb-3 w-full text-right flex flex-col gap-2" data-ws="${esc(w.id)}"><span class="flex items-start justify-between gap-2"><span class="text-lg font-extrabold leading-snug">${esc(w.title)}</span><span class="tag ${w.days ? 'boy' : 'amber'} shrink-0">${w.days ? 'دورية' : 'لمرة واحدة'}</span></span>
       <span class="font-bold">${next ? (w.days ? 'الموعد القادم: ' : '') + (relDay(next) ? relDay(next) + '، ' : '') + dayFull(next) : dayFull(endOfB(w))} · <span class="whitespace-nowrap">${range12(w.from, w.to)}</span></span>${w.days ? `<span class="text-sm">${esc(patternTxt(w))} حتى ${fmtDate(w.until)}</span>` : ''}
-      <span class="muted text-sm leading-6">${[wsPlace(w), w.trainer, w.audience, w.capacity ? 'المقاعد: ' + fmtNum(w.capacity) : ''].filter(Boolean).map(esc).join(' · ')}</span></button>`).join('') || `<section class="card">${emptyState(EMPTY[ui.wsTab], ui.wsTab === 'past' ? 'تنتقل الورشات إلى هنا بعد انتهاء مواعيدها.' : has('workshops') ? 'أضف ورشة بموعد واحد، أو ورشة تتكرر أسبوعياً أو شهرياً.' : 'سيظهر هنا ما تضيفه الإدارة.')}</section>`);
+      <span class="muted text-sm leading-6">${[wsPlace(w), w.trainer, w.audience, has('workshops') && wsPeople(w.id).length ? 'المشاركون: ' + fmtNum(wsPeople(w.id).length) + (w.capacity ? ' من ' + fmtNum(w.capacity) : '') : w.capacity ? 'المقاعد: ' + fmtNum(w.capacity) : ''].filter(Boolean).map(esc).join(' · ')}</span></button>`).join('') || `<section class="card">${emptyState(EMPTY[ui.wsTab], ui.wsTab === 'past' ? 'تنتقل الورشات إلى هنا بعد انتهاء مواعيدها.' : has('workshops') ? 'أضف ورشة بموعد واحد، أو ورشة تتكرر أسبوعياً أو شهرياً.' : 'سيظهر هنا ما تضيفه الإدارة.')}</section>`);
   if($('#wsNew', v)) $('#wsNew', v).onclick = () => workshopForm(null);
   $$('#wsTabs .chip', v).forEach(b => b.onclick = () => { ui.wsTab = b.dataset.t; render(true); });
   $$('[data-ws]', v).forEach(b => b.onclick = () => workshopSheet(WS().find(w => w.id === b.dataset.ws)));
 }
 function workshopText(w){
   const next = wsDates(w, 1)[0] || endOfB(w);
-  return '🛠️ ورشة: ' + w.title + '\n🗓️ ' + (w.days ? patternTxt(w) + '\nالموعد القادم: ' + dayFull(next) : dayFull(w.date)) + '\n⏰ ' + range12(w.from, w.to) + '\n📍 ' + (w.roomName || w.place || 'يُحدد لاحقاً') + (w.audience ? '\n👥 ' + w.audience : '') + (w.trainer ? '\n👤 ' + w.trainer : '') + (w.description ? '\n\n' + w.description : '') + '\n\n' + ORG;
+  return '🛠️ ' + wsName(w) + '\n🗓️ ' + (w.days ? patternTxt(w) + '\nالموعد القادم: ' + dayFull(next) : dayFull(w.date)) + '\n⏰ ' + range12(w.from, w.to) + '\n📍 ' + (w.roomName || w.place || 'يُحدد لاحقاً') + (w.audience ? '\n👥 ' + w.audience : '') + (w.trainer ? '\n👤 ' + w.trainer : '') + (w.description ? '\n\n' + w.description : '') + '\n\n' + ORG;
 }
 function workshopSheet(w, date){
   if(!w) return;
@@ -6681,12 +6693,13 @@ function workshopSheet(w, date){
     ${row(w.days ? 'التكرار' : 'الموعد', w.days ? esc(patternTxt(w)) + '<br>من ' + fmtDate(w.date) + ' حتى ' + fmtDate(w.until) : dayFull(w.date))}${row('الساعة', range12(w.from, w.to))}${row('المكان', esc(wsPlace(w)))}${row('المدرب', esc(w.trainer))}${row('الفئة', esc(w.audience))}${row('المقاعد', w.capacity ? fmtNum(w.capacity) : '')}
     ${w.description ? `<div class="note-block mt-2 mb-2">${esc(w.description)}</div>` : ''}
     ${show.length ? `<div class="font-bold mt-3 mb-1">المواعيد القادمة <span class="muted text-sm">(${datesN(dates.length)})</span></div><div class="card overflow-hidden">${show.map(d => `<div class="row-item" style="min-height:52px"><span class="flex-1 font-bold">${dayFull(d)}</span>${can1 ? `<button class="text-sm font-bold" style="color:var(--bad);min-height:44px;padding:0 8px" data-skip="${d}" aria-label="إلغاء موعد ${dayFull(d)}">إلغاء الموعد</button>` : ''}</div>`).join('')}</div>` : ''}
-    <div class="flex flex-col gap-2 mt-4 pb-2"><button class="btn" style="background:#16A34A;color:#fff" id="wWa">مشاركة عبر واتساب</button>${can1 ? `<div class="grid grid-cols-2 gap-2"><button class="btn btn-ghost" id="wEd">تعديل</button><button class="btn btn-danger" id="wDel">${running ? 'إيقاف الورشة' : 'حذف الورشة'}</button></div>` : ''}</div>`, sh => {
+    <div class="flex flex-col gap-2 mt-4 pb-2">${can1 ? `<button class="btn btn-amber" id="wPp">المشاركون والحضور (${fmtNum(wsPeople(w.id).length)})</button>` : ''}<button class="btn" style="background:#16A34A;color:#fff" id="wWa">مشاركة عبر واتساب</button>${can1 ? `<div class="grid grid-cols-2 gap-2"><button class="btn btn-ghost" id="wEd">تعديل</button><button class="btn btn-danger" id="wDel">${running ? 'إيقاف الورشة' : 'حذف الورشة'}</button></div>` : ''}</div>`, sh => {
     const kill = async (day, title, text, okText) => { if(!(await confirmBox({title, text, okText, danger: true}))) return; try { await schRun('deleteWorkshop', day ? {id: w.id, date: day} : {id: w.id}); toast(day ? 'أُلغي الموعد' : running ? 'أُوقفت الورشة' : 'حُذفت الورشة', 'warn'); render(true); } catch(e){ toast(e.message, 'err'); } };
     $('#wWa', sh).onclick = () => waShare(workshopText(w));
     if(!can1) return;
+    $('#wPp', sh).onclick = () => { ui.wsId = w.id; ui.wpTab = 'people'; ui.wpDate = ''; go('wspeople'); };
     $('#wEd', sh).onclick = () => workshopForm(w);
-    $('#wDel', sh).onclick = () => running ? kill('', 'إيقاف الورشة؟', 'تُلغى كل المواعيد القادمة وتعود القاعة فارغة. تبقى المواعيد السابقة في السجل.', 'إيقاف الورشة') : kill('', 'حذف الورشة؟', w.title + '. لا يمكن التراجع عن الحذف.', 'حذف');
+    $('#wDel', sh).onclick = () => running ? kill('', 'إيقاف الورشة؟', 'تُلغى كل المواعيد القادمة وتعود القاعة فارغة. تبقى المواعيد السابقة في السجل.', 'إيقاف الورشة') : kill('', 'حذف الورشة؟', w.title + (wsPeople(w.id).length ? '. يُحذف معها ' + fmtNum(wsPeople(w.id).length) + ' من المشاركين وسجل حضورهم' : '') + '. لا يمكن التراجع عن الحذف.', 'حذف');
     $$('[data-skip]', sh).forEach(b => b.onclick = () => kill(b.dataset.skip, 'إلغاء هذا الموعد؟', w.title + '، ' + dayFull(b.dataset.skip) + '. تبقى بقية المواعيد كما هي.', 'إلغاء الموعد'));
   });
 }
@@ -6729,6 +6742,133 @@ function workshopForm(w){
       try { await schRun('saveWorkshop', {workshop: o, force}); closeSheet(); if(ui.wsTab === (rep ? 'one' : 'rep')) ui.wsTab = 'all'; toast(isNew ? 'أُضيفت الورشة' : 'حُفظت الورشة'); render(true); }
       catch(err){ busy(btn, false); fail(err.message); if(err.code === 'PEOPLE'){ force = true; btn.textContent = 'متابعة رغم التعارض'; } if(err.code === 'CONFLICT' && state.mode === 'server') refresh(true); } };
   });
+}
+
+/* ============ Screen: participants and attendance of one workshop ============ */
+const wsPeople = id => (SD().wsPeople || []).filter(x => x.workshopId === id).sort(byName);
+const wsAtt = id => (SD().wsAtt || []).filter(a => a.workshopId === id);
+/** dates that can have attendance: past ones and today, newest first */
+function wsHeld(w){
+  const T = todayISO(), end = endOfB(w) < T ? endOfB(w) : T, out = new Set(wsAtt(w.id).map(a => a.date));
+  for(let d = w.date, i = 0; d <= end && i < 400; i++, d = addDays(d, 1)) if(occursOn(w, d)) out.add(d);
+  return [...out].sort().reverse();
+}
+const seatsLeft = w => w.capacity ? Number(w.capacity) - wsPeople(w.id).length : Infinity;
+function renderWsPeople(v){
+  const w = WS().find(x => x.id === ui.wsId); if(!w){ go('workshops'); return; }
+  const P = wsPeople(w.id), A = wsAtt(w.id), held = wsHeld(w); ui.wpTab = ui.wpTab || 'people';
+  if(!held.includes(ui.wpDate)) ui.wpDate = held[0] || '';
+  const D = ui.wpDate, saved = {}; A.forEach(a => { if(a.date === D) saved[a.personId] = a.status; });
+  const key = w.id + '|' + D; if(!ui.wpDraft || ui.wpDraft.key !== key) ui.wpDraft = {key, st: {}};
+  const st = id => ui.wpDraft.st[id] || saved[id] || '', over = -seatsLeft(w);
+  let body;
+  if(ui.wpTab === 'people') body = `
+    <div class="grid grid-cols-2 gap-2 mb-2"><button class="btn btn-amber" id="wpPick">+ من سجل الطلاب</button><button class="btn btn-navy" id="wpNames">+ أسماء أو Excel</button></div>
+    ${over > 0 && w.capacity ? `<div class="card p-3 mb-2 font-bold" style="background:var(--warn-bg)">العدد أكبر من المقاعد بـ ${fmtNum(over)}</div>` : ''}
+    <section class="card overflow-hidden mb-3">${P.map(x => { const mine = A.filter(a => a.personId === x.id), n = mine.filter(a => a.status === 'حاضر').length; return `<button class="row-item w-full text-right" data-p="${esc(x.id)}" style="min-height:60px"><span class="flex-1 min-w-0"><span class="font-bold block">${esc(x.name)}</span><span class="muted text-sm num">${esc(x.phone || 'بدون رقم جوال')}</span></span>${mine.length ? `<span class="tag ${n ? 'ok' : 'bad'}">حضر ${fmtNum(n)} من ${fmtNum(mine.length)}</span>` : ''}</button>`; }).join('') || emptyState('لا يوجد مشاركون بعد', 'اختر من سجل الطلاب، أو الصق أسماء جديدة، أو استورد ملف Excel.')}</section>
+    ${P.length ? '<button class="btn btn-ghost w-full mb-6" id="wpXls">تصدير المشاركين والحضور Excel</button>' : ''}`;
+  else if(!held.length) body = `<section class="card">${emptyState('لم يحن أي موعد بعد', 'يُسجّل الحضور ابتداءً من يوم الورشة. يمكنك طباعة كشف الحضور الورقي الآن.')}</section>`;
+  else {
+    const n = s => P.filter(x => st(x.id) === s).length;
+    body = `${held.length > 1 ? `<div class="scroll-x flex gap-2 mb-3" id="wpDates">${held.map(d => `<button class="chip" data-d="${d}" aria-pressed="${d === D}">${relDay(d) || dayName(d) + ' ' + fmtDate(d).slice(0, 5)}${A.some(a => a.date === d) ? ' ✓' : ''}</button>`).join('')}</div>` : ''}
+    ${P.length ? `<div class="flex items-center justify-between gap-2 mb-2"><span class="font-bold">حاضر ${fmtNum(n('حاضر'))} · غائب ${fmtNum(n('غائب'))}</span><button class="text-sm font-bold" id="wpAll" style="color:var(--amber-ink);min-height:44px">الكل حاضر</button></div>
+    <section class="card overflow-hidden mb-3">${P.map(x => `<div class="row-item" style="min-height:60px"><span class="flex-1 min-w-0 font-bold">${esc(x.name)}</span><span class="flex gap-2 shrink-0" role="group" aria-label="${esc(x.name)}">${[['حاضر', 'var(--ok)', 'var(--ok-bg)'], ['غائب', 'var(--bad)', 'var(--bad-bg)']].map(([s, c, bg]) => `<button class="att-b" style="width:58px;height:44px;--c:${c};--sbg:${bg}" data-s="${s}" data-p="${esc(x.id)}" aria-pressed="${st(x.id) === s}">${s}</button>`).join('')}</span></div>`).join('')}</section>
+    <button class="btn btn-amber w-full mb-2" id="wpSave" style="min-height:54px">حفظ حضور ${dayFull(D)}</button>` : `<section class="card mb-3">${emptyState('أضف المشاركين أولاً', 'من تبويب «المشاركون».')}</section>`}`;
+  }
+  const paper = `<section class="card p-4 mb-6"><h3 class="font-extrabold mb-1">الحضور الورقي</h3><p class="muted text-sm leading-7 mb-3">اطبع الكشف ليوقّع عليه الحاضرون، ثم احفظ نسخته الممسوحة في الأرشيف.</p><div class="grid ${has('archive_add') && state.mode === 'server' ? 'grid-cols-2' : 'grid-cols-1'} gap-2"><button class="btn btn-ghost" id="wpPrint">كشف للطباعة</button>${has('archive_add') && state.mode === 'server' ? '<button class="btn btn-ghost" id="wpScan">حفظ الكشف الممسوح</button>' : ''}</div></section>`;
+  v.innerHTML = `<section class="card p-4 mb-3"><h2 class="text-lg font-extrabold leading-snug">${esc(w.title)}</h2><div class="muted text-sm leading-7">${w.days ? esc(patternTxt(w)) : dayFull(w.date)} · <span class="whitespace-nowrap">${range12(w.from, w.to)}</span> · ${esc(wsPlace(w))}</div></section>
+    <div class="seg mb-3" id="wpTabs"><button type="button" data-t="people" aria-pressed="${ui.wpTab === 'people'}">المشاركون (${fmtNum(P.length)}${w.capacity ? ' / ' + fmtNum(w.capacity) : ''})</button><button type="button" data-t="att" aria-pressed="${ui.wpTab === 'att'}">الحضور</button></div>` + body + (ui.wpTab === 'att' ? paper : '');
+  const on = (s, f) => { const b = $(s, v); if(b) b.onclick = f; };
+  $$('#wpTabs button', v).forEach(b => b.onclick = () => { ui.wpTab = b.dataset.t; render(true); });
+  $$('#wpDates .chip', v).forEach(b => b.onclick = async () => { if(Object.keys(ui.wpDraft.st).length && !(await confirmBox({title: 'حضور لم يُحفظ', text: 'ستضيع التغييرات على ' + dayFull(D) + '.', okText: 'متابعة', danger: true}))) return; ui.wpDate = b.dataset.d; render(true); });
+  $$('.att-b', v).forEach(b => b.onclick = () => { ui.wpDraft.st[b.dataset.p] = b.dataset.s; render(true); });
+  $$('.row-item[data-p]', v).forEach(b => b.onclick = () => wsPersonForm(w, P.find(x => x.id === b.dataset.p)));
+  on('#wpPick', () => wsPickStudents(w)); on('#wpNames', () => wsNamesForm(w)); on('#wpXls', () => exportWorkshop(w));
+  on('#wpAll', () => { P.forEach(x => ui.wpDraft.st[x.id] = 'حاضر'); render(true); });
+  on('#wpSave', async e => { const records = P.filter(x => st(x.id)).map(x => ({personId: x.id, status: st(x.id)})), left = P.length - records.length; if(!records.length) return toast('حدد الحاضرين أولاً', 'warn');
+    const b = e.currentTarget; busy(b, true); try { await schRun('saveWorkshopAttendance', {workshopId: w.id, date: D, records}); ui.wpDraft = null; toast(left ? 'حُفظ الحضور، وبقي ' + fmtNum(left) + ' بلا تحديد' : 'حُفظ الحضور', left ? 'warn' : 'ok'); render(true); } catch(err){ toast(err.message, 'err'); busy(b, false); } });
+  on('#wpPrint', e => printWsSheet(w, D && ui.wpTab === 'att' ? D : wsDates(w, 1)[0] || '', e.currentTarget));
+  on('#wpScan', async e => { const b = e.currentTarget; busy(b, true); await loadArchive(); busy(b, false); if(!ui.ar || ui.ar.err) return toast((ui.ar && ui.ar.err) || 'تعذّر فتح الأرشيف', 'err');
+    archiveForm(null, null, {title: 'كشف حضور ' + wsName(w) + (D ? ' ' + fmtDate(D).replace(/\//g, '-') : ''), category: 'كشوفات الحضور', docDate: D || '', notes: w.roomName ? 'القاعة: ' + w.roomName : ''}); });
+}
+async function wsAdd(w, people, present){
+  const r = await schRun('addWorkshopPeople', {workshopId: w.id, people, present: present || ''}), same = people.length - r.added;
+  closeSheet(); toast((r.added ? 'أضيف ' + fmtNum(r.added) + ' إلى الورشة' : 'لا أسماء جديدة') + (same ? '، و' + fmtNum(same) + ' مسجلون من قبل' : '') + (present ? '. سُجّل حضورهم' : ''), r.added || present ? 'ok' : 'warn'); render(true);
+}
+function wsPersonForm(w, x){
+  openSheet(`<h3 class="text-lg font-extrabold mb-3">بيانات المشارك</h3><form id="wpF" class="flex flex-col gap-4 pb-2" novalidate><div class="field"><label for="wpN">الاسم</label><input id="wpN" class="inp" maxlength="120" value="${esc(x.name)}"></div><div class="field"><label for="wpT">رقم الجوال</label><input id="wpT" class="inp num" inputmode="tel" maxlength="20" value="${esc(x.phone)}"></div><div class="hint" id="wpH" role="status"></div>
+    <div class="grid grid-cols-2 gap-3"><button class="btn btn-amber" id="wpOk">حفظ</button><button type="button" class="btn btn-danger" id="wpDel">حذف من الورشة</button></div></form>`, sh => {
+    $('#wpF', sh).onsubmit = async e => { e.preventDefault(); const name = clean($('#wpN', sh).value), hint = m => { $('#wpH', sh).className = 'hint err'; $('#wpH', sh).textContent = m; }; if(name.length < 2) return hint('اكتب الاسم'); const b = $('#wpOk', sh); busy(b, true);
+      try { await schRun('addWorkshopPeople', {workshopId: w.id, people: [{id: x.id, name, phone: digits($('#wpT', sh).value)}]}); closeSheet(); toast('حُفظت البيانات'); render(true); } catch(err){ busy(b, false); hint(err.message); } };
+    $('#wpDel', sh).onclick = async () => { if(!(await confirmBox({title: 'حذف ' + x.name + '؟', text: 'يُحذف من هذه الورشة مع سجل حضوره فيها. لا يتأثر سجل الطلاب.', okText: 'حذف', danger: true}))) return; try { await schRun('removeWorkshopPerson', {id: x.id}); toast('حُذف من الورشة', 'warn'); render(true); } catch(e){ toast(e.message, 'err'); } };
+  });
+}
+function wsPickStudents(w){
+  const inWs = new Set(wsPeople(w.id).map(x => x.studentId).filter(Boolean)), sel = new Set(); let q = '';
+  openSheet(`<h3 class="text-lg font-extrabold mb-3">اختيار من سجل الطلاب</h3><input id="wsQ" class="inp mb-2" type="search" placeholder="ابحث بالاسم أو الجوال" aria-label="بحث"><div class="card overflow-hidden mb-3" style="max-height:52vh;overflow:auto" id="wsL"></div><button class="btn btn-amber w-full mb-2" id="wsOk" disabled>إضافة</button>`, sh => {
+    const upd = () => { const b = $('#wsOk', sh); b.disabled = !sel.size; b.textContent = sel.size ? 'إضافة ' + fmtNum(sel.size) : 'إضافة'; };
+    const draw = () => { const n = norm(q), d = digits(q), list = state.students.filter(s => !inWs.has(s.id) && (!n || norm(s.name).includes(n) || (d.length >= 3 && digits(s.phone).includes(d)))).sort(byName);
+      $('#wsL', sh).innerHTML = list.slice(0, 200).map(s => `<button class="row-item w-full text-right" data-s="${esc(s.id)}" style="min-height:60px"><span class="check ${sel.has(s.id) ? 'on' : ''}"></span><span class="flex-1 min-w-0"><span class="font-bold block truncate">${esc(s.name)}</span><span class="muted text-xs">${studentAge(s) ?? '—'} سنة · ${esc(s.category || UNCAT)}</span></span></button>`).join('') + (list.length > 200 ? '<p class="muted text-sm p-3">اكتب جزءاً من الاسم لعرض البقية.</p>' : '') || emptyState('لا يوجد طلاب مطابقون', 'جرّب اسماً آخر.');
+      $$('[data-s]', sh).forEach(b => b.onclick = () => { const id = b.dataset.s; sel.has(id) ? sel.delete(id) : sel.add(id); b.querySelector('.check').classList.toggle('on', sel.has(id)); upd(); }); };
+    $('#wsQ', sh).oninput = e => { q = e.target.value; draw(); }; draw();
+    $('#wsOk', sh).onclick = async e => { const b = e.currentTarget; busy(b, true); try { await wsAdd(w, [...sel].map(studentById).filter(Boolean).map(s => ({studentId: s.id, name: s.name, phone: digits(s.phone)}))); } catch(err){ toast(err.message, 'err'); busy(b, false); } };
+  });
+}
+/** one person per line: «1. الاسم 0591234567» → {name, phone}; linked to the register when exactly one student has that name */
+function parseNames(txt){
+  const by = {}; state.students.forEach(s => { const k = normName(s.name); (by[k] = by[k] || []).push(s); });
+  return toEnDigits(txt || '').split(/\n/).map(l => { const m = l.match(/(?:\+|00)?\d[\d\s-]{6,}\d/), phone = m ? digits(m[0]) : '', name = clean(l.replace(m ? m[0] : '', ' ').replace(/^\s*\d+\s*[.\-)،:]*/, '').replace(/[|،,;\t]+/g, ' ').replace(/[\s\-–:]+$/, ''));
+    const hit = by[normName(name)] || []; return {name, phone: phone || (hit.length === 1 ? digits(hit[0].phone) : ''), studentId: hit.length === 1 ? hit[0].id : ''}; }).filter(x => x.name.length > 1);
+}
+/** names and phones out of any sheet of a workbook, as lines for the box above */
+function namesFromBook(buf){
+  const wb = XLSX.read(buf, {type: 'array'}), out = [];
+  wb.SheetNames.forEach(n => { const ws = wb.Sheets[n]; if(!ws || !ws['!ref']) return; trimSheet(ws); const rows = XLSX.utils.sheet_to_json(ws, {header: 1, raw: true, defval: '', blankrows: true}), det = detectSheet(rows);
+    if(hasNameCol(det)) rowsToRecords(rows, det, n).forEach(r => out.push(r.name + (r.phone ? ' ' + r.phone : '')));
+    else rows.forEach(r => { const name = r.find(looksLikeName); if(name) out.push(clean(name) + ' ' + (r.map(digits).find(d => /^0?5\d{8}$/.test(d)) || '')); }); });
+  return [...new Set(out.map(clean))];
+}
+function wsNamesForm(w){
+  const held = wsHeld(w);
+  openSheet(`<h3 class="text-lg font-extrabold mb-3">إضافة أسماء</h3><form id="wnF" class="flex flex-col gap-4 pb-2" novalidate>
+    <div class="field"><label for="wnT">اسم في كل سطر، ورقم الجوال بعده إن وُجد</label><textarea id="wnT" class="inp" style="min-height:190px" placeholder="أحمد علي سالم 0591234567&#10;سارة محمد يوسف"></textarea></div>
+    <button type="button" class="btn btn-ghost" id="wnX">قراءة الأسماء من ملف Excel</button><input type="file" id="wnFile" accept=".xlsx,.xls,.csv" hidden>
+    ${held.length ? `<div class="field"><label for="wnD">الحضور</label><select id="wnD" class="inp"><option value="">إضافة فقط، بدون تسجيل حضور</option>${held.map(d => `<option value="${d}">سجّلهم حاضرين يوم ${dayFull(d)}</option>`).join('')}</select><div class="hint">استخدمه عند إدخال أسماء من كشف ورقي.</div></div>` : ''}
+    <div class="hint" id="wnH" role="status"></div><button class="btn btn-amber" id="wnOk" disabled>إضافة</button></form>`, sh => {
+    const q = s => $(s, sh), say = (m, c) => { q('#wnH').className = 'hint ' + (c || ''); q('#wnH').textContent = m; };
+    const upd = () => { const l = parseNames(q('#wnT').value), reg = l.filter(x => x.studentId).length; q('#wnOk').disabled = !l.length; q('#wnOk').textContent = l.length ? 'إضافة ' + fmtNum(l.length) : 'إضافة'; say(l.length ? (reg ? fmtNum(reg) + ' منهم في سجل الطلاب' : 'لا أحد منهم في سجل الطلاب بنفس الاسم') : ''); };
+    q('#wnT').oninput = upd; q('#wnX').onclick = () => q('#wnFile').click();
+    q('#wnFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if(!f) return; try { const l = namesFromBook(await f.arrayBuffer()); if(!l.length) return say('لم أجد أسماء في الملف', 'err'); q('#wnT').value = (q('#wnT').value.trim() + '\n' + l.join('\n')).trim(); upd(); toast('قُرئ ' + fmtNum(l.length) + ' اسم. راجعها ثم اضغط إضافة'); } catch(err){ say('تعذّرت قراءة الملف', 'err'); } };
+    q('#wnF').onsubmit = async e => { e.preventDefault(); const l = parseNames(q('#wnT').value), b = q('#wnOk'); if(!l.length) return; busy(b, true); try { await wsAdd(w, l, q('#wnD') ? q('#wnD').value : ''); } catch(err){ busy(b, false); say(err.message, 'err'); } };
+  });
+}
+/** A4 sheet to be signed by hand; spare lines for people who turn up without registering */
+function drawWsSheet(w, date){
+  const P = wsPeople(w.id), W = 1240, H = 1754, M = 70, RH = 58, TOP = 372, per = Math.floor((H - TOP - RH - 150) / RH), rows = P.concat(Array(Math.max(6, per - P.length)).fill(null)), n = Math.ceil(rows.length / per), out = [];
+  const cols = [['م', 60], ['الاسم', 470], ['رقم الجوال', 220], ['التوقيع', W - 2 * M - 750]];
+  for(let p = 0; p < n; p++){
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.textBaseline = 'alphabetic';
+    drawLogo(x, M, 60, 190); x.fillStyle = '#475569'; x.font = F(500, 26); rtlText(x, ORG, W - M, 95, 'right');
+    x.fillStyle = '#0F172A'; x.font = F(800, 42); rtlText(x, 'كشف حضور ورشة', W - M, 155, 'right'); fitFont(x, w.title, 700, 36, W - 2 * M); rtlText(x, w.title, W - M, 215, 'right');
+    const place = w.roomName || w.place || '', l2 = 'المكان: ' + (place || '....................') + '     المدرب: ' + (w.trainer || '....................');
+    x.font = F(500, 27); rtlText(x, 'التاريخ: ' + (date ? dayFull(date) : '....................') + '     الساعة: ' + range12(w.from, w.to), W - M, 270, 'right'); fitFont(x, l2, 500, 27, W - 2 * M); rtlText(x, l2, W - M, 318, 'right');
+    const line = y => { x.strokeStyle = '#94A3B8'; x.lineWidth = 2; x.beginPath(); x.moveTo(M, y); x.lineTo(W - M, y); x.stroke(); };
+    x.fillStyle = '#F1F5F9'; x.fillRect(M, TOP, W - 2 * M, RH); x.fillStyle = '#0F172A'; let r = W - M; cols.forEach(([t, cw]) => { x.font = F(700, 26); rtlText(x, t, r - cw / 2, TOP + 38); r -= cw; });
+    const part = rows.slice(p * per, (p + 1) * per); line(TOP); line(TOP + RH);
+    part.forEach((o, i) => { const y = TOP + RH * (i + 1); x.fillStyle = '#0F172A'; x.font = F(500, 25); rtlText(x, String(p * per + i + 1), W - M - 30, y + 38); if(o){ fitFont(x, o.name, 700, 27, 445, 16); rtlText(x, o.name, W - M - 72, y + 38, 'right'); x.font = F(500, 25); x.direction = 'ltr'; x.textAlign = 'center'; x.fillText(o.phone || '', W - M - 640, y + 38); } line(y + RH); });
+    const bottom = TOP + RH * (part.length + 1); x.strokeStyle = '#94A3B8'; r = W - M; [0].concat(cols.map(k => k[1])).forEach(cw => { r -= cw; x.beginPath(); x.moveTo(r, TOP); x.lineTo(r, bottom); x.stroke(); });
+    x.fillStyle = '#475569'; x.font = F(500, 25); rtlText(x, 'توقيع المدرب: ..............................', W - M, H - 62, 'right'); rtlText(x, 'صفحة ' + (p + 1) + ' من ' + n, M, H - 62, 'left'); out.push(c);
+  }
+  return out;
+}
+async function printWsSheet(w, date, b){
+  busy(b, true); try { await ensureFonts(); await saveFile(('كشف_حضور_' + archFileName(w.title) + (date ? '_' + date : '')).replace(/\s+/g, '_') + '.pdf', buildPdf(drawWsSheet(w, date).map(c => ({jpg: canvasJpeg(c, .9), w: c.width, h: c.height, pw: A4.pw, ph: A4.ph}))), 'application/pdf'); } catch(e){ toast('تعذّر تجهيز الكشف', 'err'); } finally { busy(b, false); }
+}
+function exportWorkshop(w){
+  const P = wsPeople(w.id), A = wsAtt(w.id), dates = [...new Set(A.map(a => a.date))].sort(), at = {}; A.forEach(a => at[a.personId + a.date] = a.status);
+  const rows = P.map((x, i) => [i + 1, x.name, x.phone].concat(dates.map(d => at[x.id + d] || ''), [dates.filter(d => at[x.id + d] === 'حاضر').length])), wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, styledSheet('المشاركون في ' + wsName(w), ['م', 'الاسم', 'رقم الجوال'].concat(dates.map(d => fmtDate(d)), ['مرات الحضور']), [6, 34, 16].concat(dates.map(() => 13), [13]), rows, [1]), 'المشاركون');
+  setRTL(wb); writeWb(wb, archFileName(wsName(w)).replace(/\s+/g, '_') + '.xlsx');
 }
 
 /* ============ Screen: occupancy timetable of courses and workshops (v4.7) ============ */
@@ -7052,9 +7192,9 @@ async function archShrink(f){
   try { const p = await archPage(f); return p.jpg.length < f.size ? new File([p.jpg], f.name.replace(/\.[^.]*$/, '') + '.jpg', {type: 'image/jpeg'}) : f; } catch(e){ return f; }
 }
 /** no arguments: upload. x: edit a file's details. box: a file waiting in the Drive inbox. */
-function archiveForm(x, box){
-  const isNew = !x && !box, max = (ui.ar && ui.ar.maxBytes) || 10485760, base = n => clean(String(n || '').replace(/\.[^.]*$/, '').replace(/_/g, ' ')), o = x || {title: box ? base(box.name) : '', category: ui.arCat && ui.arCat !== '__all' ? ui.arCat : '', docDate: '', notes: '', secret: 'لا'};
-  let files = [], titleTouched = !isNew;
+function archiveForm(x, box, pre){
+  const isNew = !x && !box, max = (ui.ar && ui.ar.maxBytes) || 10485760, base = n => clean(String(n || '').replace(/\.[^.]*$/, '').replace(/_/g, ' ')), o = x || pre || {title: box ? base(box.name) : '', category: ui.arCat && ui.arCat !== '__all' ? ui.arCat : '', docDate: '', notes: '', secret: 'لا'};
+  let files = [], titleTouched = !isNew || !!pre;
   openSheet(`<h3 class="text-lg font-extrabold mb-3">${x ? 'تعديل بيانات الملف' : box ? 'تصنيف ملف من صندوق الوارد' : 'إضافة إلى الأرشيف'}</h3>
     <form id="arF" class="flex flex-col gap-4 pb-2" novalidate>
       ${isNew ? `${oldPicker() ? '<div class="card p-3 text-sm leading-7">نسخة التطبيق على هذا الجوال تختار ملفات Excel فقط. لإضافة الصور وملفات PDF افتح الأرشيف من المتصفح وادخل بنفس الحساب.<button type="button" class="btn btn-navy w-full mt-2" id="arWeb">فتح الأرشيف في المتصفح</button></div>' : ''}
@@ -7062,7 +7202,7 @@ function archiveForm(x, box){
         <input type="file" id="arFile" multiple hidden><input type="file" id="arShot" accept="image/*" ${window.AndroidBridge ? 'multiple' : 'capture="environment"'} hidden><div id="arFiles"></div></div>
       <label class="flex items-center gap-3 min-h-[44px]" id="arPdfBox" hidden><input type="checkbox" id="arPdf" class="w-5 h-5" checked><span class="font-bold">اجمع الصور في ملف PDF واحد</span></label>` : ''}
       <div class="field" id="arTBox"><label for="arT">عنوان الملف <span class="req">*</span></label><input id="arT" class="inp" maxlength="150" value="${esc(o.title)}" placeholder="مثال: عقد إيجار المقر 2026"></div>
-      <div class="field"><label for="arC">التصنيف <span class="req">*</span></label><select id="arC" class="inp"><option value="">اختر التصنيف</option>${archCats().map(c => `<option ${c === o.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="__new">تصنيف جديد…</option></select><input id="arCN" class="inp" maxlength="60" placeholder="اسم التصنيف الجديد" aria-label="اسم التصنيف الجديد" hidden></div>
+      <div class="field"><label for="arC">التصنيف <span class="req">*</span></label><select id="arC" class="inp"><option value="">اختر التصنيف</option>${[...new Set(archCats().concat(o.category || []))].map(c => `<option ${c === o.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="__new">تصنيف جديد…</option></select><input id="arCN" class="inp" maxlength="60" placeholder="اسم التصنيف الجديد" aria-label="اسم التصنيف الجديد" hidden></div>
       <div class="field"><label for="arD">تاريخ الوثيقة</label><input id="arD" type="date" class="inp" value="${esc(o.docDate || '')}"></div>
       <div class="field"><label for="arN">ملاحظات وكلمات تساعد في البحث</label><textarea id="arN" class="inp" rows="3" maxlength="1000" placeholder="رقم الكتاب، الجهة، أسماء…">${esc(o.notes || '')}</textarea></div>
       <label class="flex items-center gap-3 min-h-[44px]"><input type="checkbox" id="arS" class="w-5 h-5" ${o.secret === 'نعم' ? 'checked' : ''}><span><span class="font-bold block">ملف سري</span><span class="muted text-sm">يراه المدير ومن أضافه فقط</span></span></label>
