@@ -113,7 +113,7 @@ const PERMS = [
   {k:'workshops', g:'القاعات والاجتماعات والمهام', l:'إضافة الورشات وتعديلها وإلغاؤها'},
   {k:'meetings', g:'القاعات والاجتماعات والمهام', l:'إنشاء الاجتماعات وكتابة محاضرها وقراراتها'},
   {k:'tasks', g:'القاعات والاجتماعات والمهام', l:'إسناد المهام للموظفين ومتابعتها'},
-  {k:'archive_view', g:'الأرشيف', l:'عرض ملفات الأرشيف وتنزيلها'},
+  {k:'archive_view', g:'الأرشيف', l:'عرض الملفات العامة في الأرشيف وتنزيلها'},
   {k:'archive_add', g:'الأرشيف', l:'إضافة ملفات إلى الأرشيف وتعديل بياناتها'},
   {k:'daily_review', g:'الإدارة', l:'استلام التقارير اليومية للموظفين ومراجعتها'},
   {k:'admin', g:'الإدارة', l:'إدارة الموظفين والصلاحيات والفئات والنسخ الاحتياطي'},
@@ -379,7 +379,7 @@ function applyBootstrap(d){
     state.smsLog = d.smsLog.filter(e => e.id && !have.has(e.id)).map(e => ({id: e.id, batch: e.batch, ts: e.at, by: e.by, name: e.name, phone: e.phone, prog: e.prog, group: e.group, status: e.status, err: e.err, text: e.text, synced: true})).concat(mine).sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
   }
   state.backup = d.backup || null;
-  state.users = d.users || []; state.attendance = d.attendance || []; state.shifts = d.shifts || []; state.staffSettings = d.staffSettings || {}; state.waSettings = d.waSettings || {}; state.regPending = d.regPending || 0; state.sched = d.sched ? Object.assign(newSched(false), d.sched) : null; state.schedError = d.schedError || ''; state.sheetUrl = d.sheetUrl || state.sheetUrl; state.lastSync = new Date().toISOString();
+  state.users = d.users || []; state.attendance = d.attendance || []; state.shifts = d.shifts || []; state.staffSettings = d.staffSettings || {}; state.waSettings = d.waSettings || {}; state.regPending = d.regPending || 0; state.archOpen = !!d.archive; state.sched = d.sched ? Object.assign(newSched(false), d.sched) : null; state.schedError = d.schedError || ''; state.sheetUrl = d.sheetUrl || state.sheetUrl; state.lastSync = new Date().toISOString();
   // re-apply pending optimistic ops on top of fresh data
   state.pending.forEach(op => applyLocal(op, true));
 }
@@ -4631,7 +4631,7 @@ function taskForm(t){
    ===================================================================== */
 const ARCH_WAIT = 240000, ARCH_RASTER = /^image\/(jpeg|png|webp|gif|bmp)$/;
 const WEB_APP_URL = 'https://engmohannd.github.io/spark-students/web/#archive';
-const canArchive = () => state.mode === 'server' && (has('archive_view') || has('archive_add'));
+const canArchive = () => state.mode === 'server' && (has('archive_view') || has('archive_add') || !!state.archOpen);
 /** apps older than 3.7 only offer Excel files in the file picker */
 const oldPicker = () => !!window.AndroidBridge && !AndroidBridge.pickAny;
 const sizeTxt = n => n >= 1073741824 ? (n / 1073741824).toFixed(1) + ' غ.ب' : n >= 1048576 ? (n / 1048576).toFixed(1) + ' م.ب' : Math.max(1, Math.round(n / 1024)) + ' ك.ب';
@@ -4656,7 +4656,7 @@ async function loadArchive(force){
 }
 function archMatches(){
   const A = ui.ar, words = norm(ui.arQ || '').split(' ').filter(Boolean), deep = ui.arDeep && ui.arDeep.q === clean(ui.arQ) ? new Set(ui.arDeep.ids) : null;
-  return A.items.filter(x => (ui.arCat || '__all') === '__all' || x.category === ui.arCat)
+  return A.items.filter(x => (ui.arCat || '__all') === '__all' || (ui.arCat === '__priv' ? x.secret === 'نعم' : x.category === ui.arCat))
     .map(x => { const t = norm([x.title, x.category, x.notes, x.fileName, x.createdByName, x.docDate, fmtDate(x.docDate)].join(' ')); return {x, hit: words.every(w => t.includes(w)), inside: !!deep && deep.has(x.id)}; })
     .filter(r => r.hit || r.inside).sort((a, b) => b.hit - a.hit || String(b.x.createdAt).localeCompare(String(a.x.createdAt)));
 }
@@ -4664,13 +4664,13 @@ function renderArchive(v){
   if(ui.ar && ui.ar.token !== state.token) ui.ar = null; // another account signed in
   loadArchive();
   if(!ui.ar){ v.innerHTML = `<section class="card">${emptyState('جارٍ فتح الأرشيف…', 'لحظات ويظهر.')}</section>`; return; }
-  const A = ui.ar, add = has('archive_add'), inbox = A.inbox || [], cat = ui.arCat || '__all', cats = archCats().filter(c => A.items.some(x => x.category === c));
+  const A = ui.ar, add = has('archive_add'), inbox = A.inbox || [], cat = ui.arCat || '__all', cats = archCats().filter(c => A.items.some(x => x.category === c)), priv = A.items.filter(x => x.secret === 'نعم').length;
   v.innerHTML = `
     ${A.err ? `<section class="card p-4 mb-4"><div class="font-bold mb-2">تعذّر تحديث الأرشيف</div><div class="muted text-sm mb-3">${esc(A.err)}</div><button class="btn btn-ghost" id="arRe">إعادة المحاولة</button></section>` : ''}
     ${add ? `<button id="arNew" class="btn btn-amber w-full mb-4" style="min-height:54px">${PLUS}إضافة ملف إلى الأرشيف</button>` : ''}
     ${inbox.length ? `<section class="card overflow-hidden mb-4"><div class="group-head"><span>في صندوق الوارد بانتظار التصنيف (${fmtNum(inbox.length)})</span></div>${inbox.map((f, i) => `<button class="row-item w-full text-right" data-in="${i}">${archIcon(f)}<span class="flex-1 min-w-0"><span class="font-bold block truncate">${esc(f.name)}</span><span class="muted text-sm">${fmtDate(f.at)} · ${sizeTxt(f.size)}</span></span><span class="tag amber">صنّفه</span></button>`).join('')}</section>` : ''}
     <input id="arQ" class="inp mb-3" type="search" placeholder="ابحث بالعنوان أو الملاحظات أو التصنيف" aria-label="بحث في الأرشيف" value="${esc(ui.arQ || '')}">
-    ${cats.length > 1 ? `<div class="flex gap-2 overflow-x-auto pb-2 mb-2" id="arCats">${[['__all', 'الكل', A.items.length]].concat(cats.map(c => [c, c, A.items.filter(x => x.category === c).length])).map(c => `<button class="chip" data-c="${esc(c[0])}" aria-pressed="${cat === c[0]}">${esc(c[1])}<span class="n">${fmtNum(c[2])}</span></button>`).join('')}</div>` : ''}
+    ${cats.length > 1 || priv ? `<div class="flex gap-2 overflow-x-auto pb-2 mb-2" id="arCats">${[['__all', 'الكل', A.items.length]].concat(priv ? [['__priv', '🔒 الخاصة', priv]] : []).concat(cats.map(c => [c, c, A.items.filter(x => x.category === c).length])).map(c => `<button class="chip" data-c="${esc(c[0])}" aria-pressed="${cat === c[0]}">${esc(c[1])}<span class="n">${fmtNum(c[2])}</span></button>`).join('')}</div>` : ''}
     <div id="arList"></div>
     ${has('admin') && A.folderUrl ? `<section class="card p-4 mt-4 mb-4"><h3 class="font-extrabold mb-1">الملفات على Google Drive</h3><p class="muted text-sm leading-7 mb-3">للملفات الأكبر من ${fmtNum(Math.round(A.maxBytes / 1048576))} ميغابايت، أو للمسح بكاميرا تطبيق Drive: ضع الملف في مجلد «صندوق الوارد» وسيظهر هنا لتصنيفه.${A.limit > 0 ? ' المستخدم من مساحة الحساب ' + sizeTxt(A.used) + ' من ' + sizeTxt(A.limit) + '.' : ''}</p><div class="grid grid-cols-2 gap-2"><button class="btn btn-ghost" id="arIn">صندوق الوارد</button><button class="btn btn-ghost" id="arRoot">مجلد الأرشيف</button></div></section>` : ''}
     ${A.driveError ? `<p class="hint err mb-4">تعذّر الوصول إلى Google Drive: ${esc(A.driveError)}</p>` : ''}`;
@@ -4692,15 +4692,17 @@ function drawArchList(){
     try { const r = await api('searchArchive', {q}); ui.arDeep = {q, ids: r.ids}; if(!r.ids.length) toast('لا نتائج داخل الملفات. الملف الجديد قد يحتاج وقتاً حتى يفهرسه Google', 'warn'); } catch(x){ toast(x.message, 'err'); }
     drawArchList(); };
 }
+const archWho = u => { const s = ((ui.ar && ui.ar.staff) || []).find(z => String(z.username).toLowerCase() === u.toLowerCase()); return s ? s.name || s.username : u; };
 function archiveSheet(x){
   if(!x) return;
   const admin = has('admin'), img = ARCH_RASTER.test(x.mime);
   openSheet(`<div class="flex items-start gap-3 mb-3">${archIcon(x)}<div class="flex-1 min-w-0"><h3 class="text-lg font-extrabold leading-snug">${esc(x.title)}</h3><div class="muted text-sm" style="overflow-wrap:anywhere"><bdi>${esc(x.fileName)}</bdi> · ${sizeTxt(x.size)}</div></div></div>
-    <div class="flex flex-wrap gap-2 mb-3"><span class="tag amber">${esc(x.category)}</span>${x.docDate ? `<span class="tag">تاريخ الوثيقة ${fmtDate(x.docDate)}</span>` : ''}${x.secret === 'نعم' ? '<span class="tag bad">🔒 سري</span>' : ''}</div>
+    <div class="flex flex-wrap gap-2 mb-3"><span class="tag amber">${esc(x.category)}</span>${x.docDate ? `<span class="tag">تاريخ الوثيقة ${fmtDate(x.docDate)}</span>` : ''}${x.secret === 'نعم' ? '<span class="tag bad">🔒 خاص</span>' : '<span class="tag ok">عام</span>'}</div>
+    ${x.secret === 'نعم' ? `<div class="text-sm leading-7 mb-3" id="arWho">${x.sharedWith === undefined ? 'شاركه معك ' + esc(x.createdByName || x.createdBy) : csv(x.sharedWith).length ? '<b>مشترك مع:</b> ' + esc(csv(x.sharedWith).map(archWho).join('، ')) : 'غير مشترك مع أحد. يراه المدير ومن أضافه فقط.'}</div>` : ''}
     ${x.notes ? `<div class="note-block mb-3">${esc(x.notes)}</div>` : ''}<div class="muted text-sm mb-3">أضافه ${esc(x.createdByName || x.createdBy)} في ${fmtDate(x.createdAt)}</div>
     <div id="arImg"></div>
     <div class="flex flex-col gap-2 pb-2">${img ? '<button class="btn btn-amber" id="arShow">عرض الصورة</button><button class="btn btn-ghost" id="arGet">تنزيل</button>' : '<button class="btn btn-amber" id="arGet">تنزيل الملف</button>'}
-    ${has('archive_add') || admin ? `<div class="grid ${has('archive_add') && admin ? 'grid-cols-2' : 'grid-cols-1'} gap-2">${has('archive_add') ? '<button class="btn btn-ghost" id="arEd">تعديل البيانات</button>' : ''}${admin ? '<button class="btn btn-danger" id="arDel">حذف</button>' : ''}</div>` : ''}
+    ${x.canEdit || admin ? `<div class="grid ${x.canEdit && admin ? 'grid-cols-2' : 'grid-cols-1'} gap-2">${x.canEdit ? '<button class="btn btn-ghost" id="arEd">تعديل البيانات</button>' : ''}${admin ? '<button class="btn btn-danger" id="arDel">حذف</button>' : ''}</div>` : ''}
     ${x.url ? '<button class="btn btn-ghost" id="arDrv">فتح في Google Drive</button>' : ''}</div>`, sh => {
     const on = (s, f) => { const b = $(s, sh); if(b) b.onclick = f; }; let doc = null;
     const get = async b => { if(doc) return doc; busy(b, true, 'جارٍ فتح الملف…'); try { doc = await api('archiveDoc', {id: x.id}, {wait: ARCH_WAIT}); return doc; } catch(e){ toast(e.message, 'err'); return null; } finally { busy(b, false); } };
@@ -4724,8 +4726,10 @@ async function archShrink(f){
 }
 /** no arguments: upload. x: edit a file's details. box: a file waiting in the Drive inbox. */
 function archiveForm(x, box, pre){
-  const isNew = !x && !box, max = (ui.ar && ui.ar.maxBytes) || 10485760, base = n => clean(String(n || '').replace(/\.[^.]*$/, '').replace(/_/g, ' ')), o = x || pre || {title: box ? base(box.name) : '', category: ui.arCat && ui.arCat !== '__all' ? ui.arCat : '', docDate: '', notes: '', secret: 'لا'};
-  let files = [], titleTouched = !isNew || !!pre;
+  const isNew = !x && !box, max = (ui.ar && ui.ar.maxBytes) || 10485760, base = n => clean(String(n || '').replace(/\.[^.]*$/, '').replace(/_/g, ' ')), o = x || pre || {title: box ? base(box.name) : '', category: ui.arCat && !/^__/.test(ui.arCat) ? ui.arCat : '', docDate: '', notes: '', secret: 'لا'};
+  let files = [], titleTouched = !isNew || !!pre, priv = o.secret === 'نعم';
+  const owner = String(x ? x.createdBy : meName()).toLowerCase(), mayPriv = !x || has('admin') || isMine(x.createdBy), share = new Set(csv(o.sharedWith).map(u => u.toLowerCase()));
+  const people = ((ui.ar && ui.ar.staff) || []).filter(s => String(s.username).toLowerCase() !== owner).sort(byName);
   openSheet(`<h3 class="text-lg font-extrabold mb-3">${x ? 'تعديل بيانات الملف' : box ? 'تصنيف ملف من صندوق الوارد' : 'إضافة إلى الأرشيف'}</h3>
     <form id="arF" class="flex flex-col gap-4 pb-2" novalidate>
       ${isNew ? `${oldPicker() ? '<div class="card p-3 text-sm leading-7">نسخة التطبيق على هذا الجوال تختار ملفات Excel فقط. لإضافة الصور وملفات PDF افتح الأرشيف من المتصفح وادخل بنفس الحساب.<button type="button" class="btn btn-navy w-full mt-2" id="arWeb">فتح الأرشيف في المتصفح</button></div>' : ''}
@@ -4736,7 +4740,8 @@ function archiveForm(x, box, pre){
       <div class="field"><label for="arC">التصنيف <span class="req">*</span></label><select id="arC" class="inp"><option value="">اختر التصنيف</option>${[...new Set(archCats().concat(o.category || []))].map(c => `<option ${c === o.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="__new">تصنيف جديد…</option></select><input id="arCN" class="inp" maxlength="60" placeholder="اسم التصنيف الجديد" aria-label="اسم التصنيف الجديد" hidden></div>
       <div class="field"><label for="arD">تاريخ الوثيقة</label><input id="arD" type="date" class="inp" value="${esc(o.docDate || '')}"></div>
       <div class="field"><label for="arN">ملاحظات وكلمات تساعد في البحث</label><textarea id="arN" class="inp" rows="3" maxlength="1000" placeholder="رقم الكتاب، الجهة، أسماء…">${esc(o.notes || '')}</textarea></div>
-      <label class="flex items-center gap-3 min-h-[44px]"><input type="checkbox" id="arS" class="w-5 h-5" ${o.secret === 'نعم' ? 'checked' : ''}><span><span class="font-bold block">ملف سري</span><span class="muted text-sm">يراه المدير ومن أضافه فقط</span></span></label>
+      ${mayPriv ? `<div class="field"><label>من يرى الملف؟</label><div class="seg" id="arVis"><button type="button" data-v="لا">عام</button><button type="button" data-v="نعم">🔒 خاص</button></div><div class="hint" id="arVisH"></div>
+        <div id="arShare"><div class="font-bold text-sm mb-1">شاركه مع <span class="muted" id="arShN"></span></div><div class="card overflow-hidden" style="max-height:290px;overflow:auto">${people.map(s => `<button type="button" class="row-item w-full text-right" style="min-height:56px" data-w="${esc(String(s.username).toLowerCase())}"><span class="check"></span><span class="flex-1 min-w-0"><span class="font-bold block truncate">${esc(s.name || s.username)}</span>${s.title ? `<span class="muted text-sm">${esc(s.title)}</span>` : ''}</span></button>`).join('') || '<div class="p-3 muted text-sm">لا يوجد موظفون آخرون بعد.</div>'}</div></div></div>` : ''}
       <div class="hint" id="arH" role="status"></div><button class="btn btn-amber" id="arSave">${x ? 'حفظ التعديل' : 'حفظ في الأرشيف'}</button>
     </form>`, sh => {
     const q = s => $(s, sh), say = (m, cls = 'err') => { q('#arH').textContent = m; q('#arH').className = 'hint ' + cls; };
@@ -4757,11 +4762,16 @@ function archiveForm(x, box, pre){
       const dz = q('#arDrop'); dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); }; dz.ondragleave = () => dz.classList.remove('over'); dz.ondrop = e => { e.preventDefault(); dz.classList.remove('over'); take(e.dataTransfer.files); };
       draw();
     }
+    const vis = () => { if(!mayPriv) return; $$('#arVis button', sh).forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === 'نعم') === priv)); q('#arShare').hidden = !priv;
+      q('#arVisH').textContent = priv ? 'يراه المدير ومن أضافه، ومن تختارهم هنا للعرض والتنزيل فقط.' : 'يراه كل من لديه صلاحية الأرشيف.';
+      $$('[data-w]', sh).forEach(b => { b.setAttribute('aria-pressed', share.has(b.dataset.w)); b.querySelector('.check').classList.toggle('on', share.has(b.dataset.w)); }); q('#arShN').textContent = share.size ? '(' + fmtNum(share.size) + ')' : ''; };
+    $$('#arVis button', sh).forEach(b => b.onclick = () => { priv = b.dataset.v === 'نعم'; vis(); });
+    $$('[data-w]', sh).forEach(b => b.onclick = () => { const u = b.dataset.w; share.has(u) ? share.delete(u) : share.add(u); vis(); }); vis();
     q('#arC').onchange = () => { q('#arCN').hidden = q('#arC').value !== '__new'; if(!q('#arCN').hidden) q('#arCN').focus(); };
-    const done = r => { upsert(ui.ar.items, r.item); if(ui.arCat && ui.arCat !== '__all') ui.arCat = r.item.category; };
+    const done = r => { upsert(ui.ar.items, r.item); if(ui.arCat && ui.arCat !== '__all') ui.arCat = '__all'; };
     q('#arF').onsubmit = async e => {
       e.preventDefault(); const b = q('#arSave'); if(b.disabled) return;
-      const meta = {title: clean(q('#arT').value), category: clean(q('#arC').value === '__new' ? q('#arCN').value : q('#arC').value), docDate: q('#arD').value, notes: q('#arN').value.trim(), secret: q('#arS').checked ? 'نعم' : 'لا'}, pdf = isNew && asPdf(), many = files.length > 1 && !pdf;
+      const meta = {title: clean(q('#arT').value), category: clean(q('#arC').value === '__new' ? q('#arCN').value : q('#arC').value), docDate: q('#arD').value, notes: q('#arN').value.trim(), secret: priv ? 'نعم' : 'لا', sharedWith: priv ? [...share] : []}, pdf = isNew && asPdf(), many = files.length > 1 && !pdf;
       if(isNew && !files.length) return say('اختر ملفاً أولاً');
       if(!meta.title && !many) return say('اكتب عنوان الملف');
       if(!meta.category) return say('اختر تصنيف الملف');
