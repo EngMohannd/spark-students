@@ -97,10 +97,9 @@ public class MainActivity extends Activity {
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("*/*");
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
-                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                        "application/vnd.ms-excel", "text/csv", "text/comma-separated-values",
-                        "application/json", "application/octet-stream", "application/vnd.oasis.opendocument.spreadsheet"});
+                String[] types = pickerTypes(params);
+                if (types != null) i.putExtra(Intent.EXTRA_MIME_TYPES, types);
+                if (params != null && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 try {
                     startActivityForResult(Intent.createChooser(i, "اختر ملفاً"), REQ_FILE);
                 } catch (Exception e) {
@@ -113,6 +112,25 @@ public class MainActivity extends Activity {
         setContentView(web);
         loadApp(); // WebView state is not saved/restored: it can overflow the instance-state limit and crash the app; data lives in the page's own storage
         autoCheckForUpdate();
+    }
+
+    /** MIME types for the file picker from the page's accept attribute; null = every file (archive). */
+    private static String[] pickerTypes(WebChromeClient.FileChooserParams params) {
+        String[] accept = params == null ? null : params.getAcceptTypes();
+        java.util.ArrayList<String> media = new java.util.ArrayList<String>();
+        boolean any = true, other = false;
+        if (accept != null) for (String a : accept) {
+            if (a == null || a.trim().length() == 0) continue;
+            any = false;
+            if (a.startsWith("image/") || a.startsWith("audio/") || a.equals("application/pdf")) media.add(a);
+            else if (a.indexOf('/') > 0) other = true; // spreadsheets and backups
+        }
+        if (any) return null;
+        if (!other && !media.isEmpty()) return media.toArray(new String[0]);
+        return new String[]{
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "application/vnd.ms-excel", "text/csv", "text/comma-separated-values",
+                "application/json", "application/octet-stream", "application/vnd.oasis.opendocument.spreadsheet"};
     }
 
     private boolean hasUpdate() { return updatedFile().exists() && updatedVersion() > bundledVersion(); }
@@ -220,12 +238,11 @@ public class MainActivity extends Activity {
             Uri[] result = null;
             try {
                 if (resultCode == RESULT_OK && data != null) {
-                    Uri u = data.getData();
-                    if (u == null && data.getClipData() != null && data.getClipData().getItemCount() > 0) u = data.getClipData().getItemAt(0).getUri();
-                    if (u != null) {
-                        try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception ignored) { }
-                        result = new Uri[]{u};
-                    }
+                    java.util.ArrayList<Uri> uris = new java.util.ArrayList<Uri>();
+                    if (data.getClipData() != null) for (int k = 0; k < data.getClipData().getItemCount(); k++) { Uri c = data.getClipData().getItemAt(k).getUri(); if (c != null) uris.add(c); }
+                    if (uris.isEmpty() && data.getData() != null) uris.add(data.getData());
+                    for (Uri u : uris) try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception ignored) { }
+                    if (!uris.isEmpty()) result = uris.toArray(new Uri[0]);
                 }
             } catch (Exception ignored) { result = null; }
             try { fileCallback.onReceiveValue(result); } catch (Exception ignored) { }
@@ -365,6 +382,10 @@ public class MainActivity extends Activity {
                 return o.toString();
             } catch (Exception e) { return "{}"; }
         }
+
+        /** The file picker offers every file type (the page checks that this method exists). */
+        @JavascriptInterface
+        public boolean pickAny() { return true; }
 
         @JavascriptInterface
         public void checkUpdate(final String id) {
