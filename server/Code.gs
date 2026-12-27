@@ -21,7 +21,7 @@ var ROLE_NAMES = ['مدير', 'استقبال', 'مدرب', 'مشاهد', 'مخ�
 /* Fine-grained permissions (v4). Column «الصلاحيات التفصيلية» in sheet الموظفون holds the keys
    separated by commas; empty = the defaults of the user's role (ROLE_PERMS). */
 var PERMS = ['students_add', 'notes', 'students_edit', 'students_delete', 'import', 'programs', 'programs_delete',
-  'attendance', 'attendance_own', 'view_own', 'messages', 'reports', 'export', 'print', 'rooms', 'bookings', 'workshops', 'meetings', 'tasks', 'daily_review', 'admin'];
+  'attendance', 'attendance_own', 'view_own', 'messages', 'reports', 'export', 'print', 'rooms', 'bookings', 'workshops', 'meetings', 'tasks', 'archive_view', 'archive_add', 'daily_review', 'admin'];
 var ROLE_PERMS = {
   'مدير': PERMS.filter(function (k) { return k !== 'view_own' && k !== 'attendance_own'; }),
   'استقبال': ['students_add', 'notes', 'students_edit', 'import', 'attendance', 'messages', 'reports', 'export', 'print', 'rooms', 'bookings', 'workshops'],
@@ -165,6 +165,7 @@ function setup() {
   var rq = ensureSheet_(ss, 'requests');
   try { rq.hideColumns(1, 1); } catch (e) {}
   setupSchedule_(ss);
+  setupArchive_(ss);
   archiveSheet_(); regFolder_(); // Drive folder for signed files (also triggers the Drive consent)
   try { MailApp.getRemainingDailyQuota(); } catch (e) {} // consent for the optional archive e-mail
   var props = PropertiesService.getScriptProperties();
@@ -418,6 +419,7 @@ function dispatch_(p) {
     case 'listRequests': case 'reviewRequest': case 'requestDoc': case 'attachRequestDoc': case 'archiveCheck': case 'savePublicSettings': case 'uploadProgramImage': return requestAction_(user, a, p); // طلبات التسجيل الإلكتروني
     case 'saveRoom': case 'deleteRoom': case 'saveSchedSettings': case 'saveBooking': case 'deleteBooking': case 'saveWorkshop': case 'deleteWorkshop': case 'saveMeeting': case 'saveMinutes': case 'deleteMeeting':
     case 'saveTask': case 'setTaskStatus': case 'deleteTask': return withLock_(function () { return scheduleAction_(user, a, p); }); // القاعات والاجتماعات والمهام
+    case 'listArchive': case 'searchArchive': case 'uploadArchive': case 'updateArchive': case 'fileInbox': case 'archiveDoc': case 'deleteArchive': return archiveAction_(user, a, p); // أرشيف ملفات المؤسسة
     case 'backupNow': needP_(user, 'admin'); return withLock_(function () { return backupNow_(user); }, true);
     default: throw err_('BAD', 'عملية غير معروفة: ' + a);
   }
@@ -1970,7 +1972,7 @@ function goSearch() { goTo_(SEARCH); }
 
 /** Tab order: home, search, statistics, daily work, programs, age lists, staff months, system sheets. */
 function orderSheets_(ss) {
-  var first = [HOME, SEARCH, viewName_(SH.stats), SH.students, SH.programs, SH.requests, SH.prospects, viewName_(SH.absence), SH.daily, viewName_(SH.coursePlan), viewName_(SH.plan), SH.workshops, SH.bookings, SH.meetings, SH.tasks, SH.rooms];
+  var first = [HOME, SEARCH, viewName_(SH.stats), SH.students, SH.programs, SH.requests, SH.prospects, viewName_(SH.absence), SH.daily, viewName_(SH.coursePlan), viewName_(SH.plan), SH.workshops, SH.bookings, SH.meetings, SH.tasks, SH.rooms, SH.archive];
   var rank = function (sh) {
     var n = sh.getName(), i = first.indexOf(n);
     if (i >= 0) return i;
@@ -2033,7 +2035,7 @@ function writeHome_(ss, d) {
   section('العمل اليومي', [
     [by(SEARCH), '🔎 بحث عن طالب'], [by(SH.students), '👦 كل الطلاب'], [by(SH.requests), '📝 طلبات التسجيل الإلكتروني'], [by(SH.prospects), '📞 طلاب محتملون'],
     [by(SH.programs), '📚 بيانات البرامج'], [by(SH.daily), '🗒️ التقارير اليومية'],
-    [by(viewName_(SH.coursePlan)), '📅 جدول إشغال الدورات'], [by(viewName_(SH.plan)), '📅 جدول القاعات'], [by(SH.workshops), '🛠️ الورشات'], [by(SH.meetings), '🤝 الاجتماعات'], [by(SH.tasks), '✅ مهام الموظفين'], [by(SH.rooms), '🚪 القاعات']
+    [by(viewName_(SH.coursePlan)), '📅 جدول إشغال الدورات'], [by(viewName_(SH.plan)), '📅 جدول القاعات'], [by(SH.workshops), '🛠️ الورشات'], [by(SH.meetings), '🤝 الاجتماعات'], [by(SH.tasks), '✅ مهام الموظفين'], [by(SH.rooms), '🚪 القاعات'], [by(SH.archive), '🗄️ أرشيف الملفات']
   ], COLORS.navy, COLORS.white);
   section('كشوفات البرامج', d.programs.map(function (p) { return [by(viewName_('برنامج - ' + p.name)), '🎓 ' + p.name + '\n' + d.byProgram[p.id].length + ' طالب']; }), COLORS.amberLight, '#78350F');
   section('كشوفات الفئات العمرية', Object.keys(d.groups).map(function (k) { return [by(viewName_('كشف - ' + k)), '👥 ' + k + '\n' + d.groups[k].length + ' طالب']; }), '#DBEAFE', '#1E3A8A');
@@ -2569,4 +2571,167 @@ function writeRoomPlan_(ss) {
   var name = viewName_(SH.plan);
   writeView_(ss, name, 'جدول القاعات للأيام الـ 14 القادمة ابتداءً من ' + T.replace(/-/g, '/'), ['م', 'اليوم', 'التاريخ', 'القاعة', 'من', 'إلى', 'العنوان', 'النوع', 'المدرب / الحضور'], [45, 95, 110, 160, 90, 90, 260, 90, 260], rows, 4);
   return name;
+}
+
+
+/* ===================== أرشيف ملفات المؤسسة =====================
+ * الملفات نفسها في مجلد خاص على Google Drive (حساب المؤسسة)، وورقة «أرشيف الملفات» فهرس لها.
+ * الموظفون يفتحون الملفات عبر هذا الخادم فقط، فلا حاجة لمشاركة المجلد مع أحد.
+ * archive_view: عرض وتنزيل | archive_add: رفع وتعديل | admin: الملفات السرية وصندوق الوارد والحذف */
+SH.archive = 'أرشيف الملفات';
+SCHEMA.archive = {
+  keys: ['id', 'title', 'category', 'docDate', 'notes', 'secret', 'fileName', 'mime', 'size', 'url', 'fileId', 'createdBy', 'createdByName', 'createdAt', 'updatedBy', 'updatedAt'],
+  heads: ['المعرف', 'عنوان الملف', 'التصنيف', 'تاريخ الوثيقة', 'ملاحظات وكلمات للبحث', 'سري', 'اسم الملف', 'نوع الملف', 'الحجم (بايت)', 'رابط الملف', 'معرف الملف', 'حساب من أضافه', 'أضافه', 'تاريخ الإضافة', 'آخر تعديل بواسطة', 'تاريخ آخر تعديل'],
+  widths: [10, 280, 150, 120, 320, 95, 240, 150, 110, 260, 10, 120, 150, 135, 120, 135],
+  text: ['id', 'title', 'category', 'docDate', 'notes', 'fileName', 'mime', 'url', 'fileId', 'createdBy']
+};
+HIDE_KEYS.fileId = 1;
+var ARCH_CATS = ['قانونية وتراخيص', 'عقود واتفاقيات', 'مالية', 'مراسلات', 'مشاريع ومنح', 'موظفون', 'طلاب', 'كشوفات Excel', 'أخرى'];
+var ARCH_MAX = 10 * 1024 * 1024; // one request to the web app; larger files go through the inbox folder
+var ARCH_INBOX = '📥 صندوق الوارد', ARCH_SECRET = '🔒 سري';
+
+function setupArchive_(ss) {
+  ensureSheet_(ss, 'archive');
+  try { archSub_(ARCH_INBOX); } catch (e) { console.warn('archive folder: ' + e.message); }
+}
+function archRoot_() {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty('archiveFolder');
+  if (id) { try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  var folder = DriveApp.createFolder('أرشيف الملفات - ' + ORG_NAME);
+  props.setProperty('archiveFolder', folder.getId());
+  return folder;
+}
+function archSub_(name) {
+  var root = archRoot_(), it = root.getFoldersByName(name);
+  while (it.hasNext()) { var f = it.next(); if (!f.isTrashed()) return f; }
+  return root.createFolder(name);
+}
+/** Secret files have a folder of their own, so sharing a category folder in Drive never exposes them. */
+function archFolderFor_(o) { return archSub_(o.secret === 'نعم' ? ARCH_SECRET : o.category); }
+function seesArchive_(user, x) { return x.secret !== 'نعم' || has_(user, 'admin') || mine_(user, x.createdBy); }
+function archOut_(user, x) {
+  var o = strip_(x); o.docDate = day_(o.docDate); o.size = Number(o.size) || 0;
+  delete o.fileId; if (!has_(user, 'admin')) delete o.url; // the Drive link opens for the owner of the folder only
+  return o;
+}
+function archFind_(user, id) {
+  var x = readAll_('archive').filter(function (r) { return String(r.id) === String(id); })[0];
+  if (!x || !seesArchive_(user, x)) throw err_('NOT_FOUND', 'الملف غير موجود في الأرشيف');
+  return x;
+}
+function archMeta_(m) {
+  m = m || {};
+  var o = { title: clean_(m.title).slice(0, 150), category: clean_(m.category).slice(0, 60), docDate: day_(m.docDate), notes: String(m.notes || '').trim().slice(0, 1000), secret: m.secret === 'نعم' || m.secret === true ? 'نعم' : 'لا' };
+  if (!o.title) throw err_('BAD', 'اكتب عنوان الملف');
+  if (!o.category) throw err_('BAD', 'اختر تصنيف الملف');
+  if (o.category === ARCH_INBOX || o.category === ARCH_SECRET) throw err_('BAD', 'اختر اسماً آخر للتصنيف');
+  if (o.docDate && !/^\d{4}-\d{2}-\d{2}$/.test(o.docDate)) throw err_('BAD', 'تاريخ الوثيقة غير صحيح');
+  return o;
+}
+function archName_(name) { return String(name || '').replace(/[\\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(-150) || 'ملف'; }
+function archRecord_(user, id, meta, file) {
+  meta.id = id; meta.fileName = file.getName(); meta.mime = file.getMimeType(); meta.size = file.getSize(); meta.url = file.getUrl(); meta.fileId = file.getId();
+  meta.createdBy = user.username; meta.createdByName = user.name || user.username; meta.createdAt = nowIso_(); meta.updatedBy = ''; meta.updatedAt = '';
+  appendObj_('archive', meta);
+  return meta;
+}
+
+function archiveAction_(user, a, p) {
+  if (a === 'uploadArchive') { needP_(user, 'archive_add'); return uploadArchive_(user, p); } // the slow Drive write runs outside the lock
+  if (a === 'updateArchive') { needP_(user, 'archive_add'); return withLock_(function () { return updateArchive_(user, p); }, true); }
+  if (a === 'fileInbox') { needP_(user, 'admin'); return withLock_(function () { return fileInbox_(user, p); }, true); }
+  if (a === 'deleteArchive') { needP_(user, 'admin'); return withLock_(function () { return deleteArchive_(user, p.id); }, true); }
+  if (!has_(user, 'archive_add')) needP_(user, 'archive_view');
+  if (a === 'listArchive') return listArchive_(user);
+  if (a === 'searchArchive') return searchArchive_(user, p.q);
+  if (a === 'archiveDoc') return archiveDoc_(user, p.id);
+}
+function listArchive_(user) {
+  var out = { items: readAll_('archive').filter(function (x) { return x.id && seesArchive_(user, x); }).map(function (x) { return archOut_(user, x); }), cats: ARCH_CATS, maxBytes: ARCH_MAX };
+  if (has_(user, 'admin')) {
+    try {
+      var box = archSub_(ARCH_INBOX), it = box.getFiles(); out.inbox = [];
+      while (it.hasNext() && out.inbox.length < 100) { var f = it.next(); if (!f.isTrashed()) out.inbox.push({ fileId: f.getId(), name: f.getName(), mime: f.getMimeType(), size: f.getSize(), at: f.getDateCreated().toISOString() }); }
+      out.folderUrl = archRoot_().getUrl(); out.inboxUrl = box.getUrl();
+      out.used = DriveApp.getStorageUsed(); out.limit = DriveApp.getStorageLimit();
+    } catch (e) { out.driveError = String(e.message || e); }
+  }
+  return out;
+}
+/** Words inside the files: Google Drive indexes documents and reads the text of scanned pages by itself. */
+function searchArchive_(user, q) {
+  q = clean_(q).slice(0, 100);
+  if (q.length < 2) return { ids: [] };
+  var root = archRoot_(), parents = [root.getId()], it = root.getFolders();
+  while (it.hasNext()) parents.push(it.next().getId());
+  var text = q.replace(/\\/g, '\\\\').replace(/'/g, "\\'"), found = {}, n = 0;
+  for (var i = 0; i < parents.length; i += 20) {
+    var files = DriveApp.searchFiles("fullText contains '" + text + "' and trashed = false and (" + parents.slice(i, i + 20).map(function (id) { return "'" + id + "' in parents"; }).join(' or ') + ')');
+    while (files.hasNext() && n++ < 300) found[files.next().getId()] = true;
+  }
+  return { ids: readAll_('archive').filter(function (x) { return found[x.fileId] && seesArchive_(user, x); }).map(function (x) { return String(x.id); }) };
+}
+function uploadArchive_(user, p) {
+  var meta = archMeta_(p.meta), b64 = String(p.data || ''), id = /^[A-Za-z0-9]{8,40}$/.test(p.id || '') ? p.id : uid_();
+  if (!b64) throw err_('BAD', 'الملف فارغ');
+  if (b64.length > Math.ceil(ARCH_MAX / 3) * 4 + 4) throw err_('BIG', 'الملف أكبر من ' + ARCH_MAX / 1048576 + ' ميغابايت');
+  var same = function () { return readAll_('archive').filter(function (x) { return String(x.id) === id; })[0]; };
+  var had = function (x) { if (!mine_(user, x.createdBy)) throw err_('BAD', 'تعذّر الحفظ، حاول مرة أخرى'); return { item: archOut_(user, x) }; };
+  var cur = same(); if (cur) return had(cur); // a retry after the answer was lost
+  var mime = /^[\w.+-]+\/[\w.+-]+$/.test(p.mime || '') ? p.mime : 'application/octet-stream', bytes, file;
+  try { bytes = Utilities.base64Decode(b64); } catch (e) { throw err_('BAD', 'تعذّرت قراءة الملف'); }
+  try { file = archFolderFor_(meta).createFile(Utilities.newBlob(bytes, mime, archName_(p.name))); }
+  catch (e2) { throw err_('DRIVE', 'تعذّر الحفظ في Google Drive: ' + (e2.message || e2)); }
+  var kept = false;
+  try {
+    return withLock_(function () {
+      var again = same(); if (again) return had(again);
+      var o = archRecord_(user, id, meta, file); kept = true;
+      log_(user.username, 'إضافة إلى الأرشيف', o.secret === 'نعم' ? 'ملف سري' : o.category + ': ' + o.title);
+      return { item: archOut_(user, o) };
+    }, true);
+  } finally { if (!kept) try { file.setTrashed(true); } catch (e3) {} }
+}
+function updateArchive_(user, p) {
+  var cur = archFind_(user, p.id), meta = archMeta_(p.meta);
+  if (meta.category !== cur.category || meta.secret !== cur.secret) {
+    try { DriveApp.getFileById(cur.fileId).moveTo(archFolderFor_(meta)); }
+    catch (e) { throw err_('DRIVE', 'تعذّر نقل الملف في Google Drive، ولم يُحفظ التعديل: ' + (e.message || e)); }
+  }
+  for (var k in meta) cur[k] = meta[k];
+  cur.updatedBy = user.username; cur.updatedAt = nowIso_();
+  updateObj_('archive', cur._row, cur);
+  log_(user.username, 'تعديل ملف في الأرشيف', cur.secret === 'نعم' ? 'ملف سري' : cur.title);
+  return { item: archOut_(user, cur) };
+}
+/** Files the admin dropped into the inbox folder with the Google Drive app: gives them a title and a category. */
+function fileInbox_(user, p) {
+  var meta = archMeta_(p.meta), file, inBox = false;
+  try {
+    file = DriveApp.getFileById(String(p.fileId || '')); var ps = file.getParents(), box = archSub_(ARCH_INBOX).getId();
+    while (ps.hasNext()) if (ps.next().getId() === box) inBox = true;
+  } catch (e) {}
+  if (!inBox || file.isTrashed()) throw err_('NOT_FOUND', 'الملف لم يعد في صندوق الوارد');
+  file.moveTo(archFolderFor_(meta));
+  var o = archRecord_(user, uid_(), meta, file);
+  log_(user.username, 'إضافة إلى الأرشيف', o.secret === 'نعم' ? 'ملف سري' : o.category + ': ' + o.title);
+  return { item: archOut_(user, o) };
+}
+function archiveDoc_(user, id) {
+  var x = archFind_(user, id), file;
+  try { file = DriveApp.getFileById(x.fileId); } catch (e) {}
+  if (!file || file.isTrashed()) throw err_('NOT_FOUND', 'الملف محذوف من Google Drive');
+  if (file.getSize() > ARCH_MAX) throw err_('BIG', 'الملف أكبر من ' + ARCH_MAX / 1048576 + ' ميغابايت، ويفتحه المدير من Google Drive مباشرة');
+  var blob = file.getBlob(), name = file.getName(), mime = blob.getContentType(); // Google documents come out as PDF
+  if (/^application\/vnd\.google-apps/.test(file.getMimeType()) && !/\.pdf$/i.test(name)) name += '.pdf';
+  if (x.secret === 'نعم') withLock_(function () { log_(user.username, 'فتح ملف سري', 'معرف ' + x.id); }, true);
+  return { name: name, mime: mime, data: Utilities.base64Encode(blob.getBytes()) };
+}
+function deleteArchive_(user, id) {
+  var x = archFind_(user, id), file;
+  try { file = DriveApp.getFileById(x.fileId); } catch (e) {} // already gone from Drive
+  if (file) try { file.setTrashed(true); } catch (e2) { throw err_('DRIVE', 'تعذّر حذف الملف من Google Drive: ' + (e2.message || e2)); }
+  deleteRows_('archive', [x._row]);
+  log_(user.username, 'حذف ملف من الأرشيف', x.secret === 'نعم' ? 'ملف سري' : x.title);
+  return { deleted: true, id: id };
 }

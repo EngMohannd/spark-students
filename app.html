@@ -75,7 +75,7 @@
 document.documentElement.lang = 'ar';
 document.documentElement.dir = 'rtl';
 const EMBEDDED_SERVER = /*SERVER_URL*/'';
-const APP_VERSION = '4.6';
+const APP_VERSION = '4.7';
 const REG_PAGE_DEFAULT = 'https://engmohannd.github.io/spark-students/register/';
 
 /* ============ PWA: inline manifest + icon ============ */
@@ -113,6 +113,8 @@ const PERMS = [
   {k:'workshops', g:'القاعات والاجتماعات والمهام', l:'إضافة الورشات وتعديلها وإلغاؤها'},
   {k:'meetings', g:'القاعات والاجتماعات والمهام', l:'إنشاء الاجتماعات وكتابة محاضرها وقراراتها'},
   {k:'tasks', g:'القاعات والاجتماعات والمهام', l:'إسناد المهام للموظفين ومتابعتها'},
+  {k:'archive_view', g:'الأرشيف', l:'عرض ملفات الأرشيف وتنزيلها'},
+  {k:'archive_add', g:'الأرشيف', l:'إضافة ملفات إلى الأرشيف وتعديل بياناتها'},
   {k:'daily_review', g:'الإدارة', l:'استلام التقارير اليومية للموظفين ومراجعتها'},
   {k:'admin', g:'الإدارة', l:'إدارة الموظفين والصلاحيات والفئات والنسخ الاحتياطي'},
 ];
@@ -336,18 +338,18 @@ const enrolledIn = pid => state.enrollments.filter(e => e.programId === pid).map
 /* ============ Server API ============ */
 const bridgeWaiters = {};
 window.__bridgeResolve = (id, ok, text) => { const w = bridgeWaiters[id]; if(!w) return; delete bridgeWaiters[id]; ok ? w.res(text) : w.rej(new Error(text || 'network')); };
-function httpPost(url, body){
+function httpPost(url, body, wait = 60000){
   if(window.AndroidBridge && AndroidBridge.request){
-    return new Promise((res, rej) => { const id = uid(); bridgeWaiters[id] = {res, rej}; AndroidBridge.request(id, url, body); setTimeout(() => { if(bridgeWaiters[id]){ delete bridgeWaiters[id]; rej(new Error('timeout')); } }, 60000); });
+    return new Promise((res, rej) => { const id = uid(); bridgeWaiters[id] = {res, rej}; AndroidBridge.request(id, url, body); setTimeout(() => { if(bridgeWaiters[id]){ delete bridgeWaiters[id]; rej(new Error('timeout')); } }, wait); });
   }
-  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 60000);
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), wait);
   return fetch(url, {method:'POST', body, headers:{'Content-Type':'text/plain;charset=utf-8'}, redirect:'follow', signal: ctl.signal}).then(r => r.text()).finally(() => clearTimeout(t));
 }
 class ApiError extends Error { constructor(code, msg){ super(msg); this.code = code; } }
 async function api(action, payload = {}, opts = {}){
   if(!state.server) throw new ApiError('NOSERVER', 'لم يتم تحديد رابط الخادم');
   let text;
-  try { text = await httpPost(state.server, JSON.stringify(Object.assign({action, token: state.token}, payload))); }
+  try { text = await httpPost(state.server, JSON.stringify(Object.assign({action, token: state.token}, payload)), opts.wait); }
   catch(e){ throw new ApiError('NETWORK', 'تعذّر الاتصال بالخادم. تحقق من الإنترنت.'); }
   let r; try { r = JSON.parse(text); } catch(e){ throw new ApiError('BADRESP', 'ردّ غير متوقع من الخادم. تأكد من رابط النشر (ينتهي بـ /exec) ومن أن الوصول «أي شخص».'); }
   if(!r.ok){
@@ -542,8 +544,8 @@ function openExternal(url){
 }
 
 /* ============ Router ============ */
-const TITLES = {login:'تسجيل الدخول', home:'لوحة الإحصائيات', students:'سجل الطلاب', register:'تسجيل طالب جديد', programs:'البرامج التدريبية', program:'تفاصيل البرنامج', more:'المزيد', import:'استيراد ملف Excel', export:'التصدير والنسخ الاحتياطي', users:'المستخدمون والصلاحيات', categories:'الفئات العمرية', account:'حسابي والإعدادات', attend:'التحضير', absence:'تقرير الحضور والغياب', quality:'مركز الجودة', staff:'دوام الموظفين', reports:'تقارير الحضور الدورية', sms:'رسائل SMS', remind:'رسائل واتساب', waauto:'مجموعات واتساب والمهام', print:'الشهادات والبطاقات', prospects:'طلاب محتملون', daily:'التقارير اليومية', requests:'طلبات التسجيل الإلكتروني', rooms:'القاعات والانشغال', meetings:'الاجتماعات', tasks:'مهام الموظفين', workshops:'الورشات', timetable:'جدول إشغال الدورات'};
-const SUBPAGES = ['program','import','export','users','categories','account','attend','absence','quality','staff','reports','sms','remind','waauto','print','prospects','daily','requests','rooms','meetings','tasks','workshops','timetable'];
+const TITLES = {login:'تسجيل الدخول', home:'لوحة الإحصائيات', students:'سجل الطلاب', register:'تسجيل طالب جديد', programs:'البرامج التدريبية', program:'تفاصيل البرنامج', more:'المزيد', import:'استيراد ملف Excel', export:'التصدير والنسخ الاحتياطي', users:'المستخدمون والصلاحيات', categories:'الفئات العمرية', account:'حسابي والإعدادات', attend:'التحضير', absence:'تقرير الحضور والغياب', quality:'مركز الجودة', staff:'دوام الموظفين', reports:'تقارير الحضور الدورية', sms:'رسائل SMS', remind:'رسائل واتساب', waauto:'مجموعات واتساب والمهام', print:'الشهادات والبطاقات', prospects:'طلاب محتملون', daily:'التقارير اليومية', requests:'طلبات التسجيل الإلكتروني', rooms:'القاعات والانشغال', meetings:'الاجتماعات', tasks:'مهام الموظفين', workshops:'الورشات', timetable:'جدول إشغال الدورات', archive:'أرشيف الملفات'};
+const SUBPAGES = ['program','import','export','users','categories','account','attend','absence','quality','staff','reports','sms','remind','waauto','print','prospects','daily','requests','rooms','meetings','tasks','workshops','timetable','archive'];
 let current = 'home';
 const ui = { dirFlag: '', dirCat: '__all', dirProg: '__all', dirSort: 'name', dirQuery: '', dirLimit: 60, editId: null, progId: null, progGroup: '__all', importData: null, attGroup: '__all', attDate: null, attDraft: null };
 function go(name){ if(location.hash !== '#' + name) location.hash = name; else route(); }
@@ -562,6 +564,7 @@ function route(){
   if((h === 'prospects' || h === 'daily') && state.mode !== 'server') h = 'more';
   if(h === 'requests' && !(state.mode === 'server' && (has('students_add') || has('students_edit')))) h = 'more';
   if((h === 'reports' || h === 'absence') && !has('reports')) h = 'more';
+  if(h === 'archive' && !canArchive()) h = 'more';
   if(h === 'export' && !has('export') && !has('admin')) h = 'more';
   if(current !== h && h !== 'register') ui.editId = null;
   current = h; closeSheet();
@@ -584,13 +587,13 @@ function render(keepScroll){
   $('#screenTitle').textContent = title;
   drawSync();
   const v = $('#view'); v.className = 'max-w-3xl mx-auto' + (keepScroll ? '' : ' screen'); if(!keepScroll) void v.offsetWidth;
-  const fn = {login: renderLogin, home: renderHome, students: renderStudents, register: renderRegister, programs: renderPrograms, program: renderProgram, more: renderMore, import: renderImport, export: renderExport, users: renderUsers, categories: renderCategories, account: renderAccount, attend: renderAttend, absence: renderAbsence, quality: renderQuality, staff: renderStaff, reports: renderReports, sms: renderSms, remind: renderRemind, waauto: renderWaAuto, print: renderPrint, prospects: renderProspects, daily: renderDaily, requests: renderRequests, rooms: renderRooms, meetings: renderMeetings, tasks: renderTasks, workshops: renderWorkshops, timetable: renderTimetable}[current];
+  const fn = {login: renderLogin, home: renderHome, students: renderStudents, register: renderRegister, programs: renderPrograms, program: renderProgram, more: renderMore, import: renderImport, export: renderExport, users: renderUsers, categories: renderCategories, account: renderAccount, attend: renderAttend, absence: renderAbsence, quality: renderQuality, staff: renderStaff, reports: renderReports, sms: renderSms, remind: renderRemind, waauto: renderWaAuto, print: renderPrint, prospects: renderProspects, daily: renderDaily, requests: renderRequests, rooms: renderRooms, meetings: renderMeetings, tasks: renderTasks, workshops: renderWorkshops, timetable: renderTimetable, archive: renderArchive}[current];
   if(keepScroll && (current === 'register' || current === 'import' || current === 'login')) return; // don't wipe forms on background refresh
   fn(v);
   if(keepScroll) window.scrollTo(0, y);
   if(!window.__callResumed && current !== 'login'){ window.__callResumed = true; setTimeout(resumeCallNote, 600); }
 }
-$('#backBtn').onclick = () => { if(['program', 'workshops', 'timetable'].includes(current)) go('programs'); else if(current === 'attend') go('program'); else if(['remind', 'waauto', 'print', 'prospects', 'daily', 'requests', 'rooms', 'meetings', 'tasks'].includes(current) && history.length > 1) history.back(); else go('more'); };
+$('#backBtn').onclick = () => { if(['program', 'workshops', 'timetable'].includes(current)) go('programs'); else if(current === 'attend') go('program'); else if(['remind', 'waauto', 'print', 'prospects', 'daily', 'requests', 'rooms', 'meetings', 'tasks', 'archive'].includes(current) && history.length > 1) history.back(); else go('more'); };
 $('#syncBtn').onclick = () => { if(state.mode === 'server') refresh(false); else toast('أنت في الوضع المحلي: البيانات على هذا الجهاز فقط', 'warn'); };
 
 /* ============ Screen: Login ============ */
@@ -1436,6 +1439,7 @@ function renderMore(v){
       ${item('print', 'الشهادات وبطاقات الطلاب', 'شهادات مشاركة وتفوق وبطاقات تعريف بشعار سبارك — PDF', I('<circle cx="12" cy="9" r="5"/><path d="m8.5 13-1.5 8 5-3 5 3-1.5-8"/>'), has('print'))}
     </section>
     <section class="card overflow-hidden mb-4">
+      ${item('archive', 'أرشيف الملفات', 'أوراق ممسوحة وعقود وملفات Excel، محفوظة ويسهل إيجادها', I('<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/>'), canArchive())}
       ${item('import', 'استيراد ملف Excel', 'تفريغ ذكي وفرز حسب الفئة العمرية', I('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3"/>'), has('import'))}
       ${item('export', 'التصدير والنسخ الاحتياطي', has('admin') && state.mode === 'server' ? 'كشوفات Excel + نسخة أسبوعية تلقائية على Google Drive' : 'كشف Excel منسّق لكل فئة وبرنامج', I('<path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/>'), has('export') || has('admin'))}
       ${item('users', 'المستخدمون والصلاحيات', 'إضافة الموظفين بأسمائهم وتوزيع صلاحيات كل واحد', I('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M17 11l2 2 4-4"/>'), has('admin') && state.mode === 'server')}
@@ -4479,6 +4483,169 @@ function taskForm(t){
       try { await schRun('saveTask', {task: o}); closeSheet(); toast(isNew ? 'أضيفت المهمة' : 'حُفظت المهمة'); render(true); } catch(x){ busy(b, false); err(x.message); } };
   });
 }
+
+/* =====================================================================
+   Archive — scanned papers, Excel files and any other file of the foundation.
+   Mirrors the «أرشيف ملفات المؤسسة» block of server/Code.gs: files are in Google Drive,
+   the list is loaded when the screen opens and is never stored on the phone.
+   ===================================================================== */
+const ARCH_WAIT = 240000, ARCH_RASTER = /^image\/(jpeg|png|webp|gif|bmp)$/;
+const WEB_APP_URL = 'https://engmohannd.github.io/spark-students/web/#archive';
+const canArchive = () => state.mode === 'server' && (has('archive_view') || has('archive_add'));
+/** apps older than 3.7 only offer Excel files in the file picker */
+const oldPicker = () => !!window.AndroidBridge && !AndroidBridge.pickAny;
+const sizeTxt = n => n >= 1073741824 ? (n / 1073741824).toFixed(1) + ' غ.ب' : n >= 1048576 ? (n / 1048576).toFixed(1) + ' م.ب' : Math.max(1, Math.round(n / 1024)) + ' ك.ب';
+const extOf = n => { const m = String(n || '').match(/\.([A-Za-z0-9]{1,5})$/); return m ? m[1].toLowerCase() : ''; };
+function archKind(x){
+  const m = x.mime || '', e = extOf(x.fileName || x.name);
+  if(/^image\//.test(m)) return ['صورة', 'var(--boy-bg)', 'var(--boy)'];
+  if(m === 'application/pdf' || e === 'pdf') return ['PDF', 'var(--bad-bg)', 'var(--bad)'];
+  if(/sheet|excel|csv/.test(m) || /^(xlsx?|csv|ods)$/.test(e)) return ['Excel', 'var(--ok-bg)', 'var(--ok)'];
+  if(/word/.test(m) || /^docx?$/.test(e)) return ['Word', 'var(--boy-bg)', 'var(--boy)'];
+  return [e && e.length < 5 ? e.toUpperCase() : 'ملف', 'var(--surface-2)', 'var(--muted)'];
+}
+const archIcon = x => { const k = archKind(x); return `<span class="avatar" style="font-size:.78rem;background:${k[1]};color:${k[2]}">${esc(k[0])}</span>`; };
+const archCats = () => { const A = ui.ar || {}; return [...new Set((A.cats || []).concat((A.items || []).map(x => x.category)))].filter(Boolean); };
+async function loadArchive(force){
+  if(ui.arBusy || (!force && ui.ar && Date.now() - ui.ar.t < 60000)) return;
+  ui.arBusy = true;
+  try { const token = state.token, r = await api('listArchive'); ui.ar = Object.assign(r, {t: Date.now(), token}); }
+  catch(e){ ui.ar = Object.assign(ui.ar || {items: [], cats: []}, {t: Date.now(), token: state.token, err: e.code === 'BAD' ? 'يحتاج الخادم إلى تحديث قبل استخدام الأرشيف.' : e.message}); }
+  finally { ui.arBusy = false; }
+  if(current === 'archive') render(true);
+}
+function archMatches(){
+  const A = ui.ar, words = norm(ui.arQ || '').split(' ').filter(Boolean), deep = ui.arDeep && ui.arDeep.q === clean(ui.arQ) ? new Set(ui.arDeep.ids) : null;
+  return A.items.filter(x => (ui.arCat || '__all') === '__all' || x.category === ui.arCat)
+    .map(x => { const t = norm([x.title, x.category, x.notes, x.fileName, x.createdByName, x.docDate, fmtDate(x.docDate)].join(' ')); return {x, hit: words.every(w => t.includes(w)), inside: !!deep && deep.has(x.id)}; })
+    .filter(r => r.hit || r.inside).sort((a, b) => b.hit - a.hit || String(b.x.createdAt).localeCompare(String(a.x.createdAt)));
+}
+function renderArchive(v){
+  if(ui.ar && ui.ar.token !== state.token) ui.ar = null; // another account signed in
+  loadArchive();
+  if(!ui.ar){ v.innerHTML = `<section class="card">${emptyState('جارٍ فتح الأرشيف…', 'لحظات ويظهر.')}</section>`; return; }
+  const A = ui.ar, add = has('archive_add'), inbox = A.inbox || [], cat = ui.arCat || '__all', cats = archCats().filter(c => A.items.some(x => x.category === c));
+  v.innerHTML = `
+    ${A.err ? `<section class="card p-4 mb-4"><div class="font-bold mb-2">تعذّر تحديث الأرشيف</div><div class="muted text-sm mb-3">${esc(A.err)}</div><button class="btn btn-ghost" id="arRe">إعادة المحاولة</button></section>` : ''}
+    ${add ? `<button id="arNew" class="btn btn-amber w-full mb-4" style="min-height:54px">${PLUS}إضافة ملف إلى الأرشيف</button>` : ''}
+    ${inbox.length ? `<section class="card overflow-hidden mb-4"><div class="group-head"><span>في صندوق الوارد بانتظار التصنيف (${fmtNum(inbox.length)})</span></div>${inbox.map((f, i) => `<button class="row-item w-full text-right" data-in="${i}">${archIcon(f)}<span class="flex-1 min-w-0"><span class="font-bold block truncate">${esc(f.name)}</span><span class="muted text-sm">${fmtDate(f.at)} · ${sizeTxt(f.size)}</span></span><span class="tag amber">صنّفه</span></button>`).join('')}</section>` : ''}
+    <input id="arQ" class="inp mb-3" type="search" placeholder="ابحث بالعنوان أو الملاحظات أو التصنيف" aria-label="بحث في الأرشيف" value="${esc(ui.arQ || '')}">
+    ${cats.length > 1 ? `<div class="flex gap-2 overflow-x-auto pb-2 mb-2" id="arCats">${[['__all', 'الكل', A.items.length]].concat(cats.map(c => [c, c, A.items.filter(x => x.category === c).length])).map(c => `<button class="chip" data-c="${esc(c[0])}" aria-pressed="${cat === c[0]}">${esc(c[1])}<span class="n">${fmtNum(c[2])}</span></button>`).join('')}</div>` : ''}
+    <div id="arList"></div>
+    ${has('admin') && A.folderUrl ? `<section class="card p-4 mt-4 mb-4"><h3 class="font-extrabold mb-1">الملفات على Google Drive</h3><p class="muted text-sm leading-7 mb-3">للملفات الأكبر من ${fmtNum(Math.round(A.maxBytes / 1048576))} ميغابايت، أو للمسح بكاميرا تطبيق Drive: ضع الملف في مجلد «صندوق الوارد» وسيظهر هنا لتصنيفه.${A.limit > 0 ? ' المستخدم من مساحة الحساب ' + sizeTxt(A.used) + ' من ' + sizeTxt(A.limit) + '.' : ''}</p><div class="grid grid-cols-2 gap-2"><button class="btn btn-ghost" id="arIn">صندوق الوارد</button><button class="btn btn-ghost" id="arRoot">مجلد الأرشيف</button></div></section>` : ''}
+    ${A.driveError ? `<p class="hint err mb-4">تعذّر الوصول إلى Google Drive: ${esc(A.driveError)}</p>` : ''}`;
+  const on = (s, f) => { const b = $(s, v); if(b) b.onclick = f; };
+  on('#arRe', () => loadArchive(true)); on('#arNew', () => archiveForm()); on('#arIn', () => openExternal(A.inboxUrl)); on('#arRoot', () => openExternal(A.folderUrl));
+  $$('[data-in]', v).forEach(b => b.onclick = () => archiveForm(null, inbox[b.dataset.in]));
+  $$('#arCats .chip', v).forEach(b => b.onclick = () => { ui.arCat = b.dataset.c; render(true); });
+  $('#arQ', v).oninput = e => { ui.arQ = e.target.value; drawArchList(); };
+  drawArchList();
+}
+function drawArchList(){
+  const el = $('#arList'); if(!el) return;
+  const list = archMatches(), q = clean(ui.arQ || ''), done = ui.arDeep && ui.arDeep.q === q;
+  el.innerHTML = (list.length ? `<section class="card overflow-hidden">${list.map(({x, hit}) => `<button class="row-item w-full text-right" data-ar="${esc(x.id)}">${archIcon(x)}<span class="flex-1 min-w-0"><span class="font-bold block leading-snug">${x.secret === 'نعم' ? '🔒 ' : ''}${esc(x.title)}</span><span class="muted text-sm">${esc(x.category)} · ${x.docDate ? fmtDate(x.docDate) : 'أضيف ' + fmtDate(x.createdAt)} · ${sizeTxt(x.size)}</span></span>${hit ? '' : '<span class="tag">داخل الملف</span>'}</button>`).join('')}</section>`
+    : `<section class="card">${q || (ui.arCat || '__all') !== '__all' ? emptyState('لا توجد نتائج', 'جرّب كلمة أخرى أو تصنيفاً آخر.') : emptyState('الأرشيف فارغ', has('archive_add') ? 'أضف أول ملف: ورقة ممسوحة أو صورة أو Excel أو أي ملف.' : 'ستظهر هنا الملفات بعد إضافتها.')}</section>`)
+    + (q.length > 1 && !done ? '<button class="btn btn-ghost w-full mt-3" id="arDeep">ابحث أيضاً داخل محتوى الملفات</button>' : '');
+  $$('[data-ar]', el).forEach(b => b.onclick = () => archiveSheet(ui.ar.items.find(x => x.id === b.dataset.ar)));
+  if($('#arDeep', el)) $('#arDeep', el).onclick = async e => { busy(e.currentTarget, true, 'جارٍ البحث…');
+    try { const r = await api('searchArchive', {q}); ui.arDeep = {q, ids: r.ids}; if(!r.ids.length) toast('لا نتائج داخل الملفات. الملف الجديد قد يحتاج وقتاً حتى يفهرسه Google', 'warn'); } catch(x){ toast(x.message, 'err'); }
+    drawArchList(); };
+}
+function archiveSheet(x){
+  if(!x) return;
+  const admin = has('admin'), img = ARCH_RASTER.test(x.mime);
+  openSheet(`<div class="flex items-start gap-3 mb-3">${archIcon(x)}<div class="flex-1 min-w-0"><h3 class="text-lg font-extrabold leading-snug">${esc(x.title)}</h3><div class="muted text-sm" style="overflow-wrap:anywhere"><bdi>${esc(x.fileName)}</bdi> · ${sizeTxt(x.size)}</div></div></div>
+    <div class="flex flex-wrap gap-2 mb-3"><span class="tag amber">${esc(x.category)}</span>${x.docDate ? `<span class="tag">تاريخ الوثيقة ${fmtDate(x.docDate)}</span>` : ''}${x.secret === 'نعم' ? '<span class="tag bad">🔒 سري</span>' : ''}</div>
+    ${x.notes ? `<div class="note-block mb-3">${esc(x.notes)}</div>` : ''}<div class="muted text-sm mb-3">أضافه ${esc(x.createdByName || x.createdBy)} في ${fmtDate(x.createdAt)}</div>
+    <div id="arImg"></div>
+    <div class="flex flex-col gap-2 pb-2">${img ? '<button class="btn btn-amber" id="arShow">عرض الصورة</button><button class="btn btn-ghost" id="arGet">تنزيل</button>' : '<button class="btn btn-amber" id="arGet">تنزيل الملف</button>'}
+    ${has('archive_add') || admin ? `<div class="grid ${has('archive_add') && admin ? 'grid-cols-2' : 'grid-cols-1'} gap-2">${has('archive_add') ? '<button class="btn btn-ghost" id="arEd">تعديل البيانات</button>' : ''}${admin ? '<button class="btn btn-danger" id="arDel">حذف</button>' : ''}</div>` : ''}
+    ${x.url ? '<button class="btn btn-ghost" id="arDrv">فتح في Google Drive</button>' : ''}</div>`, sh => {
+    const on = (s, f) => { const b = $(s, sh); if(b) b.onclick = f; }; let doc = null;
+    const get = async b => { if(doc) return doc; busy(b, true, 'جارٍ فتح الملف…'); try { doc = await api('archiveDoc', {id: x.id}, {wait: ARCH_WAIT}); return doc; } catch(e){ toast(e.message, 'err'); return null; } finally { busy(b, false); } };
+    on('#arShow', async e => { const b = e.currentTarget, d = await get(b); if(!d || !ARCH_RASTER.test(d.mime)) return; const im = new Image(); im.alt = x.title; im.className = 'w-full mb-3'; im.style.borderRadius = '14px'; im.src = 'data:' + d.mime + ';base64,' + d.data; $('#arImg', sh).replaceChildren(im); b.remove(); });
+    on('#arGet', async e => { const d = await get(e.currentTarget); if(d) saveFile(d.name, new Blob([b64ToBytes(d.data)], {type: d.mime}), d.mime); });
+    on('#arDrv', () => openExternal(x.url)); on('#arEd', () => archiveForm(x));
+    on('#arDel', async () => { if(!(await confirmBox({title: 'حذف الملف من الأرشيف؟', text: '«' + x.title + '» ينتقل إلى سلة محذوفات Google Drive، ويُحذف منها نهائياً بعد 30 يوماً.', okText: 'حذف', danger: true}))) return;
+      try { await api('deleteArchive', {id: x.id}); ui.ar.items = ui.ar.items.filter(i => i.id !== x.id); toast('حُذف الملف', 'warn'); render(true); } catch(e){ toast(e.message, 'err'); } });
+  });
+}
+/** a photo as one PDF page (or as a smaller JPEG): 2400 px keeps small print readable */
+function archPage(file){
+  return new Promise((res, rej) => { const url = URL.createObjectURL(file), im = new Image(); im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('تعذّرت قراءة الصورة ' + file.name)); };
+    im.onload = () => { const s = Math.min(1, 2400 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      res({jpg: canvasJpeg(c, .82), w: c.width, h: c.height, pw: A4.pw, ph: A4.pw * c.height / c.width}); }; im.src = url; });
+}
+async function archShrink(f){
+  if(f.size < 1500000 || !/^image\/(jpeg|png|webp|bmp)$/.test(f.type)) return f;
+  try { const p = await archPage(f); return p.jpg.length < f.size ? new File([p.jpg], f.name.replace(/\.[^.]*$/, '') + '.jpg', {type: 'image/jpeg'}) : f; } catch(e){ return f; }
+}
+/** no arguments: upload. x: edit a file's details. box: a file waiting in the Drive inbox. */
+function archiveForm(x, box){
+  const isNew = !x && !box, max = (ui.ar && ui.ar.maxBytes) || 10485760, base = n => clean(String(n || '').replace(/\.[^.]*$/, '').replace(/_/g, ' ')), o = x || {title: box ? base(box.name) : '', category: ui.arCat && ui.arCat !== '__all' ? ui.arCat : '', docDate: '', notes: '', secret: 'لا'};
+  let files = [], titleTouched = !isNew;
+  openSheet(`<h3 class="text-lg font-extrabold mb-3">${x ? 'تعديل بيانات الملف' : box ? 'تصنيف ملف من صندوق الوارد' : 'إضافة إلى الأرشيف'}</h3>
+    <form id="arF" class="flex flex-col gap-4 pb-2" novalidate>
+      ${isNew ? `${oldPicker() ? '<div class="card p-3 text-sm leading-7">نسخة التطبيق على هذا الجوال تختار ملفات Excel فقط. لإضافة الصور وملفات PDF افتح الأرشيف من المتصفح وادخل بنفس الحساب.<button type="button" class="btn btn-navy w-full mt-2" id="arWeb">فتح الأرشيف في المتصفح</button></div>' : ''}
+      <div class="drop p-4" id="arDrop"><div class="grid ${oldPicker() ? 'grid-cols-1' : 'grid-cols-2'} gap-2"><button type="button" class="btn btn-ghost" id="arPick">اختيار ملفات</button>${oldPicker() ? '' : `<button type="button" class="btn btn-ghost" id="arCam">${window.AndroidBridge ? 'اختيار صور' : 'تصوير ورقة'}</button>`}</div>
+        <input type="file" id="arFile" multiple hidden><input type="file" id="arShot" accept="image/*" ${window.AndroidBridge ? 'multiple' : 'capture="environment"'} hidden><div id="arFiles"></div></div>
+      <label class="flex items-center gap-3 min-h-[44px]" id="arPdfBox" hidden><input type="checkbox" id="arPdf" class="w-5 h-5" checked><span class="font-bold">اجمع الصور في ملف PDF واحد</span></label>` : ''}
+      <div class="field" id="arTBox"><label for="arT">عنوان الملف <span class="req">*</span></label><input id="arT" class="inp" maxlength="150" value="${esc(o.title)}" placeholder="مثال: عقد إيجار المقر 2026"></div>
+      <div class="field"><label for="arC">التصنيف <span class="req">*</span></label><select id="arC" class="inp"><option value="">اختر التصنيف</option>${archCats().map(c => `<option ${c === o.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="__new">تصنيف جديد…</option></select><input id="arCN" class="inp" maxlength="60" placeholder="اسم التصنيف الجديد" aria-label="اسم التصنيف الجديد" hidden></div>
+      <div class="field"><label for="arD">تاريخ الوثيقة</label><input id="arD" type="date" class="inp" value="${esc(o.docDate || '')}"></div>
+      <div class="field"><label for="arN">ملاحظات وكلمات تساعد في البحث</label><textarea id="arN" class="inp" rows="3" maxlength="1000" placeholder="رقم الكتاب، الجهة، أسماء…">${esc(o.notes || '')}</textarea></div>
+      <label class="flex items-center gap-3 min-h-[44px]"><input type="checkbox" id="arS" class="w-5 h-5" ${o.secret === 'نعم' ? 'checked' : ''}><span><span class="font-bold block">ملف سري</span><span class="muted text-sm">يراه المدير ومن أضافه فقط</span></span></label>
+      <div class="hint" id="arH" role="status"></div><button class="btn btn-amber" id="arSave">${x ? 'حفظ التعديل' : 'حفظ في الأرشيف'}</button>
+    </form>`, sh => {
+    const q = s => $(s, sh), say = (m, cls = 'err') => { q('#arH').textContent = m; q('#arH').className = 'hint ' + cls; };
+    const asPdf = () => files.length > 1 && files.every(f => ARCH_RASTER.test(f.f.type)) && q('#arPdf').checked;
+    const draw = () => {
+      q('#arFiles').innerHTML = files.map((f, i) => `<div class="flex items-center gap-2 mt-3"><span class="flex-1 min-w-0 truncate text-sm font-bold">${esc(f.f.name)}</span><span class="muted text-xs">${sizeTxt(f.f.size)}</span><button type="button" class="btn btn-ghost" style="min-height:44px;padding:0 .8rem" data-x="${i}" aria-label="إزالة ${esc(f.f.name)}">✕</button></div>`).join('') || '<div class="muted text-sm text-center mt-3">صور أو PDF أو Excel أو Word أو أي ملف</div>';
+      $$('[data-x]', sh).forEach(b => b.onclick = () => { files.splice(b.dataset.x, 1); draw(); });
+      q('#arPdfBox').hidden = !(files.length > 1 && files.every(f => ARCH_RASTER.test(f.f.type)));
+      const many = files.length > 1 && !asPdf(); q('#arTBox').hidden = many;
+      if(many) say('يُحفظ كل ملف باسمه، ويمكنك تعديل العنوان لاحقاً.', ''); else say('', '');
+      if(!titleTouched) q('#arT').value = files.length === 1 && !/^(img|image|dsc|scan|photo|\d)/i.test(files[0].f.name) ? base(files[0].f.name) : '';
+    };
+    const take = l => { files = files.concat([...l].map(f => ({f, id: uid() + uid()}))); draw(); };
+    if(isNew){
+      ['#arFile', '#arShot'].forEach(s => q(s).onchange = e => { take(e.target.files); e.target.value = ''; });
+      q('#arPick').onclick = () => q('#arFile').click(); if(q('#arCam')) q('#arCam').onclick = () => q('#arShot').click(); if(q('#arWeb')) q('#arWeb').onclick = () => openExternal(WEB_APP_URL);
+      q('#arPdf').onchange = draw; q('#arT').oninput = () => { titleTouched = !!q('#arT').value; };
+      const dz = q('#arDrop'); dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); }; dz.ondragleave = () => dz.classList.remove('over'); dz.ondrop = e => { e.preventDefault(); dz.classList.remove('over'); take(e.dataTransfer.files); };
+      draw();
+    }
+    q('#arC').onchange = () => { q('#arCN').hidden = q('#arC').value !== '__new'; if(!q('#arCN').hidden) q('#arCN').focus(); };
+    const done = r => { upsert(ui.ar.items, r.item); if(ui.arCat && ui.arCat !== '__all') ui.arCat = r.item.category; };
+    q('#arF').onsubmit = async e => {
+      e.preventDefault(); const b = q('#arSave'); if(b.disabled) return;
+      const meta = {title: clean(q('#arT').value), category: clean(q('#arC').value === '__new' ? q('#arCN').value : q('#arC').value), docDate: q('#arD').value, notes: q('#arN').value.trim(), secret: q('#arS').checked ? 'نعم' : 'لا'}, pdf = isNew && asPdf(), many = files.length > 1 && !pdf;
+      if(isNew && !files.length) return say('اختر ملفاً أولاً');
+      if(!meta.title && !many) return say('اكتب عنوان الملف');
+      if(!meta.category) return say('اختر تصنيف الملف');
+      const finish = msg => { if(sh.isConnected) closeSheet(); toast(msg); if(current === 'archive') render(true); };
+      say('', ''); busy(b, true, 'جارٍ الحفظ…');
+      try {
+        if(x){ done(await api('updateArchive', {id: x.id, meta})); return finish('حُفظ التعديل'); }
+        if(box){ done(await api('fileInbox', {fileId: box.fileId, meta})); ui.ar.inbox = ui.ar.inbox.filter(f => f.fileId !== box.fileId); return finish('أضيف الملف إلى الأرشيف'); }
+        let jobs = files.slice(); const total = pdf ? 1 : jobs.length;
+        if(pdf){ const pages = []; for(const f of jobs) pages.push(await archPage(f.f)); jobs = [{f: new File([buildPdf(pages)], archFileName(meta.title) + '.pdf', {type: 'application/pdf'}), id: files[0].id}]; }
+        for(let i = 0; i < jobs.length; i++){
+          const j = jobs[i], f = pdf ? j.f : await archShrink(j.f);
+          if(f.size > max) throw new Error('«' + f.name + '» أكبر من ' + Math.round(max / 1048576) + ' ميغابايت. يستطيع المدير وضعه في مجلد «صندوق الوارد» على Google Drive.');
+          if(!f.size) throw new Error('«' + f.name + '» ملف فارغ');
+          say('جارٍ رفع ' + (total > 1 ? (i + 1) + ' من ' + total : 'الملف') + ' (' + sizeTxt(f.size) + ')… لا تغلق التطبيق', '');
+          done(await api('uploadArchive', {id: j.id, name: f.name, mime: f.type, data: await blobToBase64(f), meta: many ? Object.assign({}, meta, {title: base(j.f.name) || 'ملف'}) : meta}, {wait: ARCH_WAIT}));
+          if(!pdf) files = files.filter(z => z !== j); // a retry sends only what is left
+        }
+        finish(total > 1 ? 'أضيفت ' + fmtNum(total) + ' ملفات إلى الأرشيف' : 'أضيف الملف إلى الأرشيف');
+      } catch(err){ if(!sh.isConnected){ toast('لم يكتمل الرفع: ' + err.message, 'err'); if(current === 'archive') render(true); return; } if(isNew) draw(); busy(b, false); say(err.code === 'NETWORK' ? 'انقطع الاتصال قبل اكتمال الرفع. اضغط حفظ للمحاولة مرة أخرى.' : err.message); if(current === 'archive') render(true); }
+    };
+  });
+}
+const archFileName = t => clean(t).replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 100) || 'ملف';
 
 /* ============ Boot ============ */
 window.__spark = {state, ui, handleFile, exportAll, go, applyLocal, refresh};
